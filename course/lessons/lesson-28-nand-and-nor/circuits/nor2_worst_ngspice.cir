@@ -1,0 +1,24 @@
+* CMOS NOR gate, delay (ngspice)
+MPA m a vdd vdd P1 W=11.34u L=1u
+MPB out b m vdd P1 W=11.34u L=1u
+MNA out a 0 0 N1 W=2u L=1u
+MNB out b 0 0 N1 W=2u L=1u
+CL out 0 50f
+VDD vdd 0 1.8
+VA a 0 PULSE(0 1.8 1n 0.02n 0.02n 5n 10n)
+VB b 0 0
+.tran 5p 11n 0 5p
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+meas tran tphl TRIG v(a) VAL=0.9 RISE=1 TARG v(out) VAL=0.9 FALL=1
+meas tran tplh TRIG v(a) VAL=0.9 FALL=1 TARG v(out) VAL=0.9 RISE=1
+if $?batchmode
+  quit
+else
+  plot v(a) v(out)
+end
+.endc
+.end

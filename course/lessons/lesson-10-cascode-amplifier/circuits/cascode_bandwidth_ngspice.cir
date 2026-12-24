@@ -1,0 +1,28 @@
+* Cascode with 20k load, bandwidth (ngspice)
+M1 n1 n2 0 0 NCH W=10u L=1u
+VG in 0 0.7 AC 1
+RS n2 in 10k
+RD n3 out 20k
+VDD n3 0 1.8
+CL out 0 100f
+M2 out n4 n1 0 NCH W=10u L=1u
+VB n4 0 1.1
+CM n1 n2 100f
+.ac dec 100 10k 10G
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+let y1 = mag(V(out))
+meas ac a0 FIND y1 AT=10k
+let y2 = mag(V(out))
+let t3 = a0/sqrt(2)
+meas ac f3db WHEN y2=$&t3 FALL=1
+if $?batchmode
+  quit
+else
+  plot db(v(out)) xlog
+  plot 180/pi*cph(v(out)) xlog
+end
+.endc
+.end

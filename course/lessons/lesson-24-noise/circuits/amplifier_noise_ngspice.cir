@@ -1,0 +1,26 @@
+* Noise of a common-source amplifier (ngspice)
+.param KF=0
+* KF is smaller than in the LTspice file, because ngspice uses another flicker noise formula
+M1 out in 0 0 N1 W=20u L=1u
+RD vdd out 10k
+VIN in 0 0.705 AC 1
+VDD vdd 0 1.8
+CL out 0 1p
+.noise V(out) VIN dec 50 1 10G
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Kf={KF} Af=1 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+foreach val 0 6.46e-30
+  alterparam kf=$val
+  reset
+  run
+  let vn = onoise_total
+  echo KF = $val: vn = $&vn
+end
+if $?batchmode
+  quit
+else
+  plot noise1.onoise_spectrum noise3.onoise_spectrum loglog
+end
+.endc
+.end

@@ -1,0 +1,16 @@
+* RC low-pass filter: the first ngspice run
+V1 in 0 PULSE(0 1 0 1n 1n 0.5m 1m)
+R1 in out 1k
+C1 out 0 100n
+.tran 1u 1m
+.control
+run
+meas tran t63 when v(out)=0.632 rise=1
+meas tran vmax max v(out)
+if $?batchmode
+  quit
+else
+  plot v(in) v(out)
+end
+.endc
+.end

@@ -1,0 +1,25 @@
+* Bandgap reference (ngspice)
+R1 vref a 20k
+R2 vref b 20k
+R3 b c 2.2k
+Q1 0 0 a QP
+Q2 0 0 c QP 8
+E1 vref 0 a b 10k
+VDD vdd 0 1.8
+RS vdd a 2Meg
+.dc temp -40 125 1
+.nodeset V(vref)=1.2 V(a)=0.65 V(b)=0.65
+.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)
+
+.control
+run
+meas dc hi MAX v(vref)
+meas dc lo MIN v(vref)
+meas dc room FIND v(vref) AT=27
+if $?batchmode
+  quit
+else
+  plot v(vref)
+end
+.endc
+.end

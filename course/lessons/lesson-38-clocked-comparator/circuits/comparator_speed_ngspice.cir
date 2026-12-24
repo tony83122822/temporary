@@ -1,0 +1,39 @@
+* Lesson 38: decision time against input difference (ngspice)
+.param DV=10u
+M5 on op vdd vdd PCH W=10u L=0.2u
+M6 op on vdd vdd PCH W=10u L=0.2u
+M3 on op n1 n1 NCH W=10u L=0.2u
+M4 op on n2 n2 NCH W=10u L=0.2u
+M1 n1 inp n3 n3 NCH W=10u L=0.2u
+M2 n2 inn n3 n3 NCH W=10u L=0.2u
+MT n3 ck 0 0 NCH W=20u L=0.2u
+M7 on ck vdd vdd PCH W=5u L=0.2u
+M8 op ck vdd vdd PCH W=5u L=0.2u
+M9 n1 ck vdd vdd PCH W=5u L=0.2u
+M10 n2 ck vdd vdd PCH W=5u L=0.2u
+VDD vdd 0 1.8
+VCK ck 0 PULSE(0 1.8 1n 50p 50p 1.95n 4n)
+VP inp 0 {1.0+DV/2}
+VN inn 0 {1.0-DV/2}
+C1 on 0 20f
+C2 op 0 20f
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model PCH PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 2p 3n 0 2p
+
+.control
+foreach val 10u 100u 1m 10m 100m
+  alterparam dv=$val
+  reset
+  run
+  let y1 = V(op)-V(on)
+  meas tran td TRIG v(ck) VAL=0.9 RISE=1 TARG y1 VAL=0.9 RISE=1
+  echo DV = $val: td = $&td
+end
+if $?batchmode
+  quit
+else
+  plot tran1.v(op)-tran1.v(on) tran2.v(op)-tran2.v(on) tran3.v(op)-tran3.v(on) tran4.v(op)-tran4.v(on) tran5.v(op)-tran5.v(on)
+end
+.endc
+.end

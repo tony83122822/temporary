@@ -1,0 +1,28 @@
+* The same amplifier with feedback, frequency response (ngspice)
+.param C2=15.92p
+VIN in 0 AC 1
+E1 n1 0 in out 1000
+R1 n2 n1 100k
+C1 n2 0 1.592n
+E2 n3 0 n2 0 1
+R2 out n3 1k
+C2 out 0 {C2}
+.ac dec 200 10k 100Meg
+
+.control
+foreach val 15.92p 159.2p 1.592n
+  alterparam c2=$val
+  reset
+  run
+  let y1 = mag(V(out))
+  meas ac peak MAX y1
+  echo C2 = $val: peak = $&peak
+end
+if $?batchmode
+  quit
+else
+  plot db(ac1.v(out)) db(ac2.v(out)) db(ac3.v(out)) xlog
+  plot 180/pi*cph(ac1.v(out)) 180/pi*cph(ac2.v(out)) 180/pi*cph(ac3.v(out)) xlog
+end
+.endc
+.end

@@ -1,0 +1,17 @@
+* Common-emitter amplifier, operating point (ngspice)
+Q1 out in 0 QN
+VB in 0 0.7551
+RC vcc out 5k
+VCC vcc 0 5
+.op
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+
+.control
+run
+print all
+show q : ic ib vbe gm
+if $?batchmode
+  quit
+end
+.endc
+.end

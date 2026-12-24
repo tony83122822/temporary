@@ -1,0 +1,42 @@
+* Ring oscillator with five supply voltages (ngspice)
+.param VS=1.2
+MP1 n1 n5 vdd vdd PCH W=5.67u L=1u
+MN1 n1 n5 0 0 NCH W=2u L=1u
+C1 n1 0 10f
+MP2 n2 n1 vdd vdd PCH W=5.67u L=1u
+MN2 n2 n1 0 0 NCH W=2u L=1u
+C2 n2 0 10f
+MP3 n3 n2 vdd vdd PCH W=5.67u L=1u
+MN3 n3 n2 0 0 NCH W=2u L=1u
+C3 n3 0 10f
+MP4 n4 n3 vdd vdd PCH W=5.67u L=1u
+MN4 n4 n3 0 0 NCH W=2u L=1u
+C4 n4 0 10f
+MP5 n5 n4 vdd vdd PCH W=5.67u L=1u
+MN5 n5 n4 0 0 NCH W=2u L=1u
+C5 n5 0 10f
+VDD vdd 0 {VS}
+.ic V(n5)=0
+.tran 20p 200n 0 20p uic
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model PCH PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+foreach val 1.2 1.5 1.8 2.0
+  alterparam vs=$val
+  reset
+  run
+  let t1 = ($val/2)
+  let t2 = ($val/2)
+  meas tran period TRIG v(n5) VAL=$&t1 RISE=3 TARG v(n5) VAL=$&t2 RISE=8
+  let y3 = -i(vdd)
+  meas tran iavg AVG y3 from=10n to=40n
+  echo VS = $val: period = $&period  iavg = $&iavg
+end
+if $?batchmode
+  quit
+else
+  plot tran1.v(n5) tran2.v(n5) tran3.v(n5) tran4.v(n5)
+end
+.endc
+.end

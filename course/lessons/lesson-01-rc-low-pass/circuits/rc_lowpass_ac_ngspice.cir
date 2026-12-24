@@ -1,0 +1,16 @@
+* RC low-pass filter, frequency response: R1 = 1k, C1 = 100n (ngspice)
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 100n
+.ac dec 100 10 1Meg
+
+.control
+run
+if $?batchmode
+  quit
+else
+  plot db(v(out)) xlog
+  plot 180/pi*cph(v(out)) xlog
+end
+.endc
+.end

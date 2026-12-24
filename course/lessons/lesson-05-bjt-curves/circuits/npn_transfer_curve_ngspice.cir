@@ -1,0 +1,24 @@
+* NPN transfer curve (ngspice)
+Q1 c b 0 QN
+VCE c 0 2.5
+VBE b 0 0.65
+.dc VBE 0.4 0.75 0.0001
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+
+.control
+run
+let y1 = -i(vce)
+meas dc ic1 FIND y1 AT=0.65
+let y2 = -i(vce)
+meas dc ic2 FIND y2 AT=0.71
+let y3 = deriv(-i(vce))
+meas dc gm FIND y3 AT=0.65
+let y4 = -i(vbe)
+meas dc ib FIND y4 AT=0.65
+if $?batchmode
+  quit
+else
+  plot -i(vce)
+end
+.endc
+.end

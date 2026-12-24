@@ -1,0 +1,26 @@
+* The same amplifier with feedback, step response (ngspice)
+.param C2=15.92p
+VIN in 0 PULSE(0 1 1u 1n 1n 40u 80u)
+E1 n1 0 in out 1000
+R1 n2 n1 100k
+C1 n2 0 1.592n
+E2 n3 0 n2 0 1
+R2 out n3 1k
+C2 out 0 {C2}
+.tran 5n 20u 0 5n
+
+.control
+foreach val 15.92p 159.2p 1.592n
+  alterparam c2=$val
+  reset
+  run
+  meas tran vpk MAX v(out)
+  echo C2 = $val: vpk = $&vpk
+end
+if $?batchmode
+  quit
+else
+  plot tran1.v(out) tran2.v(out) tran3.v(out)
+end
+.endc
+.end

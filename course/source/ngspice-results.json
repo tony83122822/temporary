@@ -1,0 +1,1516 @@
+{
+ "cs_dc_transfer": {
+  "h": "5b7cd1d988809f6626a70ebdc4a6de15",
+  "out": [
+   "vout                =  1.048689e+00",
+   "slope               =  -7.034726e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "cs_gain": {
+  "h": "9f3ded9ff5b9a89627690d68cbcd5cc9",
+  "out": [
+   "gain                =  7.034746e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "cs_operating_point": {
+  "h": "a66aedf8c5dc32965b9d95d2844d8a4c",
+  "out": [
+   "in = 7.000000e-01",
+   "out = 1.048689e+00",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -3.75655e-05",
+   "vg#branch = 0.000000e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                    n1",
+   "         id           3.75655e-05",
+   "        vgs                   0.7",
+   "        vds               1.04869",
+   "        von                   0.5",
+   "      vdsat                   0.2",
+   "         gm           0.000375655",
+   "        gds               3.4e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "cs_sine": {
+  "h": "c608afefb17325329e699cd841073916",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "ring_oscillator": {
+  "h": "d4bdf34843637b8d5d397a43ae87868f",
+  "out": [
+   "period              =  2.499979e-08",
+   "iavg                =  1.800756e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "ring_supply": {
+  "h": "03bbacad68ae418c650e183bb8e89c68",
+  "out": [
+   "period              =  5.821248e-08",
+   "iavg                =  1.480755e-05",
+   "VS = 1.2: period = 5.82125E-08 iavg = 1.48076E-05",
+   "period              =  3.578326e-08",
+   "iavg                =  9.817643e-05",
+   "VS = 1.5: period = 3.57833E-08 iavg = 9.81764E-05",
+   "period              =  2.500008e-08",
+   "iavg                =  1.803520e-04",
+   "VS = 1.8: period = 2.50001E-08 iavg = 0.000180352",
+   " Reference value :  5.75355e-08",
+   "period              =  2.061925e-08",
+   "iavg                =  2.416047e-04",
+   "VS = 2.0: period = 2.06193E-08 iavg = 0.000241605",
+   "ngspice-42 done"
+  ]
+ },
+ "feedback_bandwidth": {
+  "h": "a3352ea06a4a560e7e13cfc0074c5f35",
+  "out": [
+   "gain                =  2.999910e+00",
+   "bw                  =  3.333619e+05",
+   "R2 = 2k: gain = 2.99991 bw = 333362",
+   "gain                =  1.099879e+01",
+   "bw                  =  9.092326e+04",
+   "R2 = 10k: gain = 10.9988 bw = 90923.3",
+   "gain                =  1.008981e+02",
+   "bw                  =  9.911615e+03",
+   "R2 = 100k: gain = 100.898 bw = 9911.61",
+   "ngspice-42 done"
+  ]
+ },
+ "feedback_gain_error": {
+  "h": "41bd2948fbba03881b9313ef4be7989e",
+  "out": [
+   "A = 100: gain = 2.91262",
+   "A = 1k: gain = 2.99103",
+   "A = 100k: gain = 2.99991",
+   "ngspice-42 done"
+  ]
+ },
+ "nmos_operating_point": {
+  "h": "bb891b95731155b851530b0e6c6d2f6c",
+  "out": [
+   "d = 1.800000e+00",
+   "g = 1.000000e+00",
+   "vds#branch = -2.50750e-04",
+   "vgs#branch = 0.000000e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                    n1",
+   "         id            0.00025075",
+   "        vgs                     1",
+   "        vds                   1.8",
+   "        von                   0.5",
+   "      vdsat                   0.5",
+   "         gm              0.001003",
+   "        gds             2.125e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "nmos_output_curves": {
+  "h": "5d5614b3aa32c01a9a8b5c874497de26",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "nmos_transfer_curve": {
+  "h": "1114271e266d0cfdc5248010cc163ea3",
+  "out": [
+   "id                  =  2.507500e-04",
+   "gm                  =  1.003000e-03",
+   "ngspice-42 done"
+  ]
+ },
+ "rlc_ac": {
+  "h": "0163fc7eb70cb886df57a7f6a369b2f5",
+  "out": [
+   "peak                =  5.025183e+00",
+   "fpeak               =  1.575792e+05",
+   "ngspice-42 done"
+  ]
+ },
+ "rlc_step": {
+  "h": "aafc43af589aba6d72cad7f298e2ab59",
+  "out": [
+   "vpk                 =  1.729245e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "rlc_three_r": {
+  "h": "30cb8551d9fe29b66251ddc59062aa83",
+  "out": [
+   "vpk                 =  1.729245e+00",
+   "R = 200: vpk = 1.72924",
+   "vpk                 =  1.163037e+00",
+   "R = 1k: vpk = 1.16304",
+   "vpk                 =  1.000000e+00",
+   "R = 2k: vpk = 1",
+   "ngspice-42 done"
+  ]
+ },
+ "npn_operating_point": {
+  "h": "8edce0ba6333e405017f1a92c5f7ee83",
+  "out": [
+   "b = 6.500000e-01",
+   "c = 2.500000e+00",
+   "vbe#branch = -5.46972e-08",
+   "vce#branch = -8.39450e-06",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q1",
+   "      model                    qn",
+   "         ic            8.3945e-06",
+   "         ib           5.46972e-08",
+   "        vbe                  0.65",
+   "         gm           0.000324449",
+   "ngspice-42 done"
+  ]
+ },
+ "npn_output_curves": {
+  "h": "00ad0542ce0bda6d662c97ec943ce838",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "npn_transfer_curve": {
+  "h": "6501cba93ffc01a58480470c2f7db969",
+  "out": [
+   "ic1                 =  8.394503e-06",
+   "ic2                 =  8.533527e-05",
+   "gm                  =  3.244498e-04",
+   "ib                  =  5.469722e-08",
+   "ngspice-42 done"
+  ]
+ },
+ "ce_degenerated_gain": {
+  "h": "d8656759ba2c822651395aa2eebd5c94",
+  "out": [
+   "gain                =  8.976367e+00",
+   "rin                 =  8.232050e+04",
+   "ngspice-42 done"
+  ]
+ },
+ "ce_degenerated_op": {
+  "h": "118fa3b68f0a33f53688415778c31c4c",
+  "out": [
+   "in = 1.006700e+00",
+   "n1 = 2.509492e-01",
+   "out = 2.506824e+00",
+   "vb#branch = -3.26305e-06",
+   "vcc = 5.000000e+00",
+   "vcc#branch = -4.98635e-04",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q1",
+   "      model                    qn",
+   "         ic           0.000498635",
+   "         ib           3.26305e-06",
+   "        vbe              0.755751",
+   "         gm             0.0192723",
+   "ngspice-42 done"
+  ]
+ },
+ "ce_degenerated_temperature": {
+  "h": "67a81cb1d21d6a76c0f0f2dbd30e861e",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "ce_plain_gain": {
+  "h": "557a282b00b47e0091cbe7733422f5ca",
+  "out": [
+   "gain                =  9.158618e+01",
+   "rin                 =  8.128587e+03",
+   "ngspice-42 done"
+  ]
+ },
+ "ce_plain_op": {
+  "h": "6fe034fca4b21833708291b1eb4f8c4d",
+  "out": [
+   "in = 7.551000e-01",
+   "out = 2.559694e+00",
+   "vb#branch = -3.18196e-06",
+   "vcc = 5.000000e+00",
+   "vcc#branch = -4.88061e-04",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q1",
+   "      model                    qn",
+   "         ic           0.000488061",
+   "         ib           3.18196e-06",
+   "        vbe                0.7551",
+   "         gm             0.0188637",
+   "ngspice-42 done"
+  ]
+ },
+ "ce_plain_temperature": {
+  "h": "d7af668f663b442f5271f437383b631b",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "amplifier_direct": {
+  "h": "d66dab039da59602f5b5f5414fa3a874",
+  "out": [
+   "gain                =  6.788136e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "amplifier_with_follower": {
+  "h": "b0e45d7074dd65a26f89832bbe0119bb",
+  "out": [
+   "gain                =  3.924276e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "emitter_follower_dc": {
+  "h": "2a69ddff285adf9a8e7ad1b15f7025f3",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "emitter_follower_gain": {
+  "h": "664fb8a3df8adc83dc9013ea9d6706ac",
+  "out": [
+   "gain                =  9.890069e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "emitter_follower_op": {
+  "h": "5a2ad51a049c982cad020a9a0b856e0f",
+  "out": [
+   "in = 2.500000e+00",
+   "n1 = 2.457025e+00",
+   "out = 1.694149e+00",
+   "vcc = 5.000000e+00",
+   "vcc#branch = -6.65117e-04",
+   "vs#branch = -4.29751e-06",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q1",
+   "      model                    qn",
+   "         ic           0.000665194",
+   "         ib             4.298e-06",
+   "        vbe              0.762876",
+   "         gm             0.0257099",
+   "ngspice-42 done"
+  ]
+ },
+ "source_follower_dc": {
+  "h": "0bb461746b6d198ceb30bc1c68b4203d",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "source_follower_gain": {
+  "h": "f6155b55d6fd4b01154884b0e89d42cd",
+  "out": [
+   "gain                =  8.307338e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "source_follower_op": {
+  "h": "defe81b62835497d2ca68f3729da1cac",
+  "out": [
+   "in = 1.400000e+00",
+   "out = 5.508097e-01",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -1.00000e-04",
+   "vg#branch = 0.000000e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                    n1",
+   "         id                0.0001",
+   "        vgs               0.84919",
+   "        vds               1.24919",
+   "        von              0.620517",
+   "      vdsat              0.228673",
+   "         gm           0.000874611",
+   "        gds           8.88953e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "cs_miller": {
+  "h": "ae19f793cf748531a538bffcc7a50ee9",
+  "out": [
+   "a0                  =  7.034744e+00",
+   "f3db                =  1.289399e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "cs_no_miller": {
+  "h": "483874a8d989b68a2ddc493925ff1060",
+  "out": [
+   "a0                  =  7.034746e+00",
+   "f3db                =  5.291585e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "cascode_bandwidth": {
+  "h": "ced14e3248ba6a8234b60d67ccf31cd5",
+  "out": [
+   "a0                  =  6.965802e+00",
+   "f3db                =  4.220500e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "cascode_gain": {
+  "h": "4fe99d0c9e83fb4262f61cb1e36e9402",
+  "out": [
+   "gain                =  1.406078e+04",
+   "ngspice-42 done"
+  ]
+ },
+ "cascode_op": {
+  "h": "935f6a56c7c6a89817f019210b0e62a1",
+  "out": [
+   "in = 7.000000e-01",
+   "lb#branch = 3.012105e-10",
+   "n1 = 1.100000e+00",
+   "n2 = 1.800000e+00",
+   "n3 = 1.200000e+00",
+   "out = 1.200000e+00",
+   "vb#branch = 0.000000e+00",
+   "vdd#branch = -3.51200e-05",
+   "vg#branch = 0.000000e+00",
+   "vm#branch = 3.012105e-10",
+   "x = 3.293226e-01",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m2                    m1",
+   "      model                   nch                   nch",
+   "         id           3.51197e-05           3.51197e-05",
+   "        vgs              0.770677                   0.7",
+   "        vds              0.870677              0.329323",
+   "        von              0.575721                   0.5",
+   "      vdsat              0.194956                   0.2",
+   "         gm           0.000360282           0.000351197",
+   "        gds           3.23068e-06               3.4e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "single_bandwidth": {
+  "h": "ab29f8b850b16f9eacd39af1845c0aef",
+  "out": [
+   "a0                  =  7.034744e+00",
+   "f3db                =  1.289399e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "single_gain": {
+  "h": "732358648c67979adda97cc6f187c78c",
+  "out": [
+   "gain                =  1.120000e+02",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_helper_mirror": {
+  "h": "0995627df01608024ad8f66119bc8791",
+  "out": [
+   "ia                  =  1.002199e-04",
+   "ib                  =  1.039417e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_simple_mirror": {
+  "h": "245b307ae0f20d71bc91c861461a451c",
+  "out": [
+   "ia                  =  9.965337e-05",
+   "ib                  =  1.033540e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_widlar_mirror": {
+  "h": "034f8619b1f233fddfead322fbb53c6c",
+  "out": [
+   "ia                  =  9.910164e-06",
+   "ib                  =  1.002108e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_wilson_mirror": {
+  "h": "9ebebea004f31d71a1ac9911b9fe0e8c",
+  "out": [
+   "ia                  =  9.911320e-05",
+   "ib                  =  9.916154e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "cascode_mirror": {
+  "h": "8fa2e629be39ae36e93ba53cf0ce6cf9",
+  "out": [
+   "i13                 =  4.998642e-05",
+   "i17                 =  5.000323e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "cascode_mirror_op": {
+  "h": "73c58bc671c6fac521e18312dd25c1d9",
+  "out": [
+   "g1 = 7.340954e-01",
+   "g2 = 1.621409e+00",
+   "n1 = 1.800000e+00",
+   "out = 1.500000e+00",
+   "vdd#branch = -5.00000e-05",
+   "vo#branch = -4.99949e-05",
+   "x = 7.330093e-01",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m4                    m3                    m2",
+   "      model                   nch                   nch                   nch",
+   "         id           4.99949e-05                 5e-05           4.99949e-05",
+   "        vgs                0.8884              0.887314              0.734095",
+   "        vds              0.766991              0.887314              0.733009",
+   "        von              0.654674              0.654871                   0.5",
+   "      vdsat              0.233726              0.232442              0.234095",
+   "         gm           0.000427809           0.000430214           0.000427133",
+   "        gds           4.64335e-06            4.5925e-06           4.65805e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                   nch",
+   "         id                 5e-05",
+   "        vgs              0.734095",
+   "        vds              0.734095",
+   "        von                   0.5",
+   "      vdsat              0.234095",
+   "         gm           0.000427176",
+   "        gds           4.65805e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "mirror_ratio": {
+  "h": "5b069b7d64ff998a67e84a77f48b4c21",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "simple_mirror": {
+  "h": "0b9d0f267c6a683f97d876ebdfe20761",
+  "out": [
+   "i13                 =  5.263602e-05",
+   "i17                 =  5.449924e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "simple_mirror_op": {
+  "h": "e3d7a5aad00c40b63a9a05a39d97bc7d",
+  "out": [
+   "g1 = 7.340954e-01",
+   "n1 = 1.800000e+00",
+   "out = 1.500000e+00",
+   "vdd#branch = -5.00000e-05",
+   "vo#branch = -5.35676e-05",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m2                    m1",
+   "      model                   nch                   nch",
+   "         id           5.35676e-05                 5e-05",
+   "        vgs              0.734095              0.734095",
+   "        vds                   1.5              0.734095",
+   "        von                   0.5                   0.5",
+   "      vdsat              0.234095              0.234095",
+   "         gm           0.000457656           0.000427176",
+   "        gds           4.65805e-06           4.65805e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "wide_swing_bias_sweep": {
+  "h": "78af240ddfb5ec6a3bd958372df6dde1",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "wide_swing_mirror": {
+  "h": "9e6df21f5cb600273562d4f12fd88f8b",
+  "out": [
+   "i13                 =  5.011439e-05",
+   "i17                 =  5.017023e-05",
+   "vmin                =  4.021719e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "wide_swing_op": {
+  "h": "593820f24e030408f6a519979b9befaa",
+  "out": [
+   "a = 7.402138e-01",
+   "bc = 1.016696e+00",
+   "n1 = 1.800000e+00",
+   "out = 1.000000e+00",
+   "vdd#branch = -1.00000e-04",
+   "vo#branch = -5.00587e-05",
+   "x1 = 2.266851e-01",
+   "x2 = 2.289014e-01",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    mb                    m4                    m3",
+   "      model                   nch                   nch                   nch",
+   "         id                 5e-05           5.00587e-05                 5e-05",
+   "        vgs                1.0167              0.787794              0.790011",
+   "        vds                1.0167              0.771099              0.513529",
+   "        von                   0.5              0.553964              0.553472",
+   "      vdsat              0.516696               0.23383              0.236538",
+   "         gm           0.000193538           0.000428163           0.000422765",
+   "        gds           4.53857e-06            4.6475e-06           4.75578e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m2                    m1",
+   "      model                   nch                   nch",
+   "         id           5.00587e-05                 5e-05",
+   "        vgs              0.740214              0.740214",
+   "        vds              0.228901              0.226685",
+   "        von                   0.5                   0.5",
+   "      vdsat              0.240214              0.240214",
+   "         gm            0.00039804             0.0003941",
+   "        gds           2.45651e-05           2.84093e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_pair_common": {
+  "h": "d0eaf615e51197021d56a19c09c313c6",
+  "out": [
+   "acm                 =  9.847770e-03",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_pair_dc": {
+  "h": "74a0b526ba2717a552fec115ebcd9f80",
+  "out": [
+   "i1                  =  5.057074e-05",
+   "gm                  =  9.655191e-04",
+   "v90                 =  2.557364e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_pair_diff": {
+  "h": "edcf946eab244149f776bfbf4c434b60",
+  "out": [
+   "adiff               =  1.930615e+01",
+   "ngspice-42 done"
+  ]
+ },
+ "mos_pair_common": {
+  "h": "ea86c0078ddd99f92849bcb4654a49f2",
+  "out": [
+   "acm                 =  8.668311e-03",
+   "ngspice-42 done"
+  ]
+ },
+ "mos_pair_dc": {
+  "h": "b7f3f910625b5e6a48e6d56c73e66040",
+  "out": [
+   "i1                  =  5.077833e-05",
+   "gm                  =  3.030100e-04",
+   "v90                 =  2.648562e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "mos_pair_diff": {
+  "h": "464118c3a85166b58077a87f5bbe0128",
+  "out": [
+   "adiff               =  6.055872e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "mirror_load_dc": {
+  "h": "6a2dd2d1d1643eced8af6b1024ec55d8",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "mirror_load_gain": {
+  "h": "8e10b6e726bff414c6ed7c7f6a5687c1",
+  "out": [
+   "gain                =  9.351364e+01",
+   "ngspice-42 done"
+  ]
+ },
+ "mirror_load_op": {
+  "h": "d4bd40a502771513ac143a5d2f2bd438",
+  "out": [
+   "inn = 1.000000e+00",
+   "inp = 1.000000e+00",
+   "o1 = 1.106593e+00",
+   "t = 3.133125e-01",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -4.80000e-05",
+   "vn#branch = 0.000000e+00",
+   "vp#branch = 0.000000e+00",
+   "x = 1.106593e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m4                    m3                    m2",
+   "      model                    p1                    p1                    n1",
+   "         id               2.4e-05               2.4e-05           2.40002e-05",
+   "        vgs              0.693407              0.693407              0.686688",
+   "        vds              0.693407              0.693407              0.793281",
+   "        von                  -0.5                  -0.5              0.572319",
+   "      vdsat             -0.193407             -0.193407              0.114368",
+   "         gm           0.000248181           0.000248181             0.0004197",
+   "        gds           2.24437e-06           2.24437e-06           2.22362e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                    n1",
+   "         id           2.40002e-05",
+   "        vgs              0.686688",
+   "        vds              0.793281",
+   "        von              0.572319",
+   "      vdsat              0.114368",
+   "         gm             0.0004197",
+   "        gds           2.22362e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "resistor_load_dc": {
+  "h": "b9c6df3282d33630140ff165fb20547f",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "resistor_load_gain": {
+  "h": "fc958de647f3efa52716d973345a3945",
+  "out": [
+   "gain                =  6.244607e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "closed_loop_ac": {
+  "h": "924a7df4fa3a593c38171a41a51fb564",
+  "out": [
+   "peak                =  9.989611e-01",
+   "C2 = 15.92p: peak = 0.998961",
+   "peak                =  1.153161e+00",
+   "C2 = 159.2p: peak = 1.15316",
+   "peak                =  3.169557e+00",
+   "C2 = 1.592n: peak = 3.16956",
+   "ngspice-42 done"
+  ]
+ },
+ "closed_loop_step": {
+  "h": "8ad6fc520d458f879fc151f1b2049675",
+  "out": [
+   "vpk                 =  9.990010e-01",
+   "C2 = 15.92p: vpk = 0.999001",
+   "vpk                 =  1.161722e+00",
+   "C2 = 159.2p: vpk = 1.16172",
+   "vpk                 =  1.600127e+00",
+   "C2 = 1.592n: vpk = 1.60013",
+   "ngspice-42 done"
+  ]
+ },
+ "loop_gain": {
+  "h": "915f375e302f8d31facf0998a2bb2189",
+  "out": [
+   "fu                  =  9.948359e+05",
+   "ph                  =  -9.562531e+01",
+   "C2 = 15.92p: fu = 994836 ph = -95.6253",
+   "fu                  =  7.859360e+05",
+   "ph                  =  -1.281000e+02",
+   "C2 = 159.2p: fu = 785936 ph = -128.1",
+   "fu                  =  3.083441e+05",
+   "ph                  =  -1.618501e+02",
+   "C2 = 1.592n: fu = 308344 ph = -161.85",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_buffer_step": {
+  "h": "b4ebdcfd2cb997e4b5514e22b50022bf",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_gain": {
+  "h": "45feb1248c2d4a6d73d10b74a6aa43e9",
+  "out": [
+   "a0                  =  5.119777e+03",
+   "fu                  =  2.940254e+07",
+   "ph                  =  -1.140592e+02",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_gain_rz": {
+  "h": "b1976ce7e1184c223b53bedac75825a5",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_op": {
+  "h": "37b6093a9922d1489121bf513a33f11a",
+  "out": [
+   "bn = 7.340954e-01",
+   "inn = 9.999420e-01",
+   "inp = 1.000000e+00",
+   "lfb#branch = 0.000000e+00",
+   "o1 = 1.101161e+00",
+   "out = 9.999420e-01",
+   "t = 3.131839e-01",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -2.00516e-04",
+   "vp#branch = 0.000000e+00",
+   "x = 1.106430e+00",
+   "z = 9.999420e-01",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m6                    m4                    m3",
+   "      model                    p1                    p1                    p1",
+   "         id            0.00010248           2.40527e-05           2.40409e-05",
+   "        vgs              0.698839               0.69357               0.69357",
+   "        vds              0.800058              0.698839               0.69357",
+   "        von                  -0.5                  -0.5                  -0.5",
+   "      vdsat             -0.198839              -0.19357              -0.19357",
+   "         gm            0.00103079           0.000248517           0.000248395",
+   "        gds           9.48885e-06           2.24816e-06           2.24816e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m7                    mb                    m5",
+   "      model                    n1                    n1                    n1",
+   "         id           0.000102477                 5e-05           4.80394e-05",
+   "        vgs              0.734095              0.734095              0.734095",
+   "        vds              0.999942              0.734095              0.313184",
+   "        von                   0.5                   0.5                   0.5",
+   "      vdsat              0.234095              0.234095              0.234095",
+   "         gm           0.000875512           0.000427176           0.000410426",
+   "        gds           9.31611e-06           4.65805e-06           4.65805e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m2                    m1",
+   "      model                    n1                    n1",
+   "         id           2.40539e-05           2.40413e-05",
+   "        vgs              0.686816              0.686758",
+   "        vds              0.787977              0.793246",
+   "        von              0.572292              0.572292",
+   "      vdsat              0.114524              0.114466",
+   "         gm           0.000420066           0.000420058",
+   "        gds            2.2297e-06           2.22744e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "class_a": {
+  "h": "941cc2c8f9682b26cac9cb5c9fdef548",
+  "out": [
+   "Fourier analysis for v(out):",
+   "  No. Harmonics: 10, THD: 0.71035 %, Gridsize: 200, Interpolation Degree: 1",
+   "Harmonic Frequency   Magnitude   Phase       Norm. Mag   Norm. Phase",
+   "-------- ---------   ---------   -----       ---------   -----------",
+   " 0       0           -0.0034482  0           0           0",
+   " 1       1000        0.973278    3.4089e-06  1           0",
+   " 2       2000        0.00652997  -90         0.00670926  -90",
+   " 3       3000        0.00211614  -0.00047292 0.00217424  -0.00047633",
+   " 4       4000        0.000762112 89.9993     0.000783037 89.9993",
+   " 5       5000        0.000289987 179.999     0.000297949 179.999",
+   " 6       6000        0.000114017 -90.001     0.000117147 -90.001",
+   " 7       7000        4.57834e-05 -0.0015814  4.70405e-05 -0.0015849",
+   " 8       8000        1.86466e-05 89.998      1.91586e-05 89.998",
+   " 9       9000        7.66869e-06 179.998     7.87924e-06 179.998",
+   "ngspice-42 done"
+  ]
+ },
+ "class_ab": {
+  "h": "c1318ec89bf0dc2f3ad21143ba8d7740",
+  "out": [
+   "Fourier analysis for v(out):",
+   "  No. Harmonics: 10, THD: 0.825306 %, Gridsize: 200, Interpolation Degree: 1",
+   "Harmonic Frequency   Magnitude   Phase       Norm. Mag   Norm. Phase",
+   "-------- ---------   ---------   -----       ---------   -----------",
+   " 0       0           0.00187514  0           0           0",
+   " 1       1000        0.930464    -0.00047559 1           0",
+   " 2       2000        0.00165015  -89.785     0.00177347  -89.784",
+   " 3       3000        0.00715069  179.98      0.00768508  179.981",
+   " 4       4000        0.000160201 -89.697     0.000172173 -89.697",
+   " 5       5000        0.00209457  179.976     0.0022511   179.976",
+   " 6       6000        5.98519e-05 -89.662     6.43247e-05 -89.662",
+   " 7       7000        0.000770938 179.964     0.000828552 179.964",
+   " 8       8000        2.475e-05   -89.671     2.65997e-05 -89.67",
+   " 9       9000        0.000320902 179.951     0.000344884 179.951",
+   "ngspice-42 done"
+  ]
+ },
+ "class_b": {
+  "h": "17544f7d5b6f270363b5651d3d6ccb15",
+  "out": [
+   "Fourier analysis for v(out):",
+   "  No. Harmonics: 10, THD: 54.0795 %, Gridsize: 200, Interpolation Degree: 1",
+   "Harmonic Frequency   Magnitude   Phase       Norm. Mag   Norm. Phase",
+   "-------- ---------   ---------   -----       ---------   -----------",
+   " 0       0           -0.00024365 0           0           0",
+   " 1       1000        0.181007    0.00350674  1           0",
+   " 2       2000        0.000293116 90.2071     0.00161936  90.2035",
+   " 3       3000        0.0962659   179.998     0.531835    179.994",
+   " 4       4000        1.48767e-05 88.8665     8.21886e-05 88.863",
+   " 5       5000        0.0125151   -0.0060658  0.0691414   -0.0095726",
+   " 6       6000        7.78962e-05 -89.565     0.000430349 -89.569",
+   " 7       7000        0.0124759   -0.0058477  0.0689247   -0.0093544",
+   " 8       8000        1.8128e-05  -90.289     0.000100151 -90.293",
+   " 9       9000        0.00157926  179.988     0.00872488  179.985",
+   "ngspice-42 done"
+  ]
+ },
+ "class_b_feedback": {
+  "h": "b930398f5569f968363d2d2752fb3edb",
+  "out": [
+   "Fourier analysis for v(out):",
+   "  No. Harmonics: 10, THD: 0.0384716 %, Gridsize: 200, Interpolation Degree: 1",
+   "Harmonic Frequency   Magnitude   Phase       Norm. Mag   Norm. Phase",
+   "-------- ---------   ---------   -----       ---------   -----------",
+   " 0       0           -6.2434e-07 0           0           0",
+   " 1       1000        0.99805     0.000529207 1           0",
+   " 2       2000        5.52747e-08 88.8378     5.53827e-08 88.8373",
+   " 3       3000        0.000301704 178.249     0.000302293 178.249",
+   " 4       4000        1.05431e-08 83.403      1.05637e-08 83.4025",
+   " 5       5000        0.000177448 177.023     0.000177794 177.022",
+   " 6       6000        3.92513e-09 71.2157     3.9328e-09  71.2152",
+   " 7       7000        0.000125076 175.775     0.00012532  175.774",
+   " 8       8000        1.83317e-09 44.9978     1.83675e-09 44.9972",
+   " 9       9000        9.62949e-05 174.509     9.6483e-05  174.508",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_opamp_gain": {
+  "h": "73ceac17ab8642fb168fa05163a15be6",
+  "out": [
+   "a0                  =  1.031909e+06",
+   "fu                  =  2.016162e+06",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_opamp_op": {
+  "h": "2fa88c6d1cd4c985955edc28ff7d7bdb",
+  "out": [
+   "a1 = -1.36023e+01",
+   "b1 = 7.209028e-01",
+   "b2 = -7.17549e-01",
+   "c = 1.506909e-03",
+   "f = -1.42642e+01",
+   "inn = 4.253521e-04",
+   "inp = 0.000000e+00",
+   "lfb#branch = -1.52635e-07",
+   "m1 = -1.43457e+01",
+   "out = 4.253521e-04",
+   "t = 6.485551e-01",
+   "vcc = 1.500000e+01",
+   "vcc#branch = -3.48748e-03",
+   "vee = -1.50000e+01",
+   "vee#branch = 3.487285e-03",
+   "vp#branch = 1.551670e-07",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q7                    q9                    q6",
+   "      model                    qn                    qn                    qn",
+   "         ic            0.00294984           0.000480112           0.000528756",
+   "         ib           1.66871e-05           3.20075e-06           3.01456e-06",
+   "        vbe              0.720477              0.719396              0.735774",
+   "         gm              0.114017             0.0185563             0.0204373",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q5                    q4                    q3",
+   "      model                    qn                    qn                    qn",
+   "         ic           1.76434e-05           9.78322e-06           9.69315e-06",
+   "         ib           8.66167e-08           6.46209e-08           6.46217e-08",
+   "        vbe              0.661897              0.654312              0.654312",
+   "         gm           0.000681974           0.000378122           0.000374639",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q8                   q10                    q2",
+   "      model                    qp                    qp                    qp",
+   "         ic           -0.00292119          -0.000473836          -9.86982e-06",
+   "         ib          -4.54431e-05          -9.47672e-06          -1.55167e-07",
+   "        vbe              0.717974              0.719056              0.648555",
+   "         gm              0.112895             0.0183102           0.000381435",
+   " BJT: Bipolar Junction Transistor",
+   "     device                    q1",
+   "      model                    qp",
+   "         ic          -9.82238e-06",
+   "         ib          -1.52635e-07",
+   "        vbe               0.64813",
+   "         gm           0.000379604",
+   "ngspice-42 done"
+  ]
+ },
+ "bjt_opamp_slew": {
+  "h": "7431d6b59beaa52ae7a5e1c337d6c1b3",
+  "out": [
+   "t1                  =  8.002238e-06",
+   "t2                  =  1.717796e-05",
+   "t3                  =  4.805868e-05",
+   "t4                  =  5.735594e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "amplifier_noise": {
+  "h": "5de8801f7bdb2ec85f01a55d01348f75",
+  "out": [
+   "KF = 0: vn = 0.000153271",
+   "KF = 6.46e-30: vn = 0.000154875",
+   "ngspice-42 done"
+  ]
+ },
+ "amplifier_op": {
+  "h": "62b778f3a19638781d71b55b81d552d9",
+  "out": [
+   "in = 7.050000e-01",
+   "out = 1.013190e+00",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -7.86810e-05",
+   "vin#branch = 0.000000e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m1",
+   "      model                    n1",
+   "         id            7.8681e-05",
+   "        vgs                 0.705",
+   "        vds               1.01319",
+   "        von                   0.5",
+   "      vdsat                 0.205",
+   "         gm           0.000767619",
+   "        gds           7.14425e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "rc_noise": {
+  "h": "85c356bf1ff568a093099fe5a367d27d",
+  "out": [
+   "R = 1k: vn = 6.43386E-05",
+   "R = 10k: vn = 6.43679E-05",
+   "R = 100k: vn = 6.43709E-05",
+   "ngspice-42 done"
+  ]
+ },
+ "bandgap": {
+  "h": "06d64a673ead1db7a0830ca3f0304a9d",
+  "out": [
+   "hi                  =  1.172123e+00",
+   "lo                  =  1.168419e+00",
+   "room                =  1.171524e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "bandgap_trim": {
+  "h": "867c954bd1616c6f30cb2cad980ed704",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "inverter_curve": {
+  "h": "174af2c72fec00a9388cf9a1a332630a",
+  "out": [
+   "vm                  =  9.000577e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "inverter_delay": {
+  "h": "1202421d5c0b9f82388bf035aa08fddc",
+  "out": [
+   "tphl                =  4.351583e-10",
+   "tplh                =  3.564323e-10",
+   "charge              =  2.50368e-13",
+   "ngspice-42 done"
+  ]
+ },
+ "inverter_sizes": {
+  "h": "658ffa03b8e4c7c50708b4a9545ae59b",
+  "out": [
+   "vm                  =  7.391204e-01",
+   "WP = 1u: vm = 0.73912",
+   "vm                  =  9.000577e-01",
+   "WP = 5.67u: vm = 0.900058",
+   "vm                  =  1.020092e+00",
+   "WP = 20u: vm = 1.02009",
+   "ngspice-42 done"
+  ]
+ },
+ "nand2": {
+  "h": "4820417429198d7e1ea137eebb9ffdd5",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "nand2_worst": {
+  "h": "f0657f56548cee39645fa903fb6b9bf5",
+  "out": [
+   "tphl                =  3.959594e-10",
+   "tplh                =  2.595746e-10",
+   "ngspice-42 done"
+  ]
+ },
+ "nor2": {
+  "h": "c74a29fc874a4b0ecbdc6a2202cb3b7c",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "nor2_worst": {
+  "h": "43cef35e26ede44e7748c780fe3d823a",
+  "out": [
+   "tphl                =  6.079428e-10",
+   "tplh                =  4.072675e-10",
+   "ngspice-42 done"
+  ]
+ },
+ "corner_fast": {
+  "h": "eaca785a72583e43824087dd9acefc03",
+  "out": [
+   "period              =  1.335694e-08",
+   "iavg                =  3.702320e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "corner_slow": {
+  "h": "bdff612736c122ce227639a858320524",
+  "out": [
+   "period              =  4.677261e-08",
+   "iavg                =  8.665779e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "corner_typical": {
+  "h": "6b828cb77d5b43a2d0f29deafad05c5e",
+  "out": [
+   "period              =  2.500008e-08",
+   "iavg                =  1.797765e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_cold": {
+  "h": "be4adaeaeb9c483cd892b76ac47a6233",
+  "out": [
+   "period              =  1.933014e-08",
+   "iavg                =  2.337137e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_hot": {
+  "h": "16e1a24ec70452983889fda421188b94",
+  "out": [
+   "period              =  3.181692e-08",
+   "iavg                =  1.417746e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_process_fast": {
+  "h": "749b36cd604c794710995bb1506192a2",
+  "out": [
+   "period              =  2.071005e-08",
+   "iavg                =  2.160307e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_process_slow": {
+  "h": "6e114c000ed497822d3877dac2cc04ad",
+  "out": [
+   "period              =  3.073783e-08",
+   "iavg                =  1.473057e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_supply_high": {
+  "h": "2acd6a8cdafdfba744bd2bcfcde8a13a",
+  "out": [
+   "period              =  2.100865e-08",
+   "iavg                =  2.348439e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "only_supply_low": {
+  "h": "8be460043e50cd69527f0a79fada3562",
+  "out": [
+   "period              =  3.069270e-08",
+   "iavg                =  1.322330e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "ota_buffer_range": {
+  "h": "2f1c4d805aa1ee1fe9b40801468a92f3",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "ota_buffer_step": {
+  "h": "0c3f60bc0bcc078a8b011b9ae26fc500",
+  "out": [
+   "t1                  =  5.394253e-08",
+   "t2                  =  6.329034e-08",
+   "ngspice-42 done"
+  ]
+ },
+ "ota_common_mode": {
+  "h": "dfdc96c346e794ab52438f66952ce4bc",
+  "out": [
+   "acm                 =  7.594107e-03",
+   "ngspice-42 done"
+  ]
+ },
+ "ota_gain": {
+  "h": "9de8c7e85ccdac26cadf1872eed8b73f",
+  "out": [
+   "a0                  =  9.346825e+01",
+   "f3db                =  3.513727e+05",
+   "gbw                 =  3.230776e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "ota_op": {
+  "h": "37ec3e64ded3c6f5f08650162c95bf00",
+  "out": [
+   "bn = 7.340954e-01",
+   "inn = 1.000000e+00",
+   "inp = 1.000000e+00",
+   "o1 = 1.106513e+00",
+   "t = 3.132736e-01",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -9.80398e-05",
+   "vn#branch = 0.000000e+00",
+   "vp#branch = 0.000000e+00",
+   "x = 1.106513e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m4                    m3                    mb",
+   "      model                    p1                    p1                    n1",
+   "         id           2.40201e-05           2.40201e-05                 5e-05",
+   "        vgs              0.693487              0.693487              0.734095",
+   "        vds              0.693487              0.693487              0.734095",
+   "        von                  -0.5                  -0.5                   0.5",
+   "      vdsat             -0.193487             -0.193487              0.234095",
+   "         gm           0.000248286           0.000248286           0.000427176",
+   "        gds           2.24624e-06           2.24624e-06           4.65805e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m5                    m2                    m1",
+   "      model                    n1                    n1                    n1",
+   "         id           4.80398e-05           2.40199e-05           2.40199e-05",
+   "        vgs              0.734095              0.686726              0.686726",
+   "        vds              0.313274              0.793239              0.793239",
+   "        von                   0.5              0.572311              0.572311",
+   "      vdsat              0.234095              0.114416              0.114416",
+   "         gm           0.000410429           0.000419871           0.000419871",
+   "        gds           4.65805e-06           2.22546e-06           2.22546e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_cm_gain": {
+  "h": "41c54458f903aa6ebeb2b1043a50517c",
+  "out": [
+   "a0                  =  3.828073e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_diff_gain": {
+  "h": "e5db28aa4ac34d63f500c36f0172f77f",
+  "out": [
+   "a0                  =  5.119777e+03",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_input_range": {
+  "h": "16b430c4a4b3be1ba02345c0cd7f99b9",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_slew": {
+  "h": "10a9f9833946bb014102b498b68d5936",
+  "out": [
+   "t1                  =  5.593170e-08",
+   "t2                  =  6.497712e-08",
+   "t3                  =  1.774507e-07",
+   "t4                  =  1.871273e-07",
+   "ngspice-42 done"
+  ]
+ },
+ "opamp_supply_gain": {
+  "h": "fbb713a442753db04b8c96a04aaf941d",
+  "out": [
+   "a0                  =  5.336514e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "folded_gain": {
+  "h": "0f7415c6d2c73b061c8488278a986e30",
+  "out": [
+   "a0                  =  1.029236e+04",
+   "fu                  =  3.345686e+07",
+   "ngspice-42 done"
+  ]
+ },
+ "folded_op": {
+  "h": "1d201bd6d53e73d5c771aa4429726d64",
+  "out": [
+   "bc = 1.000000e+00",
+   "bn = 6.660575e-01",
+   "bp = 7.500000e-01",
+   "f1 = 3.149498e-01",
+   "f2 = 3.127944e-01",
+   "inn = 7.000467e-01",
+   "inp = 7.000000e-01",
+   "lfb#branch = 0.000000e+00",
+   "out = 7.000467e-01",
+   "t = 1.312407e+00",
+   "vc1#branch = 0.000000e+00",
+   "vc2#branch = 0.000000e+00",
+   "vdd = 1.800000e+00",
+   "vdd#branch = -1.46698e-04",
+   "vp#branch = 0.000000e+00",
+   "x = 1.188516e+00",
+   "y1 = 1.363021e+00",
+   "y2 = 1.360444e+00",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m6                    m5                    m4",
+   "      model                    n1                    n1                    n1",
+   "         id           2.33519e-05           2.33461e-05            4.8344e-05",
+   "        vgs              0.687206               0.68505              0.666058",
+   "        vds              0.387252              0.873566              0.312794",
+   "        von              0.572209              0.572668                   0.5",
+   "      vdsat              0.114997              0.112382              0.166058",
+   "         gm           0.000406131           0.000415478           0.000582256",
+   "        gds           2.24813e-06           2.14706e-06           4.68777e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m3                    mb                   m10",
+   "      model                    n1                    n1                    p1",
+   "         id           4.83541e-05                 5e-05           2.34061e-05",
+   "        vgs              0.666058              0.666058              0.610444",
+   "        vds               0.31495              0.666058              0.660397",
+   "        von                   0.5                   0.5                  -0.5",
+   "      vdsat              0.166058              0.166058             -0.110444",
+   "         gm           0.000582378           0.000602201           0.000423855",
+   "        gds           4.68777e-06           4.68777e-06           2.19561e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m9                    m8                    m7",
+   "      model                    p1                    p1                    p1",
+   "         id           2.33941e-05            2.3355e-05           2.33493e-05",
+   "        vgs              0.613021              0.611484              0.611484",
+   "        vds              0.174506              0.439556              0.436979",
+   "        von                  -0.5                  -0.5                  -0.5",
+   "      vdsat             -0.113021             -0.111484             -0.111484",
+   "         gm           0.000413977           0.000418984           0.000418881",
+   "        gds           2.29929e-06           2.23717e-06           2.23717e-06",
+   " Mos1: Level 1 MOSfet model with Meyer capacitance model",
+   "     device                    m2                    m1",
+   "      model                    p1                    p1",
+   "         id           2.49965e-05           2.50123e-05",
+   "        vgs              0.612361              0.612407",
+   "        vds              0.999613              0.997458",
+   "        von                  -0.5                  -0.5",
+   "      vdsat             -0.112361             -0.112407",
+   "         gm           0.000444933            0.00044503",
+   "        gds           2.27249e-06           2.27437e-06",
+   "ngspice-42 done"
+  ]
+ },
+ "folded_step": {
+  "h": "9e01931da2a9d3afe5bc9e6951371fc6",
+  "out": [
+   "t1                  =  2.372085e-08",
+   "t2                  =  3.341287e-08",
+   "t3                  =  1.225288e-07",
+   "t4                  =  1.326946e-07",
+   "ngspice-42 done"
+  ]
+ },
+ "sar_dac": {
+  "h": "1fffd1b935553cae5546fd7e99db2ab4",
+  "out": [
+   "final               =  9.984375e-01",
+   "ngspice-42 done"
+  ]
+ },
+ "ldo_esr": {
+  "h": "8871ff1a5761d2c47d80973dcddf9fc3",
+  "out": [
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "ngspice-42 done"
+  ]
+ },
+ "ldo_input_sweep": {
+  "h": "5fa4811f33d80715679e169bd121d38c",
+  "out": [
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "ngspice-42 done"
+  ]
+ },
+ "ldo_load_step": {
+  "h": "f26eb87b976f4f8a4d87d89591da1013",
+  "out": [
+   "Reducing trtol to 1 for xspice 'A' devices",
+   "vb                  =  1.200548e+00",
+   "vmin                =  1.132187e+00",
+   "va                  =  1.199651e+00",
+   "vmax                =  1.247065e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "pwm_filter": {
+  "h": "2ddf6dc5985b9c15b34ca6bfb58b85e5",
+  "out": [
+   "a64                 =  4.499841e-01",
+   "a128                =  8.999566e-01",
+   "a192                =  1.349925e+00",
+   "r64                 =  3.378466e-02",
+   "r128                =  4.506330e-02",
+   "r192                =  3.385654e-02",
+   "ngspice-42 done"
+  ]
+ },
+ "dac_4bit": {
+  "h": "6d26fd5e05ed85a1f1cced162e3aaaf2",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "dac_glitch": {
+  "h": "b5e9ecd6259638d472fdd700a7ccb660",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "dac_mismatch": {
+  "h": "b2a8b3ea1d44c84e399100b7d6b17c26",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "mismatch_mc_10_1": {
+  "h": "e43fc601c872e1625f239849e76efc17",
+  "out": [
+   "mean = 4.985624e-05",
+   "sigma = 1.992559e-06",
+   "spread = 3.996610e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "mismatch_mc_40_4": {
+  "h": "d68d93ce4dddae38b177a52c95da462c",
+  "out": [
+   "mean = 4.992751e-05",
+   "sigma = 5.210878e-07",
+   "spread = 1.043689e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "mismatch_worst_case": {
+  "h": "48b979b01cdc3c9053bd44b9d9b04f1c",
+  "out": [
+   "-i(vo) = 5.661243e-05",
+   "-i(vo) = 5.215823e-05",
+   "-i(vo) = 4.999956e-05",
+   "-i(vo) = 4.788650e-05",
+   "-i(vo) = 4.379726e-05",
+   "ngspice-42 done"
+  ]
+ },
+ "sample_hold": {
+  "h": "1eb6eda6dae315915a5bacf426d6ce84",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "switch_error_nmos": {
+  "h": "f547f575ab6be08444584df9ae3c4746",
+  "out": [
+   "held                =  1.852787e-01",
+   "VIN = 0.2: held = 0.185279 err = -0.0147213",
+   "held                =  3.863291e-01",
+   "VIN = 0.4: held = 0.386329 err = -0.0136709",
+   "held                =  5.881148e-01",
+   "VIN = 0.6: held = 0.588115 err = -0.0118852",
+   "held                =  7.899496e-01",
+   "VIN = 0.8: held = 0.78995 err = -0.0100504",
+   "held                =  9.919168e-01",
+   "VIN = 1: held = 0.991917 err = -0.0080832",
+   "held                =  1.076419e+00",
+   "VIN = 1.2: held = 1.07642 err = -0.123581",
+   "held                =  1.076169e+00",
+   "VIN = 1.4: held = 1.07617 err = -0.323831",
+   "held                =  1.076026e+00",
+   "VIN = 1.6: held = 1.07603 err = -0.523974",
+   "ngspice-42 done"
+  ]
+ },
+ "switch_error_tgate": {
+  "h": "f4b0d390ea97ea666afca898b4d1673a",
+  "out": [
+   "held                =  1.903170e-01",
+   "VIN = 0.2: held = 0.190317 err = -0.009683",
+   "held                =  3.916357e-01",
+   "VIN = 0.4: held = 0.391636 err = -0.0083643",
+   "held                =  5.942122e-01",
+   "VIN = 0.6: held = 0.594212 err = -0.0057878",
+   "held                =  7.980077e-01",
+   "VIN = 0.8: held = 0.798008 err = -0.0019923",
+   "held                =  1.001995e+00",
+   "VIN = 1: held = 1.00199 err = 0.001995",
+   "held                =  1.205890e+00",
+   "VIN = 1.2: held = 1.20589 err = 0.00589",
+   "held                =  1.408776e+00",
+   "VIN = 1.4: held = 1.40878 err = 0.008776",
+   "held                =  1.610542e+00",
+   "VIN = 1.6: held = 1.61054 err = 0.010542",
+   "ngspice-42 done"
+  ]
+ },
+ "sc_filter": {
+  "h": "5f4411b65ff402ddb25b078a7c77d36d",
+  "out": [
+   " Reference value :  3.43311e-04",
+   " Reference value :  6.83500e-04",
+   " Reference value :  2.14603e-04",
+   "ngspice-42 done"
+  ]
+ },
+ "sc_resistor": {
+  "h": "0a7139ef932d74f0d937bd0c17d576ee",
+  "out": [
+   "iav                 =  4.020517e-07",
+   "ngspice-42 done"
+  ]
+ },
+ "comparator": {
+  "h": "c67c09090e41b539c8107023b03970e1",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "comparator_speed": {
+  "h": "d66e7e2363636c6c2db738d390f555a3",
+  "out": [
+   "td                  =  3.443897e-10",
+   "DV = 10u: td = 3.4439E-10",
+   "td                  =  2.861803e-10",
+   "DV = 100u: td = 2.8618E-10",
+   "td                  =  2.279605e-10",
+   "DV = 1m: td = 2.27961E-10",
+   "td                  =  1.698659e-10",
+   "DV = 10m: td = 1.69866E-10",
+   "td                  =  1.104963e-10",
+   "DV = 100m: td = 1.10496E-10",
+   "ngspice-42 done"
+  ]
+ },
+ "sram_read": {
+  "h": "181cf4913ef02b5f8cb6eef73eb5279c",
+  "out": [
+   "qpeak               =  2.573639e-01",
+   "blend               =  7.971695e-06",
+   "blbend              =  1.805384e+00",
+   "ngspice-42 done"
+  ]
+ },
+ "sram_read_sizes": {
+  "h": "3498329f55eb60098919cfa64ff841c3",
+  "out": [
+   "qpeak               =  5.307560e-01",
+   "WD = 1u: qpeak = 0.530756",
+   "qpeak               =  3.874793e-01",
+   "WD = 2u: qpeak = 0.387479",
+   "qpeak               =  2.573639e-01",
+   "WD = 4u: qpeak = 0.257364",
+   "ngspice-42 done"
+  ]
+ },
+ "sram_write": {
+  "h": "b2b09fb2443f56304cbc5a6a88bf0509",
+  "out": [
+   "tw                  =  6.008642e-10",
+   "ngspice-42 done"
+  ]
+ },
+ "rc_lowpass_ac": {
+  "h": "a2ead2bc65c63e9ca3168f14e1af8ea8",
+  "out": [
+   "ngspice-42 done"
+  ]
+ },
+ "rc_lowpass_step": {
+  "h": "366b1dd2fd91d856370df75260c52739",
+  "out": [
+   "ngspice-42 done"
+  ]
+ }
+}

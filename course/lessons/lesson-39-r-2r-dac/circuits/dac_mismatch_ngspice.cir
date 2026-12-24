@@ -1,0 +1,29 @@
+* Lesson 39: error of the resistor for bit 3 (ngspice)
+.param ERR=0
+RT n1 0 20k
+RB0 n1 b0 20k
+VB0 b0 0 PULSE(0 1.8 1u 1n 1n 0.999u 2u)
+R0 n2 n1 10k
+RB1 n2 b1 20k
+VB1 b1 0 PULSE(0 1.8 2u 1n 1n 1.999u 4u)
+R1 n3 n2 10k
+RB2 n3 b2 20k
+VB2 b2 0 PULSE(0 1.8 4u 1n 1n 3.999u 8u)
+R2 out n3 10k
+RB3 out b3 {20k*(1+ERR)}
+VB3 b3 0 PULSE(0 1.8 8u 1n 1n 7.999u 16u)
+.tran 2n 16u 0 2n
+
+.control
+foreach val 0 0.2
+  alterparam err=$val
+  reset
+  run
+end
+if $?batchmode
+  quit
+else
+  plot tran1.v(out) tran2.v(out)
+end
+.endc
+.end

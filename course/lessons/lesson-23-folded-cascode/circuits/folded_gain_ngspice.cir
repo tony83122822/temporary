@@ -1,0 +1,40 @@
+* Folded cascode op amp, open-loop gain (ngspice)
+IT vdd t 50u
+M1 f1 inp t t P1 W=60u L=1u
+M2 f2 inn t t P1 W=60u L=1u
+IB vdd bn 50u
+MB bn bn 0 0 N1 W=20u L=1u
+M3 f1 bn 0 0 N1 W=20u L=1u
+M4 f2 bn 0 0 N1 W=20u L=1u
+M5 x bc f1 0 N1 W=20u L=1u
+M6 out bc f2 0 N1 W=20u L=1u
+M7 y1 x vdd vdd P1 W=60u L=1u
+M8 y2 x vdd vdd P1 W=60u L=1u
+M9 x bp y1 y1 P1 W=60u L=1u
+M10 out bp y2 y2 P1 W=60u L=1u
+CL out 0 2p
+VDD vdd 0 1.8
+VP inp 0 0.7 AC 1
+VC1 bc 0 1.0
+VC2 bp 0 0.75
+LFB out inn 1G
+CFB inn 0 1
+.ac dec 50 1 1G
+.nodeset V(out)=0.7 V(x)=1.1 V(f1)=0.3 V(f2)=0.3 V(y1)=1.5 V(y2)=1.5 V(t)=1.4
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+let y1 = mag(V(out))
+meas ac a0 FIND y1 AT=1
+let y2 = mag(V(out))
+meas ac fu WHEN y2=1 FALL=1
+if $?batchmode
+  quit
+else
+  plot db(v(out)) xlog
+  plot 180/pi*cph(v(out)) xlog
+end
+.endc
+.end

@@ -1,0 +1,29 @@
+* BJT differential pair, DC sweep (ngspice)
+Q1 o1 inp t QN
+Q2 o2 inn t QN
+R1 n1 o1 20k
+R2 n1 o2 20k
+VCC n1 0 5
+IT t 0 100u
+RT t 0 1Meg
+VP inp 0 2.5
+VN inn 0 2.5
+.dc VP 2 3 0.0005
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.save all @r1[i] @r2[i]
+
+.control
+run
+let y1 = @r1[i]
+meas dc i1 FIND y1 AT=2.5
+let y2 = deriv(@r1[i])
+meas dc gm FIND y2 AT=2.5
+let y3 = @r1[i]-(9*@r2[i])
+meas dc v90 WHEN y3=0 RISE=1
+if $?batchmode
+  quit
+else
+  plot @r1[i] @r2[i]
+end
+.endc
+.end

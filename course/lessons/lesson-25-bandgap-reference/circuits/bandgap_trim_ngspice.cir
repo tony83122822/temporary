@@ -1,0 +1,27 @@
+* Bandgap reference with three values of R3 (ngspice)
+.param R3=1.8k
+R1 vref a 20k
+R2 vref b 20k
+R3 b c {R3}
+Q1 0 0 a QP
+Q2 0 0 c QP 8
+E1 vref 0 a b 10k
+VDD vdd 0 1.8
+RS vdd a 2Meg
+.dc temp -40 125 1
+.nodeset V(vref)=1.2 V(a)=0.65 V(b)=0.65
+.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)
+
+.control
+foreach val 1.8k 2.2k 2.7k
+  alterparam r3=$val
+  reset
+  run
+end
+if $?batchmode
+  quit
+else
+  plot dc1.v(vref) dc2.v(vref) dc3.v(vref)
+end
+.endc
+.end

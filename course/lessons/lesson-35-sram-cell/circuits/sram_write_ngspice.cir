@@ -1,0 +1,26 @@
+* SRAM cell, writing a 0 (ngspice)
+MP1 q qb vdd vdd P1 W=1u L=1u
+MN1 q qb 0 0 N1 W=4u L=1u
+MP2 qb q vdd vdd P1 W=1u L=1u
+MN2 qb q 0 0 N1 W=4u L=1u
+MA1 bl wl q 0 N1 W=2u L=1u
+MA2 blb wl qb 0 N1 W=2u L=1u
+VDD vdd 0 1.8
+VWL wl 0 PULSE(0 1.8 5n 0.1n 0.1n 10n 100n)
+VBL bl 0 0
+VBLB blb 0 1.8
+.ic V(q)=1.8 V(qb)=0
+.tran 10p 20n 0 10p
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+meas tran tw TRIG v(wl) VAL=0.9 RISE=1 TARG v(qb) VAL=0.9 RISE=1
+if $?batchmode
+  quit
+else
+  plot v(wl) v(bl) v(q) v(qb)
+end
+.endc
+.end

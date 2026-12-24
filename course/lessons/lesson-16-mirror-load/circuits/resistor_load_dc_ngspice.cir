@@ -1,0 +1,22 @@
+* Resistor loads, DC sweep (ngspice)
+M1 n1 inp t 0 NCH W=20u L=1u
+M2 o1 inn t 0 NCH W=20u L=1u
+R1 vdd n1 32k
+R2 vdd o1 32k
+IT t 0 48u
+VDD vdd 0 1.8
+VP inp 0 1.0
+VN inn 0 1.0
+.dc VP 0.7 1.3 0.0005
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model PCH PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+if $?batchmode
+  quit
+else
+  plot v(o1)
+end
+.endc
+.end

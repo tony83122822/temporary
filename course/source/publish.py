@@ -2,15 +2,17 @@
 import glob,os,re,zipfile,sys
 from tpl import *; from pypdf import PdfReader,PdfWriter
 sys.path.insert(0,"/mnt/project-files/course-outline/source-v2"); from content2 import S as OUT
+OUT=OUT+[("9. More simulation tools","",[(45,"ngspice: a second simulator"),(46,"A first C++ block in QSPICE"),(47,"Time steps in mixed-mode simulation"),(48,"A SAR ADC with C++ logic"),(49,"A digital buck converter controller"),(50,"Mixed-mode simulation in ngspice")])]
 def main():
     ready={int(re.search(r"lesson-(\d+)",d)[1]):d for d in glob.glob(T+"/lesson-*") if glob.glob(d+"/*.pdf")}
     pdfs={n:sorted(glob.glob(d+"/lesson-*.pdf"))[0] for n,d in ready.items()}
     pg={n:len(PdfReader(p).pages) for n,p in pdfs.items()}
     def sim(n):
-        f=" ".join(os.listdir(ready[n]+"/circuits")); s=[k for k,q in (("Verilog",".v"),("circuitjs1","circuitjs.txt"),("LTspice",".asc")) if re.search(re.escape(q)+r"( |$)",f)]
+        f=" ".join(os.listdir(ready[n]+"/circuits")); s=[k for k,q in (("Verilog",".v"),("QSPICE C++","qhost.h"),("C++","sar_logic.cpp"),("circuitjs1","circuitjs.txt"),("LTspice",".asc"),("ngspice","_ngspice.cir")) if re.search(re.escape(q)+r"( |$)",f)]
+        if n in(45,50): s=["ngspice"]+s
         return ", ".join(s)
     def cover(start):
-        rows=[["","Lesson","Simulator","Page"]]; at=start+1; out=[P("Analog and mixed-signal chip design",h1),P(f"Collected lessons: {len(ready)} of 44 ready.",sm)]
+        rows=[["","Lesson","Simulator","Page"]]; at=start+1; out=[P("Analog and mixed-signal chip design",h1),P(f"Collected lessons: {len(ready)} of 50 ready.",sm)]
         for t,_,ls in OUT:
             rows.append(["",f"<b>{t.split('. ')[1]}</b>","",""])
             for l in ls:

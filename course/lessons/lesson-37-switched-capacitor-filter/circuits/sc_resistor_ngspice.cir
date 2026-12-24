@@ -1,0 +1,23 @@
+* Lesson 37: a capacitor that works as a resistor (ngspice)
+VIN in 0 0.8
+M1 x phi1 in 0 N1 W=2u L=0.2u
+C1 x 0 1p
+M2 out phi2 x 0 N1 W=2u L=0.2u
+VOUT out 0 0.4
+VPH1 phi1 0 PULSE(0 1.8 0 1n 1n 450n 1u)
+VPH2 phi2 0 PULSE(0 1.8 500n 1n 1n 450n 1u)
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 1n 20u 0 1n
+
+.control
+run
+let y1 = -i(vin)
+meas tran iav AVG y1 from=5u to=20u
+if $?batchmode
+  quit
+else
+  plot v(x)
+  plot i(vout)
+end
+.endc
+.end

@@ -1,14 +1,16 @@
-# Analog and mixed-signal chip design: a course in 44 lessons
+# Analog and mixed-signal chip design: a course in 50 lessons
 
-Start with the [course book](course-book.pdf) (192 pages, all lessons), or open single lessons below. [All circuit files in one zip](all-circuits.zip).
+Start with the [course book](course-book.pdf) (221 pages, all lessons), or open single lessons below. [All circuit files in one zip](all-circuits.zip).
 
 Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser. The course book is large, so download it if the preview does not load.
 
 | File type | Opens in |
 |---|---|
 | `.asc`, `.cir` | LTspice (Windows) |
+| `_ngspice.cir` | ngspice (Windows or WSL). Lesson 45 shows how to install and use it. |
 | `.qsch` | QSPICE (Windows). These files have not been tested. |
 | `_circuitjs.txt` | circuitjs1: File, Import From Text. The lesson PDFs have direct links. |
+| `.cpp`, `qhost.h` | QSPICE C++ blocks (lessons 46 to 49) and their test programs for g++ in WSL. The code was tested outside QSPICE only. |
 | `.v` | Icarus Verilog (Windows or WSL) |
 
 ## Warm-up
@@ -78,6 +80,15 @@ Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser.
 ## Capstone
 
 44. [8-bit SAR ADC with your own transistors](lessons/lesson-44-capstone-sar-adc/lesson-44-capstone-sar-adc.pdf) ([circuits](lessons/lesson-44-capstone-sar-adc/circuits))
+
+## More simulation tools: ngspice, and QSPICE with C++
+
+45. [ngspice: a second simulator](lessons/lesson-45-ngspice-starter/lesson-45-ngspice-starter.pdf) ([circuits](lessons/lesson-45-ngspice-starter/circuits))
+46. [A first C++ block in QSPICE](lessons/lesson-46-qspice-first-cpp-block/lesson-46-qspice-first-cpp-block.pdf) ([circuits](lessons/lesson-46-qspice-first-cpp-block/circuits))
+47. [Time steps in mixed-mode simulation](lessons/lesson-47-qspice-time-steps/lesson-47-qspice-time-steps.pdf) ([circuits](lessons/lesson-47-qspice-time-steps/circuits))
+48. [A SAR ADC with C++ logic](lessons/lesson-48-qspice-sar-adc/lesson-48-qspice-sar-adc.pdf) ([circuits](lessons/lesson-48-qspice-sar-adc/circuits))
+49. [A digital buck converter controller](lessons/lesson-49-qspice-digital-buck/lesson-49-qspice-digital-buck.pdf) ([circuits](lessons/lesson-49-qspice-digital-buck/circuits))
+50. [Mixed-mode simulation in ngspice](lessons/lesson-50-ngspice-mixed-mode/lesson-50-ngspice-mixed-mode.pdf) ([circuits](lessons/lesson-50-ngspice-mixed-mode/circuits))
 
 ## Other folders
 

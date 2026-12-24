@@ -1,0 +1,22 @@
+* CMOS NAND gate (ngspice)
+MPA out a vdd vdd P1 W=5.67u L=1u
+MPB out b vdd vdd P1 W=5.67u L=1u
+MNA out a m 0 N1 W=4u L=1u
+MNB m b 0 0 N1 W=4u L=1u
+CL out 0 50f
+VDD vdd 0 1.8
+VA a 0 PULSE(0 1.8 5n 0.05n 0.05n 5n 10n)
+VB b 0 PULSE(0 1.8 10n 0.05n 0.05n 10n 20n)
+.tran 10p 42n 0 10p
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+if $?batchmode
+  quit
+else
+  plot v(a) v(b)+2 v(out)+4
+end
+.endc
+.end

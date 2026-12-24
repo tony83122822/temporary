@@ -1,0 +1,22 @@
+* RC low-pass filter: one run for each capacitor
+.param CV=100n
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 {CV}
+.ac dec 50 10 1meg
+.control
+foreach val 10n 100n 1u
+  alterparam CV=$val
+  reset
+  run
+  let gain = db(v(out))
+  meas ac f3 when gain=-3.0103
+  echo CV = $val: f3 = $&f3
+end
+if $?batchmode
+  quit
+else
+  plot db(ac1.v(out)) db(ac2.v(out)) db(ac3.v(out)) xlog
+end
+.endc
+.end

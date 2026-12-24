@@ -1,0 +1,20 @@
+* Common-source amplifier, DC transfer curve (ngspice)
+M1 out in 0 0 N1 W=10u L=1u
+VG in 0 0.7
+RD vdd out 20k
+VDD vdd 0 1.8
+.dc VG 0 1.8 0.001
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+meas dc vout FIND v(out) AT=0.7
+let y1 = deriv(V(out))
+meas dc slope FIND y1 AT=0.7
+if $?batchmode
+  quit
+else
+  plot v(out)
+end
+.endc
+.end
