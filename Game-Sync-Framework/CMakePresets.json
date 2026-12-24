@@ -1,0 +1,71 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "clang",
+      "displayName": "Clang, Linux or Windows",
+      "inherits": "base"
+    },
+    {
+      "name": "sanitize",
+      "displayName": "Clang with sanitizers",
+      "inherits": "base",
+      "cacheVariables": {
+        "GSF_SANITIZE": "ON"
+      }
+    },
+    {
+      "name": "windows-from-linux",
+      "displayName": "Windows x86-64 programs, built on Linux with Clang",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/windows-from-linux.cmake"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "clang",
+      "configurePreset": "clang"
+    },
+    {
+      "name": "sanitize",
+      "configurePreset": "sanitize"
+    },
+    {
+      "name": "windows-from-linux",
+      "configurePreset": "windows-from-linux"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "clang",
+      "configurePreset": "clang",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "sanitize",
+      "configurePreset": "sanitize",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-from-linux",
+      "configurePreset": "windows-from-linux",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
