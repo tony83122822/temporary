@@ -1,0 +1,7 @@
+* NPN output curves
+Q1 c b 0 QN
+VCE c 0 2.5
+IB 0 b 1u
+.dc VCE 0 5 0.01 IB 0.5u 2u 0.5u
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.end

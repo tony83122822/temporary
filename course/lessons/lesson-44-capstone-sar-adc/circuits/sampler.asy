@@ -1,0 +1,22 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal -64 -48 64 48
+WINDOW 0 -64 -72 Left 2
+WINDOW 3 0 0 Center 2
+SYMATTR Prefix X
+SYMATTR Value SAMPLER
+PIN -64 0 LEFT 8
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 0 RIGHT 8
+PINATTR PinName out
+PINATTR SpiceOrder 2
+PIN -32 48 BOTTOM 8
+PINATTR PinName s
+PINATTR SpiceOrder 3
+PIN 32 48 BOTTOM 8
+PINATTR PinName sb
+PINATTR SpiceOrder 4
+PIN 0 -48 TOP 8
+PINATTR PinName vdd
+PINATTR SpiceOrder 5

@@ -1,0 +1,9 @@
+* Common-source amplifier, sine input
+M1 out in 0 0 N1 W=10u L=1u
+VG in 0 SINE(0.7 {A} 10k)
+RD vdd out 20k
+VDD vdd 0 1.8
+.tran 0 200u 0 0.1u
+.step param A list 10m 100m
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

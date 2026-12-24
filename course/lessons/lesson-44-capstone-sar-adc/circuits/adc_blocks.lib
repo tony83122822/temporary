@@ -1,0 +1,89 @@
+* Blocks of the lesson 44 converter. All transistors are from the lessons named below.
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+* Transmission gate (lesson 36): in and out are connected while s = 1.8 V
+.subckt SAMPLER in out s sb vdd
+M1 in s out 0 N1 W=10u L=0.2u
+M2 in sb out vdd P1 W=10u L=0.2u
+.ends
+
+* CMOS inverter (lesson 27)
+.subckt INV a y vdd
+MP y a vdd vdd P1 W=28u L=0.2u
+MN y a 0 0 N1 W=10u L=0.2u
+.ends
+
+* Capacitor DAC, 256 unit capacitors of CU. The inverters turn a 1 into 0 V, so a larger code lowers top.
+.subckt CDAC top b7 b6 b5 b4 b3 b2 b1 b0 vdd
+X7 b7 p7 vdd INV
+C7 top p7 {128*10f}
+X6 b6 p6 vdd INV
+C6 top p6 {64*10f}
+X5 b5 p5 vdd INV
+C5 top p5 {32*10f}
+X4 b4 p4 vdd INV
+C4 top p4 {16*10f}
+X3 b3 p3 vdd INV
+C3 top p3 {8*10f}
+X2 b2 p2 vdd INV
+C2 top p2 {4*10f}
+X1 b1 p1 vdd INV
+C1 top p1 {2*10f}
+X0 b0 p0 vdd INV
+C0 top p0 {1*10f}
+CT top 0 10f
+.ends
+
+* Clocked comparator (lesson 38)
+.subckt COMPARATOR inp inn ck op on vdd
+MT t ck 0 0 N1 W=20u L=0.2u
+M1 x inp t 0 N1 W=10u L=0.2u
+M2 y inn t 0 N1 W=10u L=0.2u
+M3 on op x 0 N1 W=10u L=0.2u
+M4 op on y 0 N1 W=10u L=0.2u
+M5 on op vdd vdd P1 W=10u L=0.2u
+M6 op on vdd vdd P1 W=10u L=0.2u
+M7 on ck vdd vdd P1 W=5u L=0.2u
+M8 op ck vdd vdd P1 W=5u L=0.2u
+M9 x ck vdd vdd P1 W=5u L=0.2u
+M10 y ck vdd vdd P1 W=5u L=0.2u
+C1 on 0 20f
+C2 op 0 20f
+.ends
+
+* SAR logic: the same rules as sar.v in lesson 41, with one flip-flop per line A...
+.subckt SARLOGIC cmp clk start b7 b6 b5 b4 b3 b2 b1 b0
+BM7 dm7 0 V=if(V(start)>0.9, 1.8, 0)
+AM7 dm7 0 clk 0 0 0 m7 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB7 db7 0 V=if(V(start)>0.9, 1.8, if(V(m7)>0.9, V(cmp), V(b7)))
+AB7 db7 0 clk 0 0 0 b7 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM6 dm6 0 V=if(V(start)>0.9, 0, V(m7))
+AM6 dm6 0 clk 0 0 0 m6 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB6 db6 0 V=if(V(start)>0.9, 0, if(V(m6)>0.9, V(cmp), if(V(m7)>0.9, 1.8, V(b6))))
+AB6 db6 0 clk 0 0 0 b6 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM5 dm5 0 V=if(V(start)>0.9, 0, V(m6))
+AM5 dm5 0 clk 0 0 0 m5 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB5 db5 0 V=if(V(start)>0.9, 0, if(V(m5)>0.9, V(cmp), if(V(m6)>0.9, 1.8, V(b5))))
+AB5 db5 0 clk 0 0 0 b5 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM4 dm4 0 V=if(V(start)>0.9, 0, V(m5))
+AM4 dm4 0 clk 0 0 0 m4 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB4 db4 0 V=if(V(start)>0.9, 0, if(V(m4)>0.9, V(cmp), if(V(m5)>0.9, 1.8, V(b4))))
+AB4 db4 0 clk 0 0 0 b4 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM3 dm3 0 V=if(V(start)>0.9, 0, V(m4))
+AM3 dm3 0 clk 0 0 0 m3 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB3 db3 0 V=if(V(start)>0.9, 0, if(V(m3)>0.9, V(cmp), if(V(m4)>0.9, 1.8, V(b3))))
+AB3 db3 0 clk 0 0 0 b3 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM2 dm2 0 V=if(V(start)>0.9, 0, V(m3))
+AM2 dm2 0 clk 0 0 0 m2 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB2 db2 0 V=if(V(start)>0.9, 0, if(V(m2)>0.9, V(cmp), if(V(m3)>0.9, 1.8, V(b2))))
+AB2 db2 0 clk 0 0 0 b2 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM1 dm1 0 V=if(V(start)>0.9, 0, V(m2))
+AM1 dm1 0 clk 0 0 0 m1 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB1 db1 0 V=if(V(start)>0.9, 0, if(V(m1)>0.9, V(cmp), if(V(m2)>0.9, 1.8, V(b1))))
+AB1 db1 0 clk 0 0 0 b1 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BM0 dm0 0 V=if(V(start)>0.9, 0, V(m1))
+AM0 dm0 0 clk 0 0 0 m0 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+BB0 db0 0 V=if(V(start)>0.9, 0, if(V(m0)>0.9, V(cmp), if(V(m1)>0.9, 1.8, V(b0))))
+AB0 db0 0 clk 0 0 0 b0 0 DFLOP Vhigh=1.8 Vlow=0 Ref=0.9 Td=1n Trise=0.2n Tfall=0.2n
+.ends

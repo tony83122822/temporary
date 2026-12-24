@@ -1,0 +1,14 @@
+* Lesson 37: switched-capacitor low-pass and RC low-pass
+VIN in 0 SINE(0.6 0.3 {FIN})
+M1 x phi1 in 0 N1 W=2u L=0.2u
+C1 x 0 1p
+M2 out phi2 x 0 N1 W=2u L=0.2u
+C2 out 0 10p
+VPH1 phi1 0 PULSE(0 1.8 0 1n 1n 450n 1u)
+VPH2 phi2 0 PULSE(0 1.8 500n 1n 1n 450n 1u)
+R1 rc in 1meg
+C3 rc 0 10p
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 0 {60u+3/FIN} 0 5n
+.step param FIN list 4k 16k 64k
+.end

@@ -1,0 +1,17 @@
+* Class AB output stage
+Q1 vcc b1 out QN 20
+RL out 0 100
+Q2 vee b2 out QP 20
+I1 vcc b1 0.5m
+I2 b2 vee 0.5m
+Q3 b1 b1 in QN 10
+Q4 b2 b2 in QP 10
+VIN in 0 SIN(0 1 1k)
+VCC vcc 0 5
+VEE vee 0 -5
+.options plotwinsize=0
+.tran 0 3m 0 0.5u
+.four 1k 9 V(out)
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)
+.end

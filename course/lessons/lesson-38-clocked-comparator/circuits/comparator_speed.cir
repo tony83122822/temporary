@@ -1,0 +1,24 @@
+* Lesson 38: decision time against input difference
+M5 on op vdd vdd P1 W=10u L=0.2u
+M6 op on vdd vdd P1 W=10u L=0.2u
+M3 on op n1 n1 N1 W=10u L=0.2u
+M4 op on n2 n2 N1 W=10u L=0.2u
+M1 n1 inp n3 n3 N1 W=10u L=0.2u
+M2 n2 inn n3 n3 N1 W=10u L=0.2u
+MT n3 ck 0 0 N1 W=20u L=0.2u
+M7 on ck vdd vdd P1 W=5u L=0.2u
+M8 op ck vdd vdd P1 W=5u L=0.2u
+M9 n1 ck vdd vdd P1 W=5u L=0.2u
+M10 n2 ck vdd vdd P1 W=5u L=0.2u
+VDD vdd 0 1.8
+VCK ck 0 PULSE(0 1.8 1n 50p 50p 1.95n 4n)
+VP inp 0 {1.0+DV/2}
+VN inn 0 {1.0-DV/2}
+C1 on 0 20f
+C2 op 0 20f
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 0 3n 0 2p
+.step param DV list 10u 100u 1m 10m 100m
+.meas tran td TRIG V(ck) VAL=0.9 RISE=1 TARG V(op)-V(on) VAL=0.9 RISE=1
+.end

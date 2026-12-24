@@ -1,0 +1,7 @@
+* NMOS output curves
+M1 d g 0 0 N1 W=10u L=1u
+VGS g 0 1.0
+VDS d 0 1.8
+.dc VDS 0 1.8 0.01 VGS 0.6 1.2 0.2
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

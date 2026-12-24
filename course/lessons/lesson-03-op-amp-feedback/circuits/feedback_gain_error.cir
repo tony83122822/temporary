@@ -1,0 +1,12 @@
+* Gain error from a finite open-loop gain
+V1 in 0 AC 1
+E1 n1 0 in fb {A}
+Rp n2 n1 1k
+Cp n2 0 15.915u
+E2 out 0 n2 0 1
+R2 out fb {R2}
+R1 fb 0 1k
+.param R2=2k
+.step param A list 100 1k 100k
+.ac lin 2 0.01 0.02
+.end

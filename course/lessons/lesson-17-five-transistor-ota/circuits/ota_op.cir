@@ -1,0 +1,17 @@
+* Five-transistor OTA, operating point
+M1 x inp t 0 N1 W=20u L=1u
+M2 o1 inn t 0 N1 W=20u L=1u
+M3 x x vdd vdd P1 W=20u L=1u
+M4 o1 x vdd vdd P1 W=20u L=1u
+M5 t bn 0 0 N1 W=10u L=1u
+MB bn bn 0 0 N1 W=10u L=1u
+IB vdd bn 50u
+CL o1 0 2p
+VDD vdd 0 1.8
+VP inp 0 1.0
+VN inn 0 1.0
+.op
+.options logopinfo
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

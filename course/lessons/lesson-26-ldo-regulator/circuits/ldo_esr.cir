@@ -1,0 +1,15 @@
+* Voltage regulator, three values of ESR
+EA e1 0 fb ref table=(-0.9m,0,0.9m,1.8)
+VREF ref 0 0.6
+REA g e1 1Meg
+MP out g vdd vdd P1 W=2m L=1u
+R1 out fb 100k
+R2 fb 0 100k
+CO out xc 1u
+RE xc 0 {ESR}
+IL out 0 PULSE(1m 21m 20u 0.1u 0.1u 100u 300u)
+VDD vdd 0 1.8
+.step param ESR list 1m 100m 1
+.tran 0 220u 0 20n
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

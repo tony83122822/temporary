@@ -1,0 +1,13 @@
+* Lesson 6 amplifier driving 2 kohm, through a follower
+M1 n1 in 0 0 N1 W=10u L=1u
+VG in 0 0.7 AC 1
+RD n2 n1 20k
+VDD n2 0 1.8
+CC out x 1
+RL out 0 2k
+M2 n2 n1 x 0 N1 W=20u L=1u
+I1 x 0 100u
+.ac dec 20 1 1Meg
+.meas ac gain FIND mag(V(out)) AT=1k
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

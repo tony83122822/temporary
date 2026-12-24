@@ -1,0 +1,30 @@
+* Lesson 41: the DAC during one SAR conversion
+RT n1 0 20k
+RB0 n1 n2 20k
+VB0 n2 0 PWL file=bit0.txt
+R0 n3 n1 10k
+RB1 n3 n4 20k
+VB1 n4 0 PWL file=bit1.txt
+R1 n5 n3 10k
+RB2 n5 n6 20k
+VB2 n6 0 PWL file=bit2.txt
+R2 n7 n5 10k
+RB3 n7 n8 20k
+VB3 n8 0 PWL file=bit3.txt
+R3 n9 n7 10k
+RB4 n9 n10 20k
+VB4 n10 0 PWL file=bit4.txt
+R4 n11 n9 10k
+RB5 n11 n12 20k
+VB5 n12 0 PWL file=bit5.txt
+R5 n13 n11 10k
+RB6 n13 n14 20k
+VB6 n14 0 PWL file=bit6.txt
+R6 dac n13 10k
+RB7 dac n15 20k
+VB7 n15 0 PWL file=bit7.txt
+CL dac 0 0.2p
+VIN in 0 1.0
+.tran 0 450n 0 0.5n
+.meas tran final FIND V(dac) AT=440n
+.end

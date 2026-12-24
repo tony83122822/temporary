@@ -1,0 +1,13 @@
+* Common-source stage, 100 fF from gate to ground
+M1 out g 0 0 N1 W=10u L=1u
+VG in 0 0.7 AC 1
+RS g in 10k
+RD vdd out 20k
+VDD vdd 0 1.8
+CL out 0 100f
+CM g 0 100f
+.ac dec 100 10k 10G
+.meas ac a0 FIND mag(V(out)) AT=10k
+.meas ac f3db WHEN mag(V(out))=a0/sqrt(2) FALL=1
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

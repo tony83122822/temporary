@@ -1,0 +1,18 @@
+* Lesson 44: 8-bit SAR converter with transistor-level analog blocks
+.include adc_blocks.lib
+X1 in top smp smpb vdd SAMPLER
+X2 top b7 b6 b5 b4 b3 b2 b1 b0 vdd CDAC
+X3 top vcm ckc cmp cmpb vdd COMPARATOR
+X4 cmp clk start b7 b6 b5 b4 b3 b2 b1 b0 SARLOGIC
+VDD vdd 0 1.8
+VCM vcm 0 0.9
+VCLK clk 0 PULSE(0 1.8 10n 0.2n 0.2n 24.8n 50n)
+VCKC ckc 0 PULSE(0 1.8 35n 0.2n 0.2n 26.8n 50n)
+VST start 0 PULSE(0 1.8 0 0.2n 0.2n 29.8n 450n)
+VS smp 0 PULSE(0 1.8 13n 0.2n 0.2n 17.8n 450n)
+VSB smpb 0 PULSE(1.8 0 13n 0.2n 0.2n 17.8n 450n)
+VIN in 0 1.0
+BCODE code 0 V=128*(V(b7)/1.8)+64*(V(b6)/1.8)+32*(V(b5)/1.8)+16*(V(b4)/1.8)+8*(V(b3)/1.8)+4*(V(b2)/1.8)+2*(V(b1)/1.8)+1*(V(b0)/1.8)
+.tran 0 460n 0 0.2n
+.meas tran result FIND V(code) AT=455n
+.end

@@ -1,0 +1,18 @@
+* PWM output through an RC low-pass filter
+V64 p64 0 PWL file=pwm_64.txt
+R64 out64 p64 10k
+C64 out64 0 10n
+V128 p128 0 PWL file=pwm_128.txt
+R128 out128 p128 10k
+C128 out128 0 10n
+V192 p192 0 PWL file=pwm_192.txt
+R192 out192 p192 10k
+C192 out192 0 10n
+.tran 0 1m 0 50n
+.meas tran a64 AVG V(out64) FROM=0.9m TO=1m
+.meas tran a128 AVG V(out128) FROM=0.9m TO=1m
+.meas tran a192 AVG V(out192) FROM=0.9m TO=1m
+.meas tran r64 PP V(out64) FROM=0.9m TO=1m
+.meas tran r128 PP V(out128) FROM=0.9m TO=1m
+.meas tran r192 PP V(out192) FROM=0.9m TO=1m
+.end
