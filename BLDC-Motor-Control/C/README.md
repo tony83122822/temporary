@@ -63,3 +63,14 @@ main 產生預編事件，tick 執行控制決策。輸入不包含真實角度�
 [硬體來源](../SOURCES.md)。主機 C11 計算模型，無須 STM32 開發板。沒有燒錄、驅動 GPIO 或機械模型。控制只有兩路 Timer PWM，方向由固定接線選定，回授限於兩路板載 CS 加被動分壓後送入 MCU ADC。
 
 每列為一個橋的一個週期。arr、ccr、cc3 為 TIM1 計數值，sample_us 為本週期內取樣結束時間，drive_A 是假設的導通電流幅度，非導通時不使用。adc_V 是分壓後的電壓，code 是 12 位元理想碼，indicated_A 是以 56 mV/A 換算的濾波指示值。不可將它當作瞬時相電流或安全保護依據。
+
+## 第 16–18 章的雙板離線檢查
+
+    cc -std=c11 -Wall -Wextra multiboard.c -lm -o multi
+    ./multi star 4 500 > star-test.csv
+    ./multi isolated 4 500 > isolated-test.csv
+    python3 verify_multi.py
+
+依序指定拓撲、極對數、正向機械 rpm。參考輸出為 [star.csv](star.csv) 與 [isolated.csv](isolated.csv)。pulse 0、1 表示載波關閉或導通時段，並非時間序列。每列列出相別、板號、M 通道、三個輸入及兩個理想輸出。stress_fraction 為 1600 µs 除以扇區時間。H、L、Z 僅為穩定邏輯命令。
+
+**兩種模式的實體配線互斥。** star 假設三顆晶片各等效一個半橋且無有效 CS。isolated 要求分離的六個繞組端點與獨立的 OUTA、OUTB。若在輸出相連時執行相反電位命令會短路。程式不含 GPIO 操作、過渡態、電磁模型或轉速觀測器。
