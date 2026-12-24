@@ -167,12 +167,17 @@ void Host::submit(ByteView command) {
 void Host::step() {
   if (closed_) return;
   ++tick_;
-  for (LoggedCommand& c : queued_) {
+  // A flood of commands is spread over several ticks, so that one tick always
+  // fits in one message.
+  size_t bytes = 0;
+  while (!queued_.empty() && bytes < config_.messageSize) {
+    LoggedCommand& c = queued_.front();
     c.tick = tick_;
+    bytes += c.data.size() + 16;
     world_.apply(c.player, c.data);
     log_.push_back(std::move(c));
+    queued_.pop_front();
   }
-  queued_.clear();
   world_.step(tick_);
 
   const uint64_t maxCredit = static_cast<uint64_t>(config_.commandBurst) * config_.ticksPerSecond;
@@ -208,19 +213,32 @@ void Host::flush() {
 }
 
 // Ticks message: [from][to] then for each command [ticks after from][player][seq][data].
+// A long replay is split, always between ticks, to keep messages small.
 void Host::sendTicks(ConnectionId connection, uint64_t from) {
-  Writer w = message(ToClient::Ticks);
-  w.uint(from);
-  w.uint(tick_);
-  const auto first = std::upper_bound(log_.begin(), log_.end(), from,
-                                      [](uint64_t t, const LoggedCommand& c) { return t < c.tick; });
-  for (auto it = first; it != log_.end(); ++it) {
-    w.uint(it->tick - from);
-    w.uint(it->player);
-    w.uint(it->seq);
-    w.blob(it->data);
-  }
-  send(connection, Channel::Reliable, w);
+  auto it = std::upper_bound(log_.begin(), log_.end(), from,
+                             [](uint64_t t, const LoggedCommand& c) { return t < c.tick; });
+  do {
+    Writer commands;
+    uint64_t to = tick_;
+    while (it != log_.end()) {
+      commands.uint(it->tick - from);
+      commands.uint(it->player);
+      commands.uint(it->seq);
+      commands.blob(it->data);
+      const uint64_t done = it->tick;
+      ++it;
+      if (commands.size() >= config_.messageSize && it != log_.end() && it->tick != done) {
+        to = done;
+        break;
+      }
+    }
+    Writer w = message(ToClient::Ticks);
+    w.uint(from);
+    w.uint(to);
+    w.raw(commands.bytes());
+    send(connection, Channel::Reliable, w);
+    from = to;
+  } while (from < tick_);
 }
 
 // Sent in pieces, because WebRTC limits how large one message can be.
@@ -231,7 +249,7 @@ void Host::sendSnapshot(ConnectionId connection) {
   const ByteView data = all.bytes();
   size_t offset = 0;
   do {
-    const size_t n = std::min<size_t>(config_.snapshotChunk, data.size() - offset);
+    const size_t n = std::min<size_t>(config_.messageSize, data.size() - offset);
     Writer w = message(ToClient::Snapshot);
     w.uint(tick_);
     w.uint(data.size());

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "game-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "MATCH", "class_name": "Match" }
+    ]
+  },
+  // SQLite storage is the only kind available on the Free plan.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Match"] }],
+  "vars": {
+    // The relay stays off until this is "true" and the four secrets in
+    // README.md are set.
+    "RELAY_ENABLED": "false",
+    "RELAY_MONTHLY_LIMIT_GB": "500"
+  }
+}

@@ -18,7 +18,7 @@ struct HostConfig {
   uint32_t ticksPerHash = 40;     // desync check interval
   uint32_t logTicks = 20 * 300;   // how far back a reconnect can be replayed
   uint32_t maxPlayers = 5;        // including the host's own player
-  uint32_t snapshotChunk = 16000;
+  uint32_t messageSize = 16000;      // larger data is split; every browser accepts this
   uint32_t maxCommandSize = 1024;
   uint32_t commandsPerSecond = 100;  // sustained, per client
   uint32_t commandBurst = 400;
@@ -107,7 +107,7 @@ class Host {
   uint64_t flushed_ = 0;   // clients have been told about ticks up to here
   uint64_t logStart_ = 0;  // replay is possible from this tick onwards
   std::deque<LoggedCommand> log_;
-  std::vector<LoggedCommand> queued_;
+  std::deque<LoggedCommand> queued_;
   std::map<PlayerId, Session> sessions_;
   std::map<ConnectionId, PlayerId> connections_;  // 0 until Hello arrives
   PlayerId nextPlayer_ = kHostPlayer + 1;

@@ -122,6 +122,31 @@ static void constant_damage_falls_back_to_a_snapshot() {
   CHECK(a.client->stats().desyncedRegions == seen);
 }
 
+static void large_replays_are_split() {
+  gsf::HostConfig config;
+  config.messageSize = 500;
+  SimNet net(config);
+  auto& a = net.add("ann");
+  net.tick(20);
+  net.cut(a);
+  std::mt19937 rng(5);
+  for (int i = 0; i < 3000; ++i) {
+    net.host->submit(Factory::build(static_cast<int>(rng() % 128), static_cast<int>(rng() % 128), Kind::Belt,
+                                    static_cast<Dir>(rng() % 4)));
+    if (i % 3 == 0) net.tick();
+  }
+  net.link(a);
+  net.tick(5);
+  size_t largest = 0;
+  for (const auto& p : net.packets) largest = std::max(largest, p.data.size());
+  CHECK(largest < 1500);
+  net.tick(400);
+  net.settle();
+  CHECK(net.host->stats().replays == 1);
+  CHECK(a.client->stats().desyncedRegions == 0);
+  CHECK(SimNet::same(a.world, net.world));
+}
+
 static void session_limits_are_enforced() {
   SimNet net;
   for (int i = 0; i < 4; ++i) net.add("p" + std::to_string(i));
@@ -280,6 +305,7 @@ int main() {
   RUN(commands_in_flight_during_a_break_run_exactly_once);
   RUN(damage_is_repaired_by_region);
   RUN(constant_damage_falls_back_to_a_snapshot);
+  RUN(large_replays_are_split);
   RUN(session_limits_are_enforced);
   RUN(a_new_link_replaces_a_dead_one);
   RUN(positions_and_roster_reach_others);
