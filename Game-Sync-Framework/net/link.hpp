@@ -58,9 +58,10 @@ class ServiceSocket {
 
 struct LinkOptions {
   std::vector<rtc::IceServer> iceServers;
-  // For a router port opened by hand. All links share the one local port.
-  uint16_t localPort = 0;   // 0 = any
-  uint16_t publicPort = 0;  // 0 = same as localPort
+  // For an open router port. All links share the one local port.
+  uint16_t localPort = 0;     // 0 = any
+  uint16_t publicPort = 0;    // 0 = same as localPort
+  std::string publicAddress;  // empty = the address that STUN finds
 };
 
 // One direct (or relayed) connection to another player.
@@ -92,6 +93,7 @@ class PeerLink {
   Mailbox& mailbox_;
   std::shared_ptr<Events> events_;  // reset on destruction
   uint16_t localPort_, publicPort_;
+  std::string publicAddress_;
   std::shared_ptr<rtc::PeerConnection> connection_;
   std::shared_ptr<rtc::DataChannel> reliable_, unreliable_;
   bool open_ = false;

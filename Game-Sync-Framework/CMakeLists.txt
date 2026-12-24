@@ -46,6 +46,16 @@ if(GSF_NET)
     GIT_SHALLOW ON
     EXCLUDE_FROM_ALL SYSTEM)
   FetchContent_MakeAvailable(libdatachannel)
+  set(UPNPC_BUILD_SHARED OFF CACHE INTERNAL "")
+  set(UPNPC_BUILD_TESTS OFF CACHE INTERNAL "")
+  set(UPNPC_BUILD_SAMPLE OFF CACHE INTERNAL "")
+  FetchContent_Declare(miniupnpc
+    GIT_REPOSITORY https://github.com/miniupnp/miniupnp.git
+    GIT_TAG miniupnpc_2_3_5
+    GIT_SHALLOW ON
+    SOURCE_SUBDIR miniupnpc
+    EXCLUDE_FROM_ALL SYSTEM)
+  FetchContent_MakeAvailable(miniupnpc)
   if(MINGW)
     # Its SCTP library uses the min and max macros that this setting removes.
     target_compile_options(usrsctp PRIVATE -UNOMINMAX)
@@ -69,8 +79,8 @@ add_library(cards STATIC games/cards/cards.cpp)
 target_link_libraries(cards PUBLIC gsf)
 
 if(GSF_NET)
-  add_library(gsf_net STATIC net/certificates.cpp net/link.cpp net/direct_host.cpp net/direct_client.cpp)
-  target_link_libraries(gsf_net PUBLIC gsf datachannel-static)
+  add_library(gsf_net STATIC net/certificates.cpp net/link.cpp net/router_port.cpp net/direct_host.cpp net/direct_client.cpp)
+  target_link_libraries(gsf_net PUBLIC gsf datachannel-static PRIVATE libminiupnpc-static)
   target_include_directories(gsf_net SYSTEM PUBLIC ${libdatachannel_SOURCE_DIR}/deps/json/single_include)
   if(WIN32)
     target_link_libraries(gsf_net PRIVATE crypt32)

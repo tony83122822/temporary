@@ -49,7 +49,7 @@ void ServiceSocket::keepAlive() {
 
 PeerLink::PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, Events events)
     : mailbox_(mailbox), events_(std::make_shared<Events>(std::move(events))), localPort_(options.localPort),
-      publicPort_(options.publicPort ? options.publicPort : options.localPort) {
+      publicPort_(options.publicPort ? options.publicPort : options.localPort), publicAddress_(options.publicAddress) {
   rtc::Configuration config;
   config.iceServers = options.iceServers;
   if (localPort_ != 0) {
@@ -61,7 +61,13 @@ PeerLink::PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, 
   connection_->onLocalDescription([this, weak = std::weak_ptr(events_)](rtc::Description d) {
     if (weak.expired()) return;
     const Json signal = {{"type", d.typeString()}, {"sdp", std::string(d)}};
-    post([this, signal] { events_->signal(signal); });
+    post([this, signal, mid = d.bundleMid()] {
+      events_->signal(signal);
+      if (publicAddress_.empty()) return;
+      const std::string port = std::to_string(publicPort_);
+      events_->signal({{"candidate", "candidate:99 1 UDP 1685987071 " + publicAddress_ + " " + port + " typ srflx raddr 0.0.0.0 rport 0"},
+                       {"sdpMid", mid}});
+    });
   });
   connection_->onLocalCandidate([this, weak = std::weak_ptr(events_)](rtc::Candidate c) {
     if (weak.expired()) return;
@@ -69,7 +75,7 @@ PeerLink::PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, 
       events_->signal({{"candidate", c.candidate()}, {"sdpMid", c.mid()}});
       // The router forwards publicPort_ to us, whatever port it shows to the
       // outside for our own traffic, so offer that one too.
-      if (localPort_ == 0 || c.type() != rtc::Candidate::Type::ServerReflexive) return;
+      if (localPort_ == 0 || !publicAddress_.empty() || c.type() != rtc::Candidate::Type::ServerReflexive) return;
       if (!c.resolve(rtc::Candidate::ResolveMode::Simple) || !c.address() || c.port() == publicPort_) return;
       c.changeAddress(*c.address(), publicPort_);
       events_->signal({{"candidate", c.candidate()}, {"sdpMid", c.mid()}});

@@ -21,10 +21,22 @@ DirectHost::DirectHost(World& world, DirectHostOptions options)
             if (it != peers_.end()) it->second.link->send(channel, message);
           },
           [this](ConnectionId id) { dropping_.emplace_back(id, Clock::now() + kDropDelay); }, makeToken) {
+  if (options_.openRouterPort && options_.localPort == 0) {
+    // Below the range that systems hand out by themselves or reserve.
+    options_.localPort = static_cast<uint16_t>(20000 + std::random_device{}() % 10000);
+    routerPort_ = std::make_unique<RouterPort>(options_.localPort, [this](const RouterPort::Result& result) {
+      mailbox_.post([this, result] {
+        publicAddress_ = result.address;
+        options_.publicPort = result.port;
+        routerStatus_ = result.open ? "open at " + result.address + ":" + std::to_string(result.port) : "not open: " + result.problem;
+      });
+    });
+  }
   openService();
 }
 
 DirectHost::~DirectHost() {
+  routerPort_.reset();
   service_.reset();
   peers_.clear();
 }
@@ -88,6 +100,7 @@ void DirectHost::addPeer(const std::string& client, const Json& offer) {
   link.iceServers = iceServers_;
   link.localPort = options_.localPort;
   link.publicPort = options_.publicPort;
+  link.publicAddress = publicAddress_;
   PeerLink::Events events;
   events.signal = [this, client](const Json& data) {
     if (service_) service_->send({{"t", "signal"}, {"to", client}, {"data", data}});

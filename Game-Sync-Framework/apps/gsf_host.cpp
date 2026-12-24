@@ -19,6 +19,7 @@ constexpr const char* kUsage =
     "  --players N       most players, including you (default 5)\n"
     "  --unlisted        join by room id only\n"
     "  --port N          use this UDP port, for a router port opened by hand\n"
+    "  --no-upnp         do not ask the router to open a port\n"
     "  --public-port N   the port opened on the router, if different\n"
     "  --save FILE       load this save if it exists, and write it on exit\n"
     "  --seconds N       stop after this long\n"
@@ -49,6 +50,7 @@ int main(int argc, char** argv) {
   options.listed = !o.contains("unlisted");
   options.localPort = static_cast<uint16_t>(std::atoi(get(o, "port", "0").c_str()));
   options.publicPort = static_cast<uint16_t>(std::atoi(get(o, "public-port", "0").c_str()));
+  options.openRouterPort = !o.contains("no-upnp");
   options.host.maxPlayers = static_cast<uint32_t>(std::atoi(get(o, "players", "5").c_str()));
 
   factory::Factory world;
@@ -69,7 +71,7 @@ int main(int argc, char** argv) {
   const long seconds = std::atol(get(o, "seconds", "0").c_str());
   const auto start = gsf::net::Clock::now();
   auto next = start;
-  std::string announced;
+  std::string announced, router;
   size_t online = 1;
   while (!stopRequested && (seconds == 0 || gsf::net::Clock::now() - start < std::chrono::seconds(seconds))) {
     session.update();
@@ -78,6 +80,10 @@ int main(int argc, char** argv) {
       std::printf("room %s\n", announced.c_str());
       // ws:// becomes http://, and wss:// becomes https://.
       std::printf("browser link http%s/factory.html?room=%s\n", options.service.substr(2).c_str(), announced.c_str());
+    }
+    if (session.routerStatus() != router) {
+      router = session.routerStatus();
+      std::printf("router port %s\n", router.c_str());
     }
     size_t now = 0;
     for (const auto& p : session.host().players()) now += p.connected;

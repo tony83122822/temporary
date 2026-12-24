@@ -5,6 +5,7 @@
 
 #include "gsf/host.hpp"
 #include "link.hpp"
+#include "router_port.hpp"
 
 namespace gsf::net {
 
@@ -16,6 +17,7 @@ struct DirectHostOptions {
   bool listed = true;
   uint16_t localPort = 0;   // set both for a router port opened by hand
   uint16_t publicPort = 0;
+  bool openRouterPort = true;  // ask the router, unless localPort is set
   HostConfig host;
 };
 
@@ -33,6 +35,8 @@ class DirectHost {
   Host& host() { return host_; }
   // Empty until the service has answered.
   const std::string& room() const { return room_; }
+  // Empty while the router is being asked, and if it is not asked.
+  const std::string& routerStatus() const { return routerStatus_; }
 
  private:
   struct Peer {
@@ -56,6 +60,7 @@ class DirectHost {
   ConnectionId nextConnection_ = 1;
   Host host_;
   std::unique_ptr<ServiceSocket> service_;
+  std::string publicAddress_, routerStatus_;
   std::string room_, key_;
   std::vector<rtc::IceServer> iceServers_;
   bool serviceUp_ = false;
@@ -63,6 +68,7 @@ class DirectHost {
   Clock::time_point retryAt_{}, nextHousekeeping_{}, nextStatus_{};
   std::chrono::seconds retryDelay_{1};
   size_t reportedPlayers_ = 0;
+  std::unique_ptr<RouterPort> routerPort_;  // last, so its thread stops first
 };
 
 }  // namespace gsf::net
