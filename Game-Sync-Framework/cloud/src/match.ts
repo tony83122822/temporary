@@ -13,7 +13,8 @@
 //   {t:"error", why}
 import { DurableObject } from "cloudflare:workers";
 import { type Env, parseMessage, randomId, text } from "./env";
-import { Game, hashText } from "./game";
+import { hashText } from "../public/hash.js";
+import { Game } from "./game";
 
 interface Seat {
   name: string;

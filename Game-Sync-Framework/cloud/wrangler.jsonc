@@ -3,6 +3,8 @@
   "name": "game-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
+  // Pages for browser players. Requests for these files are free and unlimited.
+  "assets": { "directory": "./public" },
   "durable_objects": {
     "bindings": [
       { "name": "LOBBY", "class_name": "Lobby" },

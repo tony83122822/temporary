@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crazy Eights</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <p class="row"><a href="./">Leave</a> <span id="link" class="quiet" role="status">Connecting…</span></p>
+  <h1 id="headline" aria-live="polite">Crazy Eights</h1>
+  <section id="waiting" class="panel" hidden>
+    <p>Send this link to the others:</p>
+    <div class="row"><input id="invite" class="grow" readonly aria-label="Invitation link"><button id="copy">Copy</button></div>
+    <p id="start-row" hidden><button id="start" class="main">Start now</button></p>
+  </section>
+  <ul id="players" class="panel"></ul>
+  <section id="table" hidden>
+    <div class="panel">
+      <h2>Table</h2>
+      <div class="cards"><div id="top" class="card"></div></div>
+      <p id="suit"></p>
+      <button id="draw">Draw a card</button> <span id="deck" class="quiet"></span>
+    </div>
+    <div class="panel">
+      <h2>Your hand</h2>
+      <div id="hand" class="cards"></div>
+      <div id="suits" class="row" hidden>Next suit:</div>
+    </div>
+  </section>
+  <p id="problem" role="alert"></p>
+</main>
+<script type="module" src="cards.js"></script>
+</html>

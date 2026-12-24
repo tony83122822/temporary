@@ -76,6 +76,8 @@ int main(int argc, char** argv) {
     if (session.room() != announced) {
       announced = session.room();
       std::printf("room %s\n", announced.c_str());
+      // ws:// becomes http://, and wss:// becomes https://.
+      std::printf("browser link http%s/factory.html?room=%s\n", options.service.substr(2).c_str(), announced.c_str());
     }
     size_t now = 0;
     for (const auto& p : session.host().players()) now += p.connected;

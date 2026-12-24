@@ -1,6 +1,6 @@
 import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { expect, it } from "vitest";
-import { hashText } from "../src/game";
+import { hashText } from "../public/hash.js";
 import { type Message, post, Socket } from "./socket";
 
 interface View {
