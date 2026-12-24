@@ -1,0 +1,27 @@
+* Wide-swing mirror with three bias sizes (ngspice)
+.param WB=1.4u
+M1 x1 a 0 0 NCH W=10u L=1u
+M2 x2 a 0 0 NCH W=10u L=1u
+M3 a bc x1 0 NCH W=10u L=1u
+M4 out bc x2 0 NCH W=10u L=1u
+I1 n1 a 50u
+MB bc bc 0 0 NCH W={WB} L=1u
+I2 n1 bc 50u
+VDD n1 0 1.8
+VO out 0 1.0
+.dc VO 0 1.8 0.002
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+foreach val 1.4u 2u 4u
+  alterparam wb=$val
+  reset
+  run
+end
+if $?batchmode
+  quit
+else
+  plot -dc1.i(vo) -dc2.i(vo) -dc3.i(vo)
+end
+.endc
+.end

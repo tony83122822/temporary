@@ -1,0 +1,33 @@
+* Mirror mismatch, 300 random runs, W/L = 10/1 (ngspice)
+M1 g g 0 0 NCH W=10u L=1u
+M2 out n1 0 0 NCH W=10u L=1u
+VX g n1 {agauss(0,5m,1)}
+VDD n2 0 1.8
+I1 n2 g 50u
+VO out 0 0.734
+.op
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+let mean = 0
+let sq = 0
+let k = 0
+set curplotmc = $curplot
+dowhile k < 300
+  reset
+  op
+  let x = -i(vo)
+  set value = $&x
+  setplot $curplotmc
+  let mean = mean + $value/300
+  let sq = sq + $value^2/300
+  let k = k + 1
+end
+let sigma = sqrt(sq - mean^2)
+let spread = 100*sigma/mean
+print mean sigma spread
+if $?batchmode
+  quit
+end
+.endc
+.end

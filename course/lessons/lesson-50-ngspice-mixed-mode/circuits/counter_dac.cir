@@ -1,0 +1,36 @@
+* 4-bit counter made of XSPICE flip-flops, driving an R-2R ladder
+* ---- digital side: a clock and four flip-flops that divide by two
+Vclk clk 0 PULSE(0 1.8 0.5u 1n 1n 0.5u 1u)
+Aadc [clk] [dclk] adc1
+Aff0 nq0 dclk null null q0 nq0 dff1
+Aff1 nq1 nq0 null null q1 nq1 dff1
+Aff2 nq2 nq1 null null q2 nq2 dff1
+Aff3 nq3 nq2 null null q3 nq3 dff1
+* ---- from digital to volts
+Adac [q0 q1 q2 q3] [b0 b1 b2 b3] dac1
+* ---- analog side: the ladder of lesson 39
+RT  n1 0 20k
+RB0 n1 b0 20k
+R0  n2 n1 10k
+RB1 n2 b1 20k
+R1  n3 n2 10k
+RB2 n3 b2 20k
+R2  out n3 10k
+RB3 out b3 20k
+CL  out 0 1p
+.model adc1 adc_bridge(in_low=0.8 in_high=1.0 rise_delay=1n fall_delay=1n)
+.model dac1 dac_bridge(out_low=0 out_high=1.8 t_rise=1n t_fall=1n)
+.model dff1 d_dff(clk_delay=2n ic=0 rise_delay=1n fall_delay=1n)
+.tran 10n 20u
+.control
+run
+meas tran v5 find v(out) at=5.4u
+meas tran v15 find v(out) at=15.4u
+eprint q3 q2 q1 q0 > counter_events.txt
+if $?batchmode
+  quit
+else
+  plot v(out)
+end
+.endc
+.end

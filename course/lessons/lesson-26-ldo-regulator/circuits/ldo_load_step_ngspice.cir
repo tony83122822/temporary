@@ -1,0 +1,27 @@
+* Voltage regulator, load step (ngspice)
+EA e1 0 TABLE {V(fb,ref)} = (-0.9m,0) (0.9m,1.8)
+VREF ref 0 0.6
+REA g e1 1Meg
+MP out g vdd vdd P1 W=2m L=1u
+R1 out fb 100k
+R2 fb 0 100k
+CO out xc 1u
+RE xc 0 0.1
+IL out 0 PULSE(1m 21m 20u 0.1u 0.1u 100u 300u)
+VDD vdd 0 1.8
+.tran 20n 220u 0 20n
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+meas tran vb FIND v(out) AT=19u
+meas tran vmin MIN v(out) from=20u to=100u
+meas tran va FIND v(out) AT=119u
+meas tran vmax MAX v(out) from=120u to=220u
+if $?batchmode
+  quit
+else
+  plot v(out)
+end
+.endc
+.end

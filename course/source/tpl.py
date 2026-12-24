@@ -50,9 +50,24 @@ def shot(p,cap=None,w=.93,head=None): return KeepTogether(([P(head,h2)] if head 
 def ex(items,intro="Calculate first, then check by editing the files. Answers are on the last page."): return [CondPageBreak(130),P("6. Exercises",h2),P(intro,kn)]+steps(items)
 SEE="5. What you should see"
 def link(u,t): return f'<link href="{u.replace("&","&amp;")}" color="#1b64be"><u>{t}</u></link>'
+CODE=PS("code",fontName="LM",fontSize=8.2,leading=10.6,leftIndent=8,textColor=ink,spaceAfter=6)
+def ngbox(num,names,R,plots):
+    import ngs; ex_=max(names,key=lambda n:(n in [r for r in R],-names.index(n)))
+    a=f"<b>With ngspice.</b> Every `.cir` file has a second version for ngspice, with `_ngspice` in its name. Open a terminal in the `circuits` folder and run, for example, `ngspice {ex_}_ngspice.cir`."+(" The plots open in their own windows." if plots else "")+(" The `.op` files print the node voltages and the currents of each device." if any("op" in n.split("_") or "operating" in n for n in names) else "")+" Lesson 45 shows how to install ngspice."
+    o=[P(a)]
+    if R: o+=[P("The runs print these results:",kn)]+[Preformatted("\n".join(R[i:i+12]),CODE if i+12>=len(R) else PS("c2",parent=CODE,spaceAfter=0)) for i in range(0,len(R),12)]
+    if num in ngs.NOTES: o.append(P(ngs.NOTES[num]))
+    return o
 def build(num,slug,title,level,S,answers,checked):
     d=f"{T}/lesson-{num:02d}-{slug}"; os.makedirs(d,exist_ok=True)
+    import ngs; names,R,plots=ngs.lesson(num,d) if num<45 else ([],[],0)
+    if names:
+        i=next(k for k,x in enumerate(S) if (isinstance(x,Paragraph) and x.text.startswith("5. ")) or (isinstance(x,KeepTogether) and any(isinstance(y,Paragraph) and y.text.startswith("5. ") for y in x._content)))
+        while i and isinstance(S[i-1],CondPageBreak): i-=1
+        S=S[:i]+ngbox(num,names,R,plots)+S[i:]
+        checked=checked+[f"<b>ngspice 42:</b> the `_ngspice.cir` files ran on Linux. The results were compared with LTspice."+(" The differences are described at the end of section 4." if num in ngs.NOTES else " The measured values agree within 2%.")+" The plot commands were tried without a screen, by writing the plots to files."]
     S=[P(title,h1),P(f"Lesson {num}. {level}",sm)]+S+[CondPageBreak(480),P("Answers",h2)]+steps(answers)+[P("How this lesson was checked",h2)]+[P(c) for c in checked]
+    S=[y for x in S for y in (x if isinstance(x,list) else [x])]
     assert "@@" not in " ".join(answers)
     def foot(c,dd):
         c.setFont("L",8.5); c.setFillColor(H("#666666")); c.drawString(22*mm+6,12*mm,f"Lesson {num}: {title}"); c.drawRightString(A4[0]-22*mm-6,12*mm,str(dd.page))

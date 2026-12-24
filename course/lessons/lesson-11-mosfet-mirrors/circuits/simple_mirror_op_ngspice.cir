@@ -1,0 +1,18 @@
+* Simple mirror, operating point (ngspice)
+M1 g1 g1 0 0 NCH W=10u L=1u
+M2 out g1 0 0 NCH W=10u L=1u
+VDD n1 0 1.8
+I1 n1 g1 50u
+VO out 0 1.5
+.op
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+run
+print all
+show m : id vgs vds von vdsat gm gds
+if $?batchmode
+  quit
+end
+.endc
+.end

@@ -44,12 +44,13 @@ P('<b>The same circuit seen in time.</b> If the input jumps from 0 to V<sub>step
 S+=[P('3. Worked example',h2),P('Find the cutoff frequency and time constant for R = 1 kΩ and C = 100 nF. Convert to ohms and farads first. Forgetting this is the most common mistake.')]+eq('calc')+[
 P('The time constant is τ = 1000 × 100×10<super>−9</super> = 100 µs. As a check, 1/(2π × 100 µs) gives 1.59 kHz again.'),
 P('Now predict the output for a 1 V, 10 kHz sine wave. The ratio f/f<sub>c</sub> is 6.283, so the gain is 1/√(1 + 6.283<super>2</super>) = 0.157. The output is a 157 mV sine wave, or −16.1 dB.'),
-P('4. Simulate it',h2),P('Start with circuitjs1, which runs in a browser and shows the charge moving. Then use LTspice or QSpice to measure the full frequency response. You only need one of those two.'),
+P('4. Simulate it',h2),P('Start with circuitjs1, which runs in a browser and shows the charge moving. Then use LTspice, QSpice or ngspice to measure the full frequency response. You only need one of those three.'),
 P('Files for this lesson',h3)]
 S+=tab([['Program','Frequency test','Step test'],
 ['circuitjs1',m('rc_lowpass_sine_circuitjs.txt'),m('rc_lowpass_square_circuitjs.txt')],
 ['LTspice',m('rc_lowpass_ac.asc'),m('rc_lowpass_step.asc')],
 ['QSpice',m('rc_lowpass_ac.qsch'),m('rc_lowpass_step.qsch')],
+['ngspice',m('rc_lowpass_ac_ngspice.cir'),m('rc_lowpass_step_ngspice.cir')],
 ['Text netlist (backup)',m('rc_lowpass_ac.cir'),m('rc_lowpass_step.cir')]],(.22,.39,.39))
 S+=[P('A. circuitjs1, in the browser',h3)]+steps([
 f'Open the {lk("sine","sine wave circuit")}. If the link does not load it, open the simulator, choose File, then Import From Text, and paste in the contents of the sine file.',
@@ -66,6 +67,9 @@ f'Open {m("rc_lowpass_ac.qsch")} and run it. Click the {m("out")} wire to plot i
 'Find the frequency where the gain is −3 dB.',
 f'Repeat with {m("rc_lowpass_step.qsch")}, plotting both {m("in")} and {m("out")}.',
 f'If a schematic does not open, drag the matching {m(".cir")} file into the QSpice window, open it as a netlist and run that. It is the same circuit.'])
+S+=[P('D. ngspice',h3)]+steps([
+f'Open a terminal in the {m("circuits")} folder and type {m("ngspice rc_lowpass_ac_ngspice.cir")}. Two plot windows open: gain in dB and phase. Lesson 45 shows how to install ngspice.',
+f'Type {m("quit")}, then run {m("rc_lowpass_step_ngspice.cir")} in the same way to see the step response.'])
 S+=[P('5. What you should see',h2),KeepTogether([P('<b>Frequency response.</b> The gain is flat at 0 dB at low frequency, passes −3 dB at 1.59 kHz and then falls in a straight line.'),img('bode.png',W*.93),Spacer(1,6)]),
 KeepTogether([P('<b>Step response.</b> The output rises quickly at first, then more slowly as the capacitor fills up.'),img('step.png',W*.93),Spacer(1,6)]),
 P('Both plots are drawn from an ngspice simulation of the two .cir files. The table compares those results with the formulas.')]
@@ -94,4 +98,4 @@ P('<b>circuitjs1:</b> both links load, and the output peaks at all three frequen
 P('<b>QSpice:</b> not tested. The QSpice schematics have only been checked by a script, which found the same connections as the .cir files.')]
 def foot(c,d):
     c.setFont('L',8.5); c.setFillColor(H('#666666')); c.drawString(22*mm+6,12*mm,'Lesson 1: RC low-pass filter'); c.drawRightString(A4[0]-22*mm-6,12*mm,str(d.page))
-SimpleDocTemplate('/mnt/project-files/lesson-01-rc-low-pass/lesson-01-rc-low-pass.pdf',pagesize=A4,leftMargin=22*mm,rightMargin=22*mm,topMargin=20*mm,bottomMargin=22*mm,title='Lesson 1: RC low-pass filter',author='').build(S,onFirstPage=foot,onLaterPages=foot)
+SimpleDocTemplate('/mnt/project-files/tutorials/lesson-01-rc-low-pass/lesson-01-rc-low-pass.pdf',pagesize=A4,leftMargin=22*mm,rightMargin=22*mm,topMargin=20*mm,bottomMargin=22*mm,title='Lesson 1: RC low-pass filter',author='').build(S,onFirstPage=foot,onLaterPages=foot)

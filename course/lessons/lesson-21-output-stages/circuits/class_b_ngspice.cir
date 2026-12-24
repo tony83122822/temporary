@@ -1,0 +1,21 @@
+* Class B output stage (ngspice)
+Q1 vcc in out QN 20
+RL out 0 100
+Q2 vee in out QP 20
+VIN in 0 SIN(0 1 1k)
+VCC vcc 0 5
+VEE vee 0 -5
+.tran 0.5u 3m 0 0.5u
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)
+
+.control
+run
+fourier 1k v(out)
+if $?batchmode
+  quit
+else
+  plot v(in) v(out)
+end
+.endc
+.end

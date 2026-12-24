@@ -1,0 +1,38 @@
+from cppb import *
+import matplotlib.pyplot as plt
+SL="qspice-digital-buck"; D=outdir(49,SL); f=D+"/buckctl.cpp"
+s=Sch("Buck converter: the analog part"); m,p=block(s,0,0,240,144,"buckctl",[("vfb","vout")],[("gate","gate","up"),("duty","duty")])
+e=s.add("e","E1",448,48,"12",show="gain 12"); s.w((288,48),(368,48),(368,80),e["P"]); s.w(e["N"],(400,160)); s.gnd((400,160)); s.w(e["-"],(448,160)); s.gnd((448,160))
+y=16; s.w(e["+"],(448,y)); 
+def h(k,n,x,val,show): r=s.put(k,n,"B",(x,y),val,"R90",show=show); return sorted((r["A"],r["B"]))
+a,b_=h("res","RON",496,"30m","30 mΩ"); s.w((448,y),a); a2,b2=h("ind","L1",624,"4.7u","4.7 µH"); s.w(b_,a2); s.net(((b_[0]+a2[0])//2,y),"sw","down"); a3,b3=h("res","RL",752,"20m","20 mΩ"); s.w(b2,a3)
+X=b3[0]+48; s.w(b3,(X+176,y)); s.net((X+176,y),"vout","right"); c=s.put("cap","C1","A",(X,y+48),"47u",show="47 µF"); s.w((X,y),c["A"]); r=s.put("res","RESR","A",(X,c["B"][1]+32),"5m",show="5 mΩ"); s.w(c["B"],r["A"]); s.gnd(r["B"])
+i=s.put("current","ILOAD","+",(X+128,y+80),"PULSE(0.5 2.5 1m 10n 10n 0.5m 2m)",show="load"); s.w((X+128,y),i["+"]); s.gnd(i["-"])
+s.d(".tran 0 2m"); fig(s,TMP+"/l49a.png",[m],p,6.6); analog(s,D+"/buckctl_analog")
+out,W1=test(D,"buckctl"); print(out); t=W1[:,0]*1e3
+src=open(D+"/buckctl.cpp").read(); w=TMP+"/cpp/nd"; os.makedirs(w,exist_ok=True); import shutil
+for x in("test_buckctl.cpp","qhost.h"): shutil.copy(D+"/"+x,w)
+open(w+"/buckctl.cpp","w").write(src.replace("KD = 1.7","KD = 0")); subprocess.run(["g++","-w","-O2","-o",w+"/a",w+"/test_buckctl.cpp"],check=True); print(subprocess.run([w+"/a"],cwd=w,capture_output=True,text=True).stdout); W0=np.loadtxt(w+"/buckctl.csv",delimiter=",")
+F,A3=plt.subplots(3,1,figsize=(6.4,4.6),sharex=True)
+for a,j,l,c_ in((A3[0],1,"V(vout)",B),(A3[1],2,"Inductor (A)",O),(A3[2],3,"Duty",G)): a.grid(True,color="#ececec"); a.plot(t,W1[:,j],color=c_,lw=.9); a.set_ylabel(l)
+A3[2].set_xlabel("Time (ms)"); fg=done(F,"l49b")
+F,a=plt.subplots(figsize=(6.4,2.2)); a.grid(True,color="#ececec"); a.plot(W0[:,0]*1e3,W0[:,1],color=O,lw=.9,label="KD = 0"); a.plot(t,W1[:,1],color=B,lw=1.1,label="KD = 1.7"); a.set_xlabel("Time (ms)"); a.set_ylabel("V(vout)"); a.legend(frameon=False,ncol=2,loc="upper center",bbox_to_anchor=(.5,1.2)); fh=done(F,"l49c")
+S=[P("Many power supplies are controlled by a small digital circuit. It measures the output voltage, calculates, and sets the pulse width. The power part is analog, and the control is a program. QSPICE can simulate both together."),
+P("After this lesson you can simulate a switching converter with a digital controller, read its response to a load step, and see what each term of the control law does. You need lessons 18, 26 and 47."),
+P("1. The circuit",h2),P("A <b>buck converter</b> makes a lower voltage from a higher one: here 3.3 V from 12 V. Two switches connect the node `sw` to 12 V or to ground, 500 000 times per second. L1 and C1 form a low-pass filter that leaves the average."),
+img(TMP+"/l49a.png",W*.98),Spacer(1,6),P("E1 and RON stand for the two switches: 12 V or 0 V behind 30 mΩ. This is a good model as long as one of the switches is always on. RL is the resistance of the coil, and RESR belongs to the capacitor. The load jumps from 0.5 A to 2.5 A at 1 ms, and back at 1.5 ms."),
+P("2. How it works",h2),P("The average of `sw` is the duty cycle times 12 V. The controller corrects the duty cycle once per period:")]+listing(part(f,"      double ref =","      inst->d = u;"))+[
+tab([["Term","What it does"],["KP·e","Reacts to the error now"],["sum","Adds up the error. It grows until the error is zero"],["KD·(e − e1)","Reacts to the change of the error. It calms the ringing of L1 and C1"]],(.25,.75)),
+P("The target rises slowly during the first 0.5 ms. This <b>soft start</b> keeps the current low while C1 charges. The sum stops at the limits of the duty cycle. Otherwise it would run away while the converter cannot follow (<b>wind-up</b>)."),
+P("The rest of the block is the PWM of lesson 47, with the same `MaxExtStepSize()`."),
+P("3. Worked example",h2),P("Duty cycle and coil current ripple at 0.5 A, with 50 mΩ in series with the coil:")]+eq(r"$D=\frac{3.3+0.5\times 0.05}{12}=0.277\qquad \Delta I=\frac{(12-3.3)\,D}{L\,f}=\frac{8.7\times 0.277}{4.7\ \mu H\times 500\ kHz}=1.03\ A$")+eq(r"$f_{LC}=\frac{1}{2\pi\sqrt{LC}}=10.7\ kHz$")+[P("L1 and C1 ring at 10.7 kHz, as in lesson 2. Near this frequency their phase shift goes to 180°, so a controller without the KD term oscillates (lesson 18)."),
+P("4. Simulate it",h2),tab([["File","What it is"],["`buckctl.cpp`","Controller and PWM"],["`buckctl_analog.qsch`","Power part and load, without the block"],["`test_buckctl.cpp`, `qhost.h`","Test program for WSL"]],(.4,.6))]+steps([
+"Open `buckctl_analog.qsch` and draw the block `buckctl` as in lesson 46. Ports in this order: `vfb` (input, float 64), `gate` (output, Boolean), `duty` (output, float 64).","Add the attributes `double VREF=3.3` and `double FSW=500k`.","Connect `vfb` to the net `vout`, `gate` to `gate` and `duty` to `duty`. VHIGH stays at 1 V, because E1 multiplies by 12.","Compile `buckctl.cpp` and run. Plot `V(vout)`, `I(L1)` and `V(duty)`.","Zoom in on the load step at 1 ms."])+wsl("buckctl","",out.replace(", dip",",\ndip").replace(" dip"," dip"))+[
+shot(fg,"Soft start, then the load steps at 1 ms and 1.5 ms.",head=SEE),
+tab([["Quantity","By hand","Test program"],["Duty cycle at 0.5 A","0.277","0.277"],["Coil current ripple","1.03 A","1.02 A"],["Output ripple","","7.3 mV"],["Dip at the load step","","167 mV"],["Back within 1%","","23 µs"]],(.44,.28,.28)),
+P("The average output is 3.303 V, not 3.300 V. The controller samples at the start of each period, where the ripple is at its lowest point. So it holds the valley at 3.3 V."),
+shot(fh,"Without the KD term the converter oscillates, and the swing grows to more than 1 V each way."),
+P("<b>If your result is different:</b> if the output stays at 0 V, check the sign: `e` must be the target minus the output. If it goes to about 10.8 V, the feedback net is not connected. If it rings, check the order of the three constants.")]
+S+=ex(["What duty cycle does the converter need at 2.5 A?","Change C1 to 22 µF. What happens to the dip? The constants stay the same.","Set KI to 0. Is the output still 3.3 V?","Why does the controller limit the duty cycle to 0.90?","The controller calculates once per period. Why not at every time point?"])+[P("Key points",h2),P("The block samples once per period, runs the control law and plans the next edges. The sum removes the last error, and the KD term keeps the LC filter from ringing. A model of ideal switches is enough to design the controller. Real transistors come later, for losses and heat."),P("The next step in QSPICE is to replace E1 and RON with two MOSFETs and a gate driver.")]
+A=["(3.3 + 2.5 × 0.05)/12 = <b>0.285</b>. The simulation gives 0.286.","It grows from 167 mV to <b>254 mV</b>, because the smaller capacitor holds less charge until the controller reacts.","<b>No.</b> It is 2.42 V. With KP alone there must be an error, or the duty cycle would be zero: 12 × 0.23 × (3.3 − 2.42) is about 2.43 V.","At 100% there would be <b>no off time</b>, and the driver of a real high-side switch needs it to charge its supply. The limit also bounds the current.","A real digital controller <b>samples with a clock</b>. With code at every time point, the result would depend on the step size of the simulator."]
+if __name__=="__main__": build(49,SL,"A digital buck converter controller","Mixed-mode simulation with C++. About 90 minutes.",S,A,[gpp("The table, the plots and the answers to exercises 1 to 3 come from the test program."),NOTQ])

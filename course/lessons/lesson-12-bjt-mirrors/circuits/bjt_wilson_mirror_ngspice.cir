@@ -1,0 +1,23 @@
+* BJT mirror: Wilson (ngspice)
+Q1 n1 g 0 QN
+Q2 g g 0 QN
+VCC n2 0 5
+I1 n2 n1 100u
+Q3 out n1 g QN
+VO out 0 2.5
+.dc VO 0.05 5 0.01
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+
+.control
+run
+let y1 = -i(vo)
+meas dc ia FIND y1 AT=1.5
+let y2 = -i(vo)
+meas dc ib FIND y2 AT=4.5
+if $?batchmode
+  quit
+else
+  plot -i(vo)
+end
+.endc
+.end

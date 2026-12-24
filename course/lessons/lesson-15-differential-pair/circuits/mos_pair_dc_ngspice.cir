@@ -1,0 +1,29 @@
+* MOSFET differential pair, DC sweep (ngspice)
+M1 o1 inp t 0 NCH W=20u L=1u
+M2 o2 inn t 0 NCH W=20u L=1u
+R1 n1 o1 20k
+R2 n1 o2 20k
+VDD n1 0 5
+IT t 0 100u
+RT t 0 1Meg
+VP inp 0 2.5
+VN inn 0 2.5
+.dc VP 2 3 0.0005
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.save all @r1[i] @r2[i]
+
+.control
+run
+let y1 = @r1[i]
+meas dc i1 FIND y1 AT=2.5
+let y2 = deriv(@r1[i])
+meas dc gm FIND y2 AT=2.5
+let y3 = @r1[i]-(9*@r2[i])
+meas dc v90 WHEN y3=0 RISE=1
+if $?batchmode
+  quit
+else
+  plot @r1[i] @r2[i]
+end
+.endc
+.end

@@ -1,0 +1,31 @@
+* Lesson 38: clocked comparator (StrongARM latch) (ngspice)
+M5 on op vdd vdd PCH W=10u L=0.2u
+M6 op on vdd vdd PCH W=10u L=0.2u
+M3 on op n1 n1 NCH W=10u L=0.2u
+M4 op on n2 n2 NCH W=10u L=0.2u
+M1 n1 inp n3 n3 NCH W=10u L=0.2u
+M2 n2 inn n3 n3 NCH W=10u L=0.2u
+MT n3 ck 0 0 NCH W=20u L=0.2u
+M7 on ck vdd vdd PCH W=5u L=0.2u
+M8 op ck vdd vdd PCH W=5u L=0.2u
+M9 n1 ck vdd vdd PCH W=5u L=0.2u
+M10 n2 ck vdd vdd PCH W=5u L=0.2u
+VDD vdd 0 1.8
+VCK ck 0 PULSE(0 1.8 1n 50p 50p 1.95n 4n)
+VP inp 0 PULSE(1.01 0.99 2.9n 10p 10p 3.99n 8n)
+VN inn 0 1.0
+C1 on 0 20f
+C2 op 0 20f
+.model NCH NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model PCH PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 2p 16n 0 2p
+
+.control
+run
+if $?batchmode
+  quit
+else
+  plot v(ck) v(op) v(on)
+end
+.endc
+.end

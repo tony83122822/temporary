@@ -1,0 +1,26 @@
+* CMOS inverter with three PMOS widths (ngspice)
+.param WP=1u
+MP out in vdd vdd P1 W={WP} L=1u
+MN out in 0 0 N1 W=2u L=1u
+VIN in 0 0
+VDD vdd 0 1.8
+.dc VIN 0 1.8 1m
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+
+.control
+foreach val 1u 5.67u 20u
+  alterparam wp=$val
+  reset
+  run
+  let y1 = V(out)-(V(in))
+  meas dc vm FIND v(in) WHEN y1=0
+  echo WP = $val: vm = $&vm
+end
+if $?batchmode
+  quit
+else
+  plot dc1.v(out) dc2.v(out) dc3.v(out)
+end
+.endc
+.end

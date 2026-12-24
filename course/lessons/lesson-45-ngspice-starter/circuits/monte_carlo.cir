@@ -1,0 +1,29 @@
+* Voltage divider with 1% resistors: 1000 random runs
+.param R1V={agauss(10k,100,1)}
+.param R2V={agauss(10k,100,1)}
+V1 in 0 2
+R1 in out {R1V}
+R2 out 0 {R2V}
+.op
+.control
+let sum = 0
+let sq = 0
+set store = $curplot
+let k = 0
+dowhile k < 1000
+  reset
+  op
+  set value = $&v(out)
+  setplot $store
+  let sum = sum + $value
+  let sq = sq + $value^2
+  let k = k + 1
+end
+let mean = sum/1000
+let sigma = sqrt(sq/1000 - mean^2)
+print mean sigma
+if $?batchmode
+  quit
+end
+.endc
+.end

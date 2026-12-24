@@ -1,0 +1,18 @@
+* RLC low-pass, step response (ngspice)
+V1 in 0 PULSE(0 1 1u 1n 1n 100u 200u) AC 1
+R1 n1 in {R}
+L1 out n1 1m
+C1 out 0 1n
+.param R=200
+.tran 10n 60u 0 10n
+
+.control
+run
+meas tran vpk MAX v(out)
+if $?batchmode
+  quit
+else
+  plot v(in) v(out)
+end
+.endc
+.end

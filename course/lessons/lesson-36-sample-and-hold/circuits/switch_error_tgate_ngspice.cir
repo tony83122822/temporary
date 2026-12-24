@@ -1,0 +1,29 @@
+* Lesson 36: error of a transmission gate (ngspice)
+.param VIN=0.2
+VIN in 0 {VIN}
+M1 out clk in 0 N1 W=10u L=0.2u
+M2 out clkb in vdd P1 W=10u L=0.2u
+CH out 0 1p
+VCK clk 0 PULSE(1.8 0 20n 0.2n 0.2n 1 2)
+VCKB clkb 0 PULSE(0 1.8 20n 0.2n 0.2n 1 2)
+VDD vdd 0 1.8
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.tran 0.02n 40n 0 0.02n
+
+.control
+foreach val 0.2 0.4 0.6 0.8 1 1.2 1.4 1.6
+  alterparam vin=$val
+  reset
+  run
+  meas tran held FIND v(out) AT=35n
+  let err = held-$val
+  echo VIN = $val: held = $&held  err = $&err
+end
+if $?batchmode
+  quit
+else
+  plot tran1.v(out) tran2.v(out) tran3.v(out) tran4.v(out) tran5.v(out) tran6.v(out) tran7.v(out) tran8.v(out)
+end
+.endc
+.end

@@ -1,0 +1,19 @@
+* Emitter follower, operating point (ngspice)
+Q1 vcc n1 out QN
+VS in 0 2.5
+RS n1 in 10k
+VCC vcc 0 5
+I1 out 0 0.5m
+RL out 0 10k
+.op
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+
+.control
+run
+print all
+show q : ic ib vbe gm
+if $?batchmode
+  quit
+end
+.endc
+.end
