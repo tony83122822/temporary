@@ -1,0 +1,25 @@
+SUB 10 args () peak A 6.321
+0.00-0.10  true   784.93  estimate   743.24  RMSE  42.95 rpm
+0.20-0.30  true  1504.00  estimate  1503.99  RMSE   0.38 rpm
+0.50-0.60  true  1500.59  estimate  1500.09  RMSE   0.56 rpm
+1.00-1.20  true  2201.16  estimate  2200.04  RMSE   1.15 rpm
+SUB 20 args () peak A 6.323
+0.00-0.10  true   784.95  estimate   743.38  RMSE  42.83 rpm
+0.20-0.30  true  1503.80  estimate  1504.00  RMSE   0.40 rpm
+0.50-0.60  true  1500.33  estimate  1500.16  RMSE   0.29 rpm
+1.00-1.20  true  2200.59  estimate  2199.98  RMSE   0.65 rpm
+SUB 10 args ('.5',) peak A 6.321
+0.00-0.10  true   790.05  estimate   621.00  RMSE 181.69 rpm
+0.20-0.30  true  1508.43  estimate  1499.72  RMSE   8.83 rpm
+0.50-0.60  true  1537.66  estimate  1499.91  RMSE  37.79 rpm
+1.00-1.20  true  2240.91  estimate  2199.99  RMSE  40.95 rpm
+SUB 10 args ('.4', '.00072') peak A 6.321
+0.00-0.10  true   786.66  estimate   743.84  RMSE  46.04 rpm
+0.20-0.30  true  1549.19  estimate  1505.52  RMSE  43.70 rpm
+0.50-0.60  true  1547.54  estimate  1500.28  RMSE  47.31 rpm
+1.00-1.20  true  2304.60  estimate  2199.99  RMSE 104.65 rpm
+SUB 10 args ('.4', '.0006', '.1') peak A 6.409
+0.00-0.10  true   784.12  estimate   742.09  RMSE  43.75 rpm
+0.20-0.30  true  1504.01  estimate  1504.08  RMSE   3.68 rpm
+0.50-0.60  true  1500.65  estimate  1500.17  RMSE   3.72 rpm
+1.00-1.20  true  2201.09  estimate  2200.03  RMSE   2.86 rpm
