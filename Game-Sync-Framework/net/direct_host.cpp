@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <random>
 
+#include "player_relay.hpp"
+
 namespace gsf::net {
 namespace {
 constexpr auto kConnectTime = std::chrono::seconds(30);
@@ -10,6 +12,15 @@ constexpr auto kStatusInterval = std::chrono::minutes(5);
 constexpr auto kHousekeepingInterval = std::chrono::seconds(30);
 constexpr auto kDropDelay = std::chrono::milliseconds(500);  // lets a refusal arrive
 constexpr size_t kMaxWaiting = 16 << 20;  // a client this far behind is dropped
+
+// The ICE user name fragment in a session description.
+std::string iceName(const std::string& sdp) {
+  constexpr std::string_view kLabel = "a=ice-ufrag:";
+  const size_t at = sdp.find(kLabel);
+  if (at == std::string::npos) return "";
+  const size_t from = at + kLabel.size();
+  return sdp.substr(from, sdp.find_first_of("\r\n", from) - from);
+}
 }  // namespace
 
 DirectHost::DirectHost(World& world, DirectHostOptions options)
@@ -22,13 +33,11 @@ DirectHost::DirectHost(World& world, DirectHostOptions options)
           },
           [this](ConnectionId id) { dropping_.emplace_back(id, Clock::now() + kDropDelay); }, makeToken) {
   if (options_.openRouterPort && options_.localPort == 0) {
-    // Below the range that systems hand out by themselves or reserve.
-    options_.localPort = static_cast<uint16_t>(20000 + std::random_device{}() % 10000);
-    routerPort_ = std::make_unique<RouterPort>(options_.localPort, [this](const RouterPort::Result& result) {
+    options_.localPort = RouterPorts::pick();
+    routerPorts_ = std::make_unique<RouterPorts>(options_.localPort, 1, [this](const RouterPorts::Result& result) {
       mailbox_.post([this, result] {
         publicAddress_ = result.address;
-        options_.publicPort = result.port;
-        routerStatus_ = result.open ? "open at " + result.address + ":" + std::to_string(result.port) : "not open: " + result.problem;
+        routerStatus_ = result.open ? "open at " + result.address + ":" + std::to_string(options_.localPort) : "not open: " + result.problem;
       });
     });
   }
@@ -36,7 +45,7 @@ DirectHost::DirectHost(World& world, DirectHostOptions options)
 }
 
 DirectHost::~DirectHost() {
-  routerPort_.reset();
+  routerPorts_.reset();
   service_.reset();
   peers_.clear();
 }
@@ -83,6 +92,7 @@ void DirectHost::onService(const Json& m) {
       const std::string client = m.at("from").get<std::string>();
       const Json& data = m.at("data");
       if (data.contains("sdp")) return addPeer(client, data);
+      if (data.contains("wantRelay")) return offerRelay(client);
       // Newest first: after a retry the older link is finished with.
       for (auto it = peers_.rbegin(); it != peers_.rend(); ++it) {
         if (it->second.client == client) return it->second.link->accept(data);
@@ -102,22 +112,87 @@ void DirectHost::addPeer(const std::string& client, const Json& offer) {
   link.publicPort = options_.publicPort;
   link.publicAddress = publicAddress_;
   PeerLink::Events events;
-  events.signal = [this, client](const Json& data) {
+  events.signal = [this, id, client](const Json& data) {
     if (service_) service_->send({{"t", "signal"}, {"to", client}, {"data", data}});
+    if (data.contains("sdp")) startRelay(id, data);
   };
+  events.control = [this, id](const Json& m) { onControl(id, m); };
   events.opened = [this, id] { host_.connected(id); };
   events.closed = [this, id] { dropping_.emplace_back(id, Clock::now()); };
   events.message = [this, id](Channel channel, ByteView message) { host_.receive(id, channel, message); };
   Peer& peer = peers_[id];
   peer.client = client;
   peer.created = Clock::now();
+  peer.offer = offer.at("sdp").get<std::string>();
+  if (auto reservation = reserved_.extract(client)) peer.via = reservation.mapped();
   peer.link = std::make_unique<PeerLink>(mailbox_, link, false, std::move(events));
   peer.link->accept(offer);
 }
 
 void DirectHost::removePeer(ConnectionId id) {
   host_.disconnected(id);
-  peers_.erase(id);
+  const auto it = peers_.find(id);
+  if (it == peers_.end()) return;
+  const std::optional<Lane> via = it->second.via;
+  peers_.erase(it);
+  if (via) release(*via);
+}
+
+void DirectHost::onControl(ConnectionId id, const Json& m) {
+  try {
+    if (m.value("t", "") != "canRelay") return;
+    Peer& peer = peers_.at(id);
+    const std::string address = m.at("address").get<std::string>();
+    const int port = m.at("port").get<int>(), lanes = m.at("lanes").get<int>();
+    // The address goes into a candidate line, so accept digits and dots only.
+    if (address.size() > 15 || address.find_first_not_of("0123456789.") != std::string::npos) return;
+    if (!peer.laneUsed.empty() || lanes < 1 || lanes > 8 || port < 1024 || port + lanes * 2 > 65535) return;
+    peer.relayAddress = address;
+    peer.relayPort = static_cast<uint16_t>(port);
+    peer.laneUsed.assign(static_cast<size_t>(lanes), false);
+  } catch (const std::exception&) {
+    // Not in the expected form; ignore it.
+  }
+}
+
+// A player could not connect directly. Looks for another player to go through.
+void DirectHost::offerRelay(const std::string& client) {
+  if (const auto old = reserved_.extract(client)) release(old.mapped());
+  Json answer = nullptr;
+  for (auto& [id, peer] : peers_) {
+    const auto lane = std::find(peer.laneUsed.begin(), peer.laneUsed.end(), false);
+    if (lane == peer.laneUsed.end() || peer.client == client || !peer.link->isOpen()) continue;
+    *lane = true;
+    const auto number = static_cast<size_t>(lane - peer.laneUsed.begin());
+    reserved_[client] = {id, number, Clock::now()};
+    answer = {{"address", peer.relayAddress}, {"port", peer.relayPort + number * 2 + PlayerRelay::kPlayerEnd}};
+    break;
+  }
+  service_->send({{"t", "signal"}, {"to", client}, {"data", {{"relay", answer}}}});
+}
+
+// Both ends of the new link are known, so tell the relaying player whose
+// packets to pass on, and tell each end where to send them.
+void DirectHost::startRelay(ConnectionId id, const Json& answer) {
+  Peer& peer = peers_.at(id);
+  if (!peer.via) return;
+  const auto relay = peers_.find(peer.via->relay);
+  if (relay == peers_.end()) return;
+  const std::string theirs = iceName(peer.offer), ours = iceName(answer.at("sdp").get<std::string>());
+  const auto port = static_cast<uint16_t>(relay->second.relayPort + peer.via->number * 2);
+  // Each end's checks carry the receiver's name first.
+  relay->second.link->sendControl(
+      {{"t", "relay"}, {"lane", peer.via->number}, {"player", ours + ":" + theirs}, {"host", theirs + ":" + ours}});
+  const std::string& address = relay->second.relayAddress;
+  service_->send({{"t", "signal"}, {"to", peer.client}, {"data", makeCandidate(address, port + PlayerRelay::kPlayerEnd, "0")}});
+  peer.link->accept(makeCandidate(address, port + PlayerRelay::kHostEnd, "0"));
+}
+
+void DirectHost::release(const Lane& lane) {
+  const auto relay = peers_.find(lane.relay);
+  if (relay == peers_.end()) return;
+  relay->second.laneUsed[lane.number] = false;
+  relay->second.link->sendControl({{"t", "relayEnd"}, {"lane", lane.number}});
 }
 
 void DirectHost::update() {
@@ -136,6 +211,12 @@ void DirectHost::update() {
     if (peer.link->waitingBytes() > kMaxWaiting) gone.push_back(id);
   }
   for (const ConnectionId id : gone) removePeer(id);
+
+  std::erase_if(reserved_, [&](const auto& r) {
+    if (now - r.second.reserved < kConnectTime) return false;
+    release(r.second);
+    return true;
+  });
 
   if (closed_) return;
   if (now >= retryAt_) openService();

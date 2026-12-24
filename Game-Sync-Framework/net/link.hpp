@@ -62,6 +62,7 @@ struct LinkOptions {
   uint16_t localPort = 0;     // 0 = any
   uint16_t publicPort = 0;    // 0 = same as localPort
   std::string publicAddress;  // empty = the address that STUN finds
+  bool control = false;       // the offering side adds a channel for control()
 };
 
 // One direct (or relayed) connection to another player.
@@ -72,15 +73,20 @@ class PeerLink {
     std::function<void()> opened;
     std::function<void()> closed;  // called at most once
     std::function<void(Channel, ByteView)> message;
+    std::function<void(const Json&)> control;
   };
   PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, Events events);
   ~PeerLink();
 
   void accept(const Json& signal);
   void send(Channel channel, ByteView message);
+  // Messages about connections rather than the game. Returns false if there is
+  // no open control channel.
+  bool sendControl(const Json& message);
 
   bool isOpen() const { return open_; }
   bool isRelayed();
+  bool goesThrough(const std::string& address, uint16_t port);
   uint64_t bytesSent() { return connection_->bytesSent(); }
   size_t waitingBytes() const { return reliable_ ? reliable_->bufferedAmount() : 0; }
 
@@ -95,10 +101,13 @@ class PeerLink {
   uint16_t localPort_, publicPort_;
   std::string publicAddress_;
   std::shared_ptr<rtc::PeerConnection> connection_;
-  std::shared_ptr<rtc::DataChannel> reliable_, unreliable_;
+  std::shared_ptr<rtc::DataChannel> reliable_, unreliable_, control_;
   bool open_ = false;
   bool finished_ = false;
 };
+
+// A candidate line for an address that the library does not know about.
+Json makeCandidate(const std::string& address, uint16_t port, const std::string& mid);
 
 // Reads the {urls, username, credential} form used by browsers.
 std::vector<rtc::IceServer> parseIceServers(const Json& list);

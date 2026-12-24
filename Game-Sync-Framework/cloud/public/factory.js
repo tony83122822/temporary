@@ -56,7 +56,7 @@ setInterval(runTicks, 20);
 
 // --- Status -----------------------------------------------------------------
 
-const LINK_TEXT = { connecting: "Connecting…", direct: "Direct link", relayed: "Through the relay", ended: "Ended" };
+const LINK_TEXT = { connecting: "Connecting…", direct: "Direct link", throughPlayer: "Through another player", relayed: "Through the relay", ended: "Ended" };
 function showStatus() {
   $("link").textContent = LINK_TEXT[connection.status];
   const waiting = connection.status === "connecting" || connection.status === "ended" || core.state !== State.Playing;

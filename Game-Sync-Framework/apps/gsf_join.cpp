@@ -13,6 +13,8 @@ volatile std::sig_atomic_t stopRequested = 0;
 constexpr const char* kUsage =
     "Usage: gsf_join --service URL --room ID [options]\n"
     "  --player NAME      your name\n"
+    "  --relay            pass packets on for players who cannot reach the host\n"
+    "                     (opens ports on your router over UPnP)\n"
     "  --bot N            build and remove things, using N as the random seed\n"
     "  --seconds N        leave after this long\n"
     "  --report           print a world hash every 5 seconds\n"
@@ -42,6 +44,7 @@ int main(int argc, char** argv) {
   options.service = get(o, "service", "");
   options.room = get(o, "room", "");
   options.playerName = get(o, "player", "player");
+  options.relayForOthers = o.contains("relay");
   options.directTime = std::chrono::seconds(std::atoi(get(o, "direct-time", "12").c_str()));
 
   Factory world;
@@ -67,7 +70,10 @@ int main(int argc, char** argv) {
     gsf::Client& client = session.client();
     if (session.status() != shown) {
       shown = session.status();
-      std::printf("%s\n", shown == Status::Direct ? "connected directly" : shown == Status::Relayed ? "connected through the relay" : "connecting");
+      std::printf("%s\n", shown == Status::Direct          ? "connected directly"
+                          : shown == Status::ThroughPlayer ? "connected through another player"
+                          : shown == Status::Relayed       ? "connected through the relay"
+                                                           : "connecting");
     }
     client.setPosition({walked += 16, 0, 0});
     if (o.contains("bot") && rng() % 10 == 0) {

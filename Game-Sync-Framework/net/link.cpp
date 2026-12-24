@@ -64,9 +64,7 @@ PeerLink::PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, 
     post([this, signal, mid = d.bundleMid()] {
       events_->signal(signal);
       if (publicAddress_.empty()) return;
-      const std::string port = std::to_string(publicPort_);
-      events_->signal({{"candidate", "candidate:99 1 UDP 1685987071 " + publicAddress_ + " " + port + " typ srflx raddr 0.0.0.0 rport 0"},
-                       {"sdpMid", mid}});
+      events_->signal(makeCandidate(publicAddress_, publicPort_, mid));
     });
   });
   connection_->onLocalCandidate([this, weak = std::weak_ptr(events_)](rtc::Candidate c) {
@@ -93,6 +91,7 @@ PeerLink::PeerLink(Mailbox& mailbox, const LinkOptions& options, bool offering, 
     lossy.reliability.maxRetransmits = 0;
     adopt(connection_->createDataChannel("reliable"));
     adopt(connection_->createDataChannel("unreliable", lossy));
+    if (options.control) adopt(connection_->createDataChannel("control"));
   } else {
     connection_->onDataChannel([this, weak = std::weak_ptr(events_)](std::shared_ptr<rtc::DataChannel> c) {
       if (!weak.expired()) post([this, c] { adopt(c); });
@@ -104,6 +103,7 @@ PeerLink::~PeerLink() {
   // Stop callbacks first: resetCallbacks waits for any that are running.
   if (reliable_) reliable_->resetCallbacks();
   if (unreliable_) unreliable_->resetCallbacks();
+  if (control_) control_->resetCallbacks();
   connection_->resetCallbacks();
   events_.reset();
   connection_->close();
@@ -116,6 +116,20 @@ void PeerLink::post(std::function<void()> work) {
 }
 
 void PeerLink::adopt(std::shared_ptr<rtc::DataChannel> channel) {
+  if (channel->label() == "control") {
+    if (control_) return;
+    control_ = channel;
+    channel->onMessage([this](rtc::message_variant data) {
+      const auto* text = std::get_if<std::string>(&data);
+      if (!text) return;
+      Json json = Json::parse(*text, nullptr, false);
+      if (!json.is_object()) return;
+      post([this, json = std::move(json)] {
+        if (events_->control) events_->control(json);
+      });
+    });
+    return;
+  }
   const bool isReliable = channel->label() == "reliable";
   auto& slot = isReliable ? reliable_ : unreliable_;
   if (slot) return;
@@ -171,10 +185,29 @@ void PeerLink::send(Channel channel, ByteView message) {
   }
 }
 
+bool PeerLink::sendControl(const Json& message) {
+  if (!open_ || !control_ || !control_->isOpen()) return false;
+  try {
+    return control_->send(message.dump()), true;
+  } catch (const std::exception&) {
+    return false;
+  }
+}
+
+bool PeerLink::goesThrough(const std::string& address, uint16_t port) {
+  rtc::Candidate local, remote;
+  return connection_->getSelectedCandidatePair(&local, &remote) && remote.address() == address && remote.port() == port;
+}
+
 bool PeerLink::isRelayed() {
   rtc::Candidate local, remote;
   return connection_->getSelectedCandidatePair(&local, &remote) &&
          (local.type() == rtc::Candidate::Type::Relayed || remote.type() == rtc::Candidate::Type::Relayed);
+}
+
+Json makeCandidate(const std::string& address, uint16_t port, const std::string& mid) {
+  return {{"candidate", "candidate:99 1 UDP 1685987071 " + address + " " + std::to_string(port) + " typ srflx raddr 0.0.0.0 rport 0"},
+          {"sdpMid", mid}};
 }
 
 std::vector<rtc::IceServer> parseIceServers(const Json& list) {

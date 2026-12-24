@@ -2,6 +2,7 @@
 // players find it.
 #pragma once
 #include <map>
+#include <optional>
 
 #include "gsf/host.hpp"
 #include "link.hpp"
@@ -39,23 +40,40 @@ class DirectHost {
   const std::string& routerStatus() const { return routerStatus_; }
 
  private:
+  // A place on another player's PlayerRelay.
+  struct Lane {
+    ConnectionId relay;
+    size_t number;
+    Clock::time_point reserved;
+  };
   struct Peer {
     std::unique_ptr<PeerLink> link;
     std::string client;  // id given by the service
     Clock::time_point created;
-    bool closing = false;
+    std::string offer;  // its ICE name is needed for a relay
+    std::optional<Lane> via;
+
+    // Set if this player passes packets on for others.
+    std::string relayAddress;
+    uint16_t relayPort = 0;
+    std::vector<bool> laneUsed;
   };
 
   void openService();
   void onService(const Json& m);
   void addPeer(const std::string& client, const Json& offer);
   void removePeer(ConnectionId id);
+  void onControl(ConnectionId id, const Json& m);
+  void offerRelay(const std::string& client);
+  void startRelay(ConnectionId id, const Json& answer);
+  void release(const Lane& lane);
   void housekeeping();
   static SessionToken makeToken();
 
   DirectHostOptions options_;
   Mailbox mailbox_;
   std::map<ConnectionId, Peer> peers_;
+  std::map<std::string, Lane> reserved_;  // by client, until its new link starts
   std::vector<std::pair<ConnectionId, Clock::time_point>> dropping_;
   ConnectionId nextConnection_ = 1;
   Host host_;
@@ -68,7 +86,7 @@ class DirectHost {
   Clock::time_point retryAt_{}, nextHousekeeping_{}, nextStatus_{};
   std::chrono::seconds retryDelay_{1};
   size_t reportedPlayers_ = 0;
-  std::unique_ptr<RouterPort> routerPort_;  // last, so its thread stops first
+  std::unique_ptr<RouterPorts> routerPorts_;  // last, so its thread stops first
 };
 
 }  // namespace gsf::net

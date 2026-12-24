@@ -2,13 +2,15 @@
 // net/direct_client.cpp. Game data goes over WebRTC, not through the service.
 
 const SERVICE_TIME = 12_000;
+const ASK_TIME = 3_000;
+const THROUGH_PLAYER_TIME = 8_000;
 const RELAY_TIME = 15_000;
 const GIVE_UP_AFTER = 120_000; // without any connection
 const NEVER = Infinity;
 const CHANNELS = ["reliable", "unreliable"]; // position = gsf::Channel
 
 export class DirectConnection {
-  /** "connecting", "direct", "relayed" or "ended" */
+  /** "connecting", "direct", "throughPlayer", "relayed" or "ended" */
   status = "connecting";
   endReason = "";
 
@@ -17,7 +19,10 @@ export class DirectConnection {
   #directTime;
   #service = null;
   #link = null;
-  #askedForRelay = false;
+  /** What is being tried now: "direct", "askPlayers", "throughPlayer" or "cloudRelay", in this order. */
+  #step = "direct";
+  #iceServers = [];
+  #via = null; // the relaying player's {address, port}
   #relayProblem = "";
   #deadline = NEVER;
   #retryAt = NEVER;
@@ -60,13 +65,11 @@ export class DirectConnection {
     }
     if (now >= this.#retryAt) return this.#openService();
     if (now < this.#deadline) return;
-    if (this.#link && !this.#askedForRelay) {
-      this.#askedForRelay = true;
-      this.#deadline = now + RELAY_TIME;
-      this.#tell({ t: "relay" });
-    } else {
-      this.#retry();
-    }
+    if (!this.#link || this.#step === "cloudRelay") return this.#retry();
+    if (this.#step !== "direct") return this.#askForCloudRelay();
+    this.#step = "askPlayers";
+    this.#deadline = now + ASK_TIME;
+    this.#tell({ t: "signal", data: { wantRelay: true } });
   }
 
   end(reason) {
@@ -87,7 +90,7 @@ export class DirectConnection {
     this.#closeLink();
     this.#retryAt = NEVER;
     this.#deadline = performance.now() + SERVICE_TIME;
-    this.#askedForRelay = false;
+    this.#step = "direct";
     this.status = "connecting";
     const socket = new WebSocket(this.#url);
     this.#service = socket;
@@ -101,8 +104,16 @@ export class DirectConnection {
 
   #onService(m) {
     if (m.t === "welcome") {
+      this.#iceServers = m.ice;
       this.#openLink(m.ice);
       this.#deadline = performance.now() + this.#directTime;
+    } else if (m.t === "signal" && "relay" in m.data) {
+      if (this.#step !== "askPlayers") return;
+      if (m.data.relay === null) return this.#askForCloudRelay();
+      this.#via = m.data.relay;
+      this.#step = "throughPlayer";
+      this.#openLink(this.#iceServers);
+      this.#deadline = performance.now() + THROUGH_PLAYER_TIME;
     } else if (m.t === "signal") {
       this.#link?.accept(m.data);
     } else if (m.t === "relay" && m.ok) {
@@ -112,6 +123,12 @@ export class DirectConnection {
       this.#relayProblem = m.why ?? "relay is unavailable";
       this.#retry();
     }
+  }
+
+  #askForCloudRelay() {
+    this.#step = "cloudRelay";
+    this.#deadline = performance.now() + RELAY_TIME;
+    this.#tell({ t: "relay" });
   }
 
   #openLink(iceServers) {
@@ -144,7 +161,7 @@ export class DirectConnection {
 
     const lost = () => {
       // Before it opens, a failed link is handled by the deadline.
-      if (isCurrent() && (this.status === "direct" || this.status === "relayed")) this.#retry();
+      if (isCurrent() && this.status !== "connecting" && this.status !== "ended") this.#retry();
     };
     connection.onicecandidate = ({ candidate }) => {
       if (isCurrent() && candidate?.candidate) {
@@ -178,8 +195,9 @@ export class DirectConnection {
     this.#relayProblem = "";
     this.#closeService(); // not needed again unless the link breaks
     this.#events.connected();
-    isRelayed(link.connection).then((relayed) => {
-      if (relayed && this.#link === link && this.status === "direct") this.status = "relayed";
+    const via = this.#step === "throughPlayer" ? this.#via : null;
+    findPath(link.connection, via).then((path) => {
+      if (this.#link === link && this.status === "direct") this.status = path;
     });
   }
 
@@ -209,12 +227,14 @@ export class DirectConnection {
   }
 }
 
-async function isRelayed(connection) {
+async function findPath(connection, via) {
   const stats = await connection.getStats();
   for (const s of stats.values()) {
     if (s.type !== "transport" || !s.selectedCandidatePairId) continue;
     const pair = stats.get(s.selectedCandidatePairId);
-    return [pair?.localCandidateId, pair?.remoteCandidateId].some((id) => stats.get(id)?.candidateType === "relay");
+    const local = stats.get(pair?.localCandidateId), remote = stats.get(pair?.remoteCandidateId);
+    if (local?.candidateType === "relay" || remote?.candidateType === "relay") return "relayed";
+    if (via && remote?.address === via.address && remote.port === via.port) return "throughPlayer";
   }
-  return false;
+  return "direct";
 }

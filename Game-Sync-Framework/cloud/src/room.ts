@@ -8,7 +8,7 @@
 //   {t:"close"}                      the session is over
 // Client to server:
 //   {t:"signal", data}               passed to the host
-//   {t:"relay"}                      the direct link failed
+//   {t:"relay"}                      no direct link, and no other player to go through
 // Server to both:
 //   {t:"welcome", id?, room?, key?, ice}  {t:"joining", from}  {t:"signal", from?, data}
 //   {t:"relay", ok, ice?, why?}  {t:"gone", from}

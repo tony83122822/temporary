@@ -5,7 +5,10 @@
 namespace gsf::net {
 namespace {
 constexpr auto kServiceTime = std::chrono::seconds(12);
+constexpr auto kAskTime = std::chrono::seconds(3);
+constexpr auto kThroughPlayerTime = std::chrono::seconds(8);
 constexpr auto kRelayTime = std::chrono::seconds(15);
+constexpr uint16_t kLanes = 3;  // with the host and this player, a full session of five
 
 const char* describe(Refusal why) {
   switch (why) {
@@ -24,10 +27,20 @@ DirectClient::DirectClient(World& world, DirectClientOptions options)
     : options_(std::move(options)), client_(world, options_.playerName, [this](Channel channel, ByteView message) {
         if (link_) link_->send(channel, message);
       }) {
+  if (options_.relayForOthers) {
+    relayPort_ = RouterPorts::pick();
+    relay_ = std::make_unique<PlayerRelay>(relayPort_, kLanes);
+    if (relay_->ok()) {
+      routerPorts_ = std::make_unique<RouterPorts>(relayPort_, kLanes * 2, [this](const RouterPorts::Result& result) {
+        mailbox_.post([this, result] { relayAddress_ = result.address; });
+      });
+    }
+  }
   openService();
 }
 
 DirectClient::~DirectClient() {
+  routerPorts_.reset();
   service_.reset();
   link_.reset();
 }
@@ -35,7 +48,7 @@ DirectClient::~DirectClient() {
 void DirectClient::openService() {
   retryAt_ = Clock::time_point::max();
   deadline_ = Clock::now() + kServiceTime;
-  askedForRelay_ = false;
+  step_ = Step::Direct;
   status_ = Status::Connecting;
   service_ = std::make_unique<ServiceSocket>(
       mailbox_, options_.service + "/rooms/" + options_.room,
@@ -46,10 +59,22 @@ void DirectClient::onService(const Json& m) {
   try {
     const std::string type = m.value("t", "");
     if (type == "welcome") {
-      openLink(parseIceServers(m.at("ice")));
+      iceServers_ = parseIceServers(m.at("ice"));
+      openLink(iceServers_);
       deadline_ = Clock::now() + options_.directTime;
     } else if (type == "signal") {
-      if (link_) link_->accept(m.at("data"));
+      const Json& data = m.at("data");
+      if (!data.contains("relay")) {
+        if (link_) link_->accept(data);
+      } else if (step_ == Step::AskPlayers) {
+        const Json& via = data.at("relay");
+        if (via.is_null()) return askForCloudRelay();
+        viaAddress_ = via.at("address").get<std::string>();
+        viaPort_ = via.at("port").get<uint16_t>();
+        step_ = Step::ThroughPlayer;
+        openLink(iceServers_);
+        deadline_ = Clock::now() + kThroughPlayerTime;
+      }
     } else if (type == "relay") {
       if (m.value("ok", false)) {
         openLink(parseIceServers(m.at("ice")));
@@ -64,15 +89,19 @@ void DirectClient::onService(const Json& m) {
   }
 }
 
-void DirectClient::openLink(std::vector<rtc::IceServer> iceServers) {
+void DirectClient::openLink(const std::vector<rtc::IceServer>& iceServers) {
   LinkOptions link;
-  link.iceServers = std::move(iceServers);
+  link.iceServers = iceServers;
+  link.control = options_.relayForOthers;
+  announced_ = false;
   PeerLink::Events events;
   events.signal = [this](const Json& data) {
     if (service_) service_->send({{"t", "signal"}, {"data", data}});
   };
   events.opened = [this] {
-    status_ = link_->isRelayed() ? Status::Relayed : Status::Direct;
+    status_ = link_->isRelayed()                                                              ? Status::Relayed
+              : step_ == Step::ThroughPlayer && link_->goesThrough(viaAddress_, viaPort_) ? Status::ThroughPlayer
+                                                                                              : Status::Direct;
     deadline_ = Clock::time_point::max();
     retryDelay_ = std::chrono::seconds(1);
     relayProblem_.clear();
@@ -83,9 +112,10 @@ void DirectClient::openLink(std::vector<rtc::IceServer> iceServers) {
   // has ended the session, update() reports why.
   events.closed = [this] {
     const bool over = client_.state() == Client::State::Closed || client_.state() == Client::State::Refused;
-    if (!over && (status_ == Status::Direct || status_ == Status::Relayed)) retry();
+    if (!over && isConnected()) retry();
   };
   events.message = [this](Channel channel, ByteView message) { client_.receive(channel, message); };
+  events.control = [this](const Json& m) { onControl(m); };
   link_ = std::make_unique<PeerLink>(mailbox_, link, true, std::move(events));
 }
 
@@ -109,7 +139,7 @@ void DirectClient::update() {
   const auto now = Clock::now();
   if (status_ != Status::Connecting) {
     lastConnected_ = now;
-    return;
+    return announceRelay();
   }
   if (now - lastConnected_ > options_.giveUpAfter) {
     return end(relayProblem_.empty()
@@ -121,12 +151,36 @@ void DirectClient::update() {
     return openService();
   }
   if (now < deadline_) return;
-  if (link_ && !askedForRelay_) {
-    askedForRelay_ = true;
-    deadline_ = now + kRelayTime;
-    if (service_) service_->send({{"t", "relay"}});
-  } else {
-    retry();
+  if (!link_ || step_ == Step::CloudRelay) return retry();
+  if (step_ != Step::Direct) return askForCloudRelay();
+  step_ = Step::AskPlayers;
+  deadline_ = now + kAskTime;
+  if (service_) service_->send({{"t", "signal"}, {"data", {{"wantRelay", true}}}});
+}
+
+void DirectClient::askForCloudRelay() {
+  step_ = Step::CloudRelay;
+  deadline_ = Clock::now() + kRelayTime;
+  if (service_) service_->send({{"t", "relay"}});
+}
+
+void DirectClient::announceRelay() {
+  // A player who depends on someone else's connection is no use as a relay.
+  if (announced_ || relayAddress_.empty() || status_ != Status::Direct) return;
+  announced_ = link_->sendControl({{"t", "canRelay"}, {"address", relayAddress_}, {"port", relayPort_}, {"lanes", kLanes}});
+}
+
+void DirectClient::onControl(const Json& m) {
+  if (!relay_) return;
+  try {
+    const std::string type = m.value("t", "");
+    if (type == "relay") {
+      relay_->open(m.at("lane").get<size_t>(), m.at("player").get<std::string>(), m.at("host").get<std::string>());
+    } else if (type == "relayEnd") {
+      relay_->close(m.at("lane").get<size_t>());
+    }
+  } catch (const std::exception&) {
+    // Not in the expected form; ignore it.
   }
 }
 

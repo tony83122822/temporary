@@ -1,4 +1,4 @@
-// Asks the home router, over UPnP, to pass a UDP port to this computer.
+// Asks the home router, over UPnP, to pass UDP ports to this computer.
 #pragma once
 #include <condition_variable>
 #include <cstdint>
@@ -10,21 +10,25 @@
 namespace gsf::net {
 
 // Works on its own thread, because routers can take seconds to answer. The
-// port is renewed while this object exists and closed when it is destroyed.
-class RouterPort {
+// ports are renewed while this object exists and closed when it is destroyed.
+class RouterPorts {
  public:
   struct Result {
     bool open = false;
     std::string address;  // the router's address on the internet
-    uint16_t port = 0;
-    std::string problem;  // why it is not open, in words suitable for the player
+    std::string problem;  // why they are not open, in words suitable for the player
   };
-  // `done` is called on the other thread, once for each change.
-  RouterPort(uint16_t localPort, std::function<void(const Result&)> done);
-  ~RouterPort();
+  // Opens `count` ports from `first`, with the same numbers on the router.
+  // `done` is called once, on the other thread.
+  RouterPorts(uint16_t first, uint16_t count, std::function<void(const Result&)> done);
+  ~RouterPorts();
+
+  // A random start for a block of ports, below the range that systems hand
+  // out by themselves or reserve.
+  static uint16_t pick();
 
  private:
-  void run(uint16_t localPort);
+  void run(uint16_t first, uint16_t count);
   bool waitFor(std::chrono::seconds time);  // false when stopping
 
   std::function<void(const Result&)> done_;
