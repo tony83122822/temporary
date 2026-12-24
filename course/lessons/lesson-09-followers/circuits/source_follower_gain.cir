@@ -1,0 +1,9 @@
+* Source follower, gain
+M1 vdd in out 0 N1 W=20u L=1u
+VG in 0 1.4 AC 1
+VDD vdd 0 1.8
+I1 out 0 100u
+.ac dec 20 1 1Meg
+.meas ac gain FIND mag(V(out)) AT=1k
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

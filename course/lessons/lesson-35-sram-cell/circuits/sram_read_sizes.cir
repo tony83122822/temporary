@@ -1,0 +1,19 @@
+* SRAM cell, reading with three transistor sizes
+MP1 q qb vdd vdd P1 W=1u L=1u
+MN1 q qb 0 0 N1 W={WD} L=1u
+MP2 qb q vdd vdd P1 W=1u L=1u
+MN2 qb q 0 0 N1 W={WD} L=1u
+MA1 bl wl q 0 N1 W=2u L=1u
+MA2 blb wl qb 0 N1 W=2u L=1u
+VDD vdd 0 1.8
+VWL wl 0 PULSE(0 1.8 5n 0.1n 0.1n 10n 100n)
+CBL bl 0 200f
+CBLB blb 0 200f
+.ic V(q)=0 V(qb)=1.8 V(bl)=1.8 V(blb)=1.8
+.options plotwinsize=0
+.tran 0 20n 0 10p
+.step param WD list 1u 2u 4u
+.meas tran qpeak MAX V(q) FROM=5n TO=15n
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

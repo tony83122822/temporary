@@ -1,0 +1,9 @@
+* RLC low-pass, step response
+V1 in 0 PULSE(0 1 1u 1n 1n 100u 200u) AC 1
+R1 n1 in {R}
+L1 out n1 1m
+C1 out 0 1n
+.param R=200
+.tran 0 60u 0 10n
+.meas tran vpk MAX V(out)
+.end

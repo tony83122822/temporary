@@ -1,0 +1,16 @@
+* Wide-swing cascode mirror
+M1 x1 a 0 0 N1 W=10u L=1u
+M2 x2 a 0 0 N1 W=10u L=1u
+M3 a bc x1 0 N1 W=10u L=1u
+M4 out bc x2 0 N1 W=10u L=1u
+I1 n1 a 50u
+MB bc bc 0 0 N1 W=2u L=1u
+I2 n1 bc 50u
+VDD n1 0 1.8
+VO out 0 1.0
+.dc VO 0 1.8 0.002
+.meas dc i13 FIND -I(VO) AT=1.3
+.meas dc i17 FIND -I(VO) AT=1.7
+.meas dc vmin WHEN -I(VO)=0.99*i17 RISE=1
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

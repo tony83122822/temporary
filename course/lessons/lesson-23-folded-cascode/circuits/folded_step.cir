@@ -1,0 +1,29 @@
+* Folded cascode op amp as a buffer
+IT vdd t 50u
+M1 f1 inp t t P1 W=60u L=1u
+M2 f2 inn t t P1 W=60u L=1u
+IB vdd bn 50u
+MB bn bn 0 0 N1 W=20u L=1u
+M3 f1 bn 0 0 N1 W=20u L=1u
+M4 f2 bn 0 0 N1 W=20u L=1u
+M5 x bc f1 0 N1 W=20u L=1u
+M6 out bc f2 0 N1 W=20u L=1u
+M7 y1 x vdd vdd P1 W=60u L=1u
+M8 y2 x vdd vdd P1 W=60u L=1u
+M9 x bp y1 y1 P1 W=60u L=1u
+M10 out bp y2 y2 P1 W=60u L=1u
+CL out 0 2p
+VDD vdd 0 1.8
+VP inp 0 PULSE(0.5 1.1 20n 0.1n 0.1n 100n 1u)
+VC1 bc 0 1.0
+VC2 bp 0 0.75
+RF out inn 1
+.tran 0 220n 0 0.05n
+.meas tran t1 WHEN V(out)=0.6 RISE=1
+.meas tran t2 WHEN V(out)=0.8 RISE=1
+.meas tran t3 WHEN V(out)=1.0 FALL=1
+.meas tran t4 WHEN V(out)=0.8 FALL=1
+.nodeset V(out)=0.7 V(x)=1.1 V(f1)=0.3 V(f2)=0.3 V(y1)=1.5 V(y2)=1.5 V(t)=1.4
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

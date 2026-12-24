@@ -1,0 +1,12 @@
+* One transistor with a current-source load
+M1 out in 0 0 N1 W=10u L=1u
+VG in 0 0.7 AC 1
+I1 n1 out 38.08u
+VDD n1 0 1.8
+LB out n2 1G
+VM n2 0 1.2
+CL out 0 100f
+.ac dec 20 1 10G
+.meas ac gain FIND mag(V(out)) AT=10
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

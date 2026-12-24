@@ -1,0 +1,25 @@
+* Op amp slew rate
+M1 x inn t 0 N1 W=20u L=1u
+M2 o1 inp t 0 N1 W=20u L=1u
+M3 x x vdd vdd P1 W=20u L=1u
+M4 o1 x vdd vdd P1 W=20u L=1u
+M5 t bn 0 0 N1 W=10u L=1u
+MB bn bn 0 0 N1 W=10u L=1u
+IB vdd bn 50u
+M6 out o1 vdd vdd P1 W=80u L=1u
+M7 out bn 0 0 N1 W=20u L=1u
+CC z o1 2p
+RZ out z 1.5k
+CL out 0 2p
+VDD vdd 0 1.8
+VP inp 0 PULSE(0.95 1.35 50n 0.1n 0.1n 120n 1u)
+RF out inn 1
+.nodeset V(o1)=1.1 V(out)=1.0 V(t)=0.31 V(x)=1.1
+.tran 0 300n 0 0.05n
+.meas tran t1 WHEN V(out)=1.05 RISE=1
+.meas tran t2 WHEN V(out)=1.25 RISE=1
+.meas tran t3 WHEN V(out)=1.25 FALL=1
+.meas tran t4 WHEN V(out)=1.05 FALL=1
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

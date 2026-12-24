@@ -1,0 +1,10 @@
+* Common-emitter with emitter resistor, operating point
+Q1 out in n1 QN
+VB in 0 1.0067
+RC vcc out 5k
+VCC vcc 0 5
+RE n1 0 500
+.op
+.options logopinfo
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.end

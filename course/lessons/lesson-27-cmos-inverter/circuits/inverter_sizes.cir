@@ -1,0 +1,11 @@
+* CMOS inverter with three PMOS widths
+MP out in vdd vdd P1 W={WP} L=1u
+MN out in 0 0 N1 W=2u L=1u
+VIN in 0 0
+VDD vdd 0 1.8
+.step param WP list 1u 5.67u 20u
+.dc VIN 0 1.8 1m
+.meas dc vm FIND V(in) WHEN V(out)=V(in)
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

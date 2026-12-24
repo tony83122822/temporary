@@ -1,0 +1,11 @@
+* BJT mirror: Simple
+Q1 n1 n1 0 QN
+Q2 out n1 0 QN
+VCC n2 0 5
+I1 n2 n1 100u
+VO out 0 2.5
+.dc VO 0.05 5 0.01
+.meas dc ia FIND -I(VO) AT=1.5
+.meas dc ib FIND -I(VO) AT=4.5
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.end

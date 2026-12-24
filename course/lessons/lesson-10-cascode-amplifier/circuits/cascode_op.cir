@@ -1,0 +1,14 @@
+* Cascode, operating point
+M1 x in 0 0 N1 W=10u L=1u
+VG in 0 0.7 AC 1
+M2 out n1 x 0 N1 W=10u L=1u
+VB n1 0 1.1
+I1 n2 out 35.12u
+VDD n2 0 1.8
+LB out n3 1G
+VM n3 0 1.2
+CL out 0 100f
+.op
+.options logopinfo
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

@@ -1,0 +1,23 @@
+* Two-stage CMOS op amp, with and without RZ
+M1 x inn t 0 N1 W=20u L=1u
+M2 o1 inp t 0 N1 W=20u L=1u
+M3 x x vdd vdd P1 W=20u L=1u
+M4 o1 x vdd vdd P1 W=20u L=1u
+M5 t bn 0 0 N1 W=10u L=1u
+MB bn bn 0 0 N1 W=10u L=1u
+IB vdd bn 50u
+M6 out o1 vdd vdd P1 W=80u L=1u
+M7 out bn 0 0 N1 W=20u L=1u
+CC z o1 2p
+RZ out z {RZ}
+CL out 0 2p
+VDD vdd 0 1.8
+VP inp 0 1.0 AC 1
+LFB out inn 1G
+CFB inn 0 1
+.nodeset V(o1)=1.1 V(out)=1.0 V(t)=0.31 V(x)=1.1
+.step param RZ list 1 1.5k
+.ac dec 50 1 1G
+.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)
+.end

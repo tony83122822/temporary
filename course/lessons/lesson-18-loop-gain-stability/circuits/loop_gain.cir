@@ -1,0 +1,13 @@
+* Loop gain of a two-pole amplifier
+VIN in 0 AC 1
+E1 n1 0 in 0 1000
+R1 n2 n1 100k
+C1 n2 0 1.592n
+E2 n3 0 n2 0 1
+R2 out n3 1k
+C2 out 0 {C2}
+.step param C2 list 15.92p 159.2p 1.592n
+.ac dec 200 10 100Meg
+.meas ac fu WHEN mag(V(out))=1 FALL=1
+.meas ac ph FIND ph(V(out)) WHEN mag(V(out))=1 FALL=1
+.end

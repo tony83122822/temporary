@@ -1,0 +1,13 @@
+* Class A output stage
+Q1 vcc in out QN 20
+RL out 0 100
+IS out vee 12m
+VIN in 0 SIN(0.75 1 1k)
+VCC vcc 0 5
+VEE vee 0 -5
+.options plotwinsize=0
+.tran 0 3m 0 0.5u
+.four 1k 9 V(out)
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)
+.end

@@ -1,0 +1,10 @@
+* Emitter follower, DC transfer
+Q1 vcc n1 out QN
+VS in 0 2.5
+RS n1 in 10k
+VCC vcc 0 5
+I1 out 0 0.5m
+RL out 0 10k
+.dc VS 0 5 0.01
+.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)
+.end

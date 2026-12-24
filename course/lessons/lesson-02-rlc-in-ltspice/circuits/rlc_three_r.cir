@@ -1,0 +1,9 @@
+* RLC low-pass, three resistor values
+V1 in 0 PULSE(0 1 1u 1n 1n 100u 200u) AC 1
+R1 n1 in {R}
+L1 out n1 1m
+C1 out 0 1n
+.tran 0 60u 0 10n
+.step param R list 200 1k 2k
+.meas tran vpk MAX V(out)
+.end
