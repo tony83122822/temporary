@@ -8,13 +8,17 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "clang++",
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang"
       }
     },
     {
       "name": "clang",
       "displayName": "Clang, Linux or Windows",
-      "inherits": "base"
+      "inherits": "base",
+      "cacheVariables": {
+        "GSF_NET": "ON"
+      }
     },
     {
       "name": "sanitize",
@@ -28,7 +32,10 @@
       "name": "windows-from-linux",
       "displayName": "Windows x86-64 programs, built on Linux with Clang",
       "inherits": "base",
-      "toolchainFile": "${sourceDir}/cmake/windows-from-linux.cmake"
+      "toolchainFile": "${sourceDir}/cmake/windows-from-linux.cmake",
+      "cacheVariables": {
+        "GSF_NET": "ON"
+      }
     }
   ],
   "buildPresets": [

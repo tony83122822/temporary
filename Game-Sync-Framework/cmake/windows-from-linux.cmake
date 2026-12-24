@@ -16,3 +16,6 @@ find_program(WINE wine)
 if(WINE)
   set(CMAKE_CROSSCOMPILING_EMULATOR ${WINE})
 endif()
+# GCC's Windows runtime keeps thread-local variables this way; Clang must match it to link.
+set(CMAKE_CXX_FLAGS_INIT "-femulated-tls")
+set(CMAKE_C_FLAGS_INIT "-femulated-tls")
