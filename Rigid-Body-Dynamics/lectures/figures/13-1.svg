@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="450" color="#17150f" font-family="sans-serif" viewBox="0 0 360 300" role="img" aria-label="Loop of one simulation step: controller, bias and mass matrix, contact detection, contact solve, exponential update, back to the controller." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor" stroke="none"/></marker></defs>
+<rect x="60" y="6" width="230" height="40"/><rect x="60" y="68" width="230" height="40"/><rect x="60" y="130" width="230" height="40"/><rect x="60" y="192" width="230" height="40" stroke="#c4142b" stroke-width="3"/><rect x="60" y="254" width="230" height="40"/>
+<g marker-end="url(#a3)"><path d="M175 46V66"/><path d="M175 108V128"/><path d="M175 170V190"/><path d="M175 232V252"/><path d="M290 274H330V26H293"/></g>
+<g fill="currentColor" stroke="none" text-anchor="middle"><text x="175" y="31">control law: τ (11, 12)</text><text x="175" y="93">free velocity: M, b (6, 7)</text><text x="175" y="155">contacts: gaps, J (4, 9)</text><text x="175" y="217">cone solve: impulses f (9, 10)</text><text x="175" y="279">T ← T exp(hV) (1, 2, 8)</text></g>
+<g fill="currentColor" stroke="none"><text transform="translate(348 150) rotate(-90)" text-anchor="middle">next step</text></g>
+</svg>

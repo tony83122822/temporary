@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Rigid body dynamics lectures</title>
+<meta name="claude:search" content="A thirteen-part illustrated course on rigid body dynamics and simulation: Lie groups, product of exponentials, Newton-Euler algorithms, integrators, contact, friction and robot control. The reader works through derivations, live 3D simulations, exercises with hidden solutions and Python source. Yellow and black look, like a crash-test marker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,600;0,700;1,400&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="bar"><a href="#start" class="brand"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M10 10V1A9 9 0 0 1 19 10ZM10 10V19A9 9 0 0 1 1 10Z" fill="currentColor"/></svg>Rigid body dynamics</a><nav id="jump" aria-label="Lectures"></nav></header>
+<main>
+<section class="view" id="start">
+<div class="hero"><div class="in"><div class="say"><h1>Rigid body dynamics, from exponentials to contact</h1>
+<p>Thirteen lectures that build one working simulator. You need calculus, linear algebra and control theory. Lie groups, robotics and contact mechanics are taught from zero.</p>
+<p><a class="go" id="resume" href="#l1">Start lecture 1</a></p></div>
+<div class="stage" data-demo="hero" data-label="A T-shaped handle spinning in free fall and flipping over periodically"></div>
+<p class="note">A handle in free fall, spun about its middle axis. It flips by itself, over and over. Lecture 5 explains why in four lines.</p></div></div>
+<div class="wrap home"><h2>One idea carries the course</h2>
+<p>A rotating body obeys $\dot x=\hat\omega x$, a linear system with a matrix exponential for its solution. Extend it with translation and you have the motion of a joint. Multiply one exponential per joint and you have a robot. Differentiate and you get velocities, then Newton–Euler dynamics. Multiply by one more exponential and you have a time step.</p>
+<div id="toc"></div>
+<h2>How each idea becomes part of the simulator</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Idea</th><th>What it does in the code</th><th>File</th></tr></thead><tbody>
+<tr><td>Exponential, logarithm</td><td>Move poses and measure pose error, with no drift and no gimbal lock</td><td><code>lie.py</code></td></tr>
+<tr><td>Product of exponentials</td><td>Pose and Jacobian of every link from one screw per joint</td><td><code>model.py</code>, <code>dynamics.py</code></td></tr>
+<tr><td>Adjoint and bracket</td><td>Change frames; produce Coriolis terms automatically</td><td><code>lie.py</code></td></tr>
+<tr><td>Newton–Euler recursion</td><td>Torques, bias forces and accelerations in linear time</td><td><code>dynamics.py</code></td></tr>
+<tr><td>Cones and complementarity</td><td>Contact and friction impulses at each step</td><td><code>contact.py</code></td></tr>
+<tr><td>All of them</td><td>Tracking, attitude, balance and foot-force control</td><td><code>control.py</code></td></tr></tbody></table></div>
+<h2>How to study</h2>
+<p>Read in order: each lecture uses the one before. Play with the simulation before the derivation if a formula feels abstract. Try the exercises before you open the solutions. If you want results quickly, take lectures 1, 2, 4, 5, 6, then 9 and 10, and return for the rest.</p>
+<h2>Notation</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th><th>From</th></tr></thead><tbody>
+<tr><td>$\hat\omega$</td><td>Skew matrix with $\hat\omega x=\omega\times x$</td><td>Lecture 1</td></tr>
+<tr><td>$T_{ab}$</td><td>Pose of frame $b$ in frame $a$</td><td>Lecture 2</td></tr>
+<tr><td>$V=(\omega,v)$</td><td>Body twist, angular part first</td><td>Lecture 2</td></tr>
+<tr><td>$\operatorname{Ad}_T,\ \operatorname{ad}_V$</td><td>Change of frame for twists, and its rate of change</td><td>Lectures 2, 3</td></tr>
+<tr><td>$S$</td><td>Joint screw in the link frame</td><td>Lecture 4</td></tr>
+<tr><td>$F=(m,f)$</td><td>Wrench, moment first</td><td>Lecture 5</td></tr>
+<tr><td>$G,\ M(q)$</td><td>Inertia of one body; mass matrix of the robot</td><td>Lectures 5, 6</td></tr>
+<tr><td>$A=J_cM^{-1}J_c^\top$</td><td>Inverse inertia felt at the contacts</td><td>Lecture 9</td></tr></tbody></table></div>
+<p><a href="#code">Read the full Python source</a></p></div></section>
+<!--LECTURES-->
+</main>
+<script src="katex/katex.min.js"></script>
+<script src="physics.js"></script><script src="demos.js"></script><script src="page.js"></script>
+</body></html>

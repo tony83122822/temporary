@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="285" color="#17150f" font-family="sans-serif" viewBox="0 0 360 190" role="img" aria-label="Two graphs. Normal force against gap is an L shape. Friction against sliding velocity is a step between minus mu lambda and plus mu lambda." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<path d="M30 150H165M40 160V25"/><path d="M40 35V150H155" stroke="#c4142b" stroke-width="4"/>
+<path d="M200 95H350M275 160V25"/><path d="M345 50H275V140H205" stroke="#c4142b" stroke-width="4"/>
+<g fill="currentColor" stroke="none"><text x="165" y="170" text-anchor="end">gap φ</text><text x="48" y="24">normal force</text><text x="350" y="114" text-anchor="end">slip speed</text><text x="268" y="24" text-anchor="end">friction</text><text x="268" y="54" text-anchor="end">μλₙ</text><text x="284" y="146">−μλₙ</text></g>
+</svg>
