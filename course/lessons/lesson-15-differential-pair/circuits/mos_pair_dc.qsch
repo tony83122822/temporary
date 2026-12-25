@@ -208,8 +208,8 @@
   «junction (3400,-4000)»
   «junction (4000,-3000)»
   «text (600,-6000) 1.6 7 0 0x1000000 -1 -1 "ï»¿.dc VP 2 3 0.0005"»
-  «text (600,-6450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc i1 FIND I(R1) AT=2.5"»
-  «text (600,-6750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV I(R1) AT=2.5"»
+  «text (600,-6450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV I(R1) AT=2.5"»
+  «text (600,-6750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc i1 FIND I(R1) AT=2.5"»
   «text (600,-7050) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc v90 WHEN I(R1)=9*I(R2) RISE=1"»
   «text (600,-7500) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (600,500) 1.6 7 1 0x1000000 -1 -1 "MOSFET differential pair, DC sweep"»

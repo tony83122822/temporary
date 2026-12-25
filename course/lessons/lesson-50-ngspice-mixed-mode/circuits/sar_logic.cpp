@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 struct Sar { int step, code, result; };
 
@@ -18,6 +22,9 @@ static bool readall(void *p, size_t n)
 int main()
 {
    const int NIN = 1, NOUT = 17;                    // cmp in; b7..b0, sample, r7..r0 out
+#ifdef _WIN32
+   _setmode(0, _O_BINARY); _setmode(1, _O_BINARY);    // the pipe carries raw bytes
+#endif
    unsigned char head[3];                           // version, inputs, outputs
    if(!readall(head, 3)) return 1;
    if(head[0] != 1 || head[1] != NIN || head[2] != NOUT) { fprintf(stderr, "sar_logic: wrong number of pins\n"); return 1; }

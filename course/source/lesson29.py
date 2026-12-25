@@ -3,9 +3,11 @@ from concurrent.futures import ThreadPoolExecutor as TP
 SL="ring-oscillator"; D2=outdir(29,SL)
 IC=".ic V(n5)=0 V(n1)=1.8 V(n2)=0 V(n3)=1.8 V(n4)=0"
 MS=lambda v:(f".meas tran period TRIG V(n5) VAL={v} RISE=3 TARG V(n5) VAL={v} RISE=8",".meas tran iavg AVG -I(VDD) FROM=10n TO=40n")
+# ring_supply: at 1.2 V a fixed window holds start-up edges and part periods, so average from rise 3 to rise 8
+MSW=lambda v:(MS(v)[0],f".meas tran t3 WHEN V(n5)={v} RISE=3",f".meas tran t8 WHEN V(n5)={v} RISE=8",".meas tran iavg AVG -I(VDD) FROM=t3 TO=t8")
 N=["ring_oscillator","ring_supply"]
 C=[ring("Ring oscillator with five inverters",".ic V(n5)=0",".options plotwinsize=0",".tran 0 50n 0 10p uic",*MS("0.9")),
- ring("Ring oscillator with five supply voltages",".ic V(n5)=0",".options plotwinsize=0",".step param VS list 1.2 1.5 1.8 2.0",".tran 0 200n 0 20p uic",*MS("{VS/2}"),vdd="{VS}",sh="1.2 to 2 V")]
+ ring("Ring oscillator with five supply voltages",".ic V(n5)=0",".options plotwinsize=0",".step param VS list 1.2 1.5 1.8 2.0",".tran 0 200n 0 20p uic",*MSW("{VS/2}"),vdd="{VS}",sh="1.2 to 2 V")]
 for s,n in zip(C,N): s.save(f"{D2}/{n}")
 C[0].fig(TMP+"/l29a.png",7.2,fs=8)
 if __name__!="__main__": raise SystemExit

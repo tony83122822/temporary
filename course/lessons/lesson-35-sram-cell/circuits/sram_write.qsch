@@ -271,7 +271,7 @@
   «text (2400,-5000) 1.6 7 0 0x1000000 -1 -1 "ï»¿.ic V(q)=1.8 V(qb)=0"»
   «text (2400,-5300) 1.6 7 0 0x1000000 -1 -1 "ï»¿.options plotwinsize=0"»
   «text (2400,-5600) 1.6 7 0 0x1000000 -1 -1 "ï»¿.tran 0 20n 0 10p"»
-  «text (2400,-6050) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tw TRIG V(wl) VAL=0.9 RISE=1 TARG V(qb) VAL=0.9 RISE=1"»
+  «text (2400,-6050) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tw TRIG V(wl)=0.9 RISE=1 TARG V(qb)=0.9 RISE=1"»
   «text (2400,-6500) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (2400,-6800) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (2400,300) 1.6 7 1 0x1000000 -1 -1 "SRAM cell, writing a 0"»

@@ -63,11 +63,16 @@ def convert(fn):
     if save: out.append(".save all "+" ".join(f"@{x.lower()}[i]" for x in save))
     # ---- control block
     C=[]; body=[]; pr=[]; n=0
-    def ex(e):
+    def helper():
+        """next free helper vector name that is not a node of the circuit"""
         nonlocal n
+        n+=1
+        while f"y{n}" in nets: n+=1
+        return f"y{n}"
+    def ex(e):
         e=vec(e.strip())
         if re.fullmatch(r"(v|i)\(\w+\)",e.lower()): return e.lower()
-        n+=1; body.append(f"let y{n} = {e}"); return f"y{n}"
+        v=helper(); body.append(f"let {v} = {e}"); return v
     known=[]
     def num_(e):
         """right-hand side: number or expression of earlier results"""
@@ -80,11 +85,11 @@ def convert(fn):
         body.append(f"let t{n} = {e}"); return f"$&t{n}"
     for nm,rest in [(m[0],m[1]) for m in [(" ".join(m)).split(None,1) for m in meas]]:
         rest=rest.strip(); u=rest.split()[0].upper(); r=rest.split(None,1)[1] if " " in rest else ""
-        cond=lambda s:re.sub(r"FROM (\S)",r"FROM=\1",re.sub(r"TO (\S)",r"TO=\1",s)).lower()
+        cond=lambda s:re.sub(r"\b(FROM|TO)=([A-Za-z]\w*)",r"\1=$&\2",re.sub(r"FROM (\S)",r"FROM=\1",re.sub(r"TO (\S)",r"TO=\1",s))).lower()
         if u=="PARAM": body.append(f"let {nm} = "+(re.sub(rf"\b{var}\b","$val",r) if var else r))
         elif an=="noise": body.append(f"let {nm} = onoise_total")
         elif u=="FIND" and " AT=" in r.upper(): a,b=re.split(r" AT=",r,flags=re.I); body.append(f"meas {an} {nm} FIND {ex(a)} AT={num_(b)}")
-        elif u=="DERIV": a,b=re.split(r" AT=",r,flags=re.I); body+=[f"let y{n+1} = deriv({vec(a)})"]; n+=1; body.append(f"meas {an} {nm} FIND y{n} AT={b}")
+        elif u=="DERIV": a,b=re.split(r" AT=",r,flags=re.I); v=helper(); body+=[f"let {v} = deriv({vec(a)})"]; body.append(f"meas {an} {nm} FIND {v} AT={b}")
         elif u in("FIND","WHEN"):
             a,w=(re.split(r" WHEN ",r,flags=re.I) if u=="FIND" else (None,r)); m=re.match(r"(.+?)=(\S+)(.*)$",w); lh,rh,tl=m.groups()
             if re.search(r"[VI]\(",rh): lh=f"{lh}-({rh})"; rh="0"

@@ -25,6 +25,19 @@ LAB={"opamp":(74,2,90),"res":(36,40,76),"ind":(36,40,80),"cap":(24,8,56),"diode"
 def tf(rot,x,y):
     a,b={"0":(x,y),"90":(-y,x),"180":(-x,-y),"270":(y,-x)}[rot[1:]]  # LTspice rotates first, then mirrors
     return (-a if rot[0]=="M" else a,b)
+KFQ=3.747e-4   # QSPICE needs this much smaller flicker noise KF than LTspice (measured for lesson 24, at its bias point)
+def qspice(dirs):
+    """directives as QSPICE needs them; see course/VERIFICATION.md"""
+    out=[]
+    for d in dirs:
+        if re.match(r"\.meas.*\bTRIG\b",d,re.I): d=re.sub(r"\s+VAL=","=",d)   # QPOST does not read VAL=
+        d=d.replace("sqrt(1.5*(","sqrt((")                                   # the factor 1.5 is right for LTspice only
+        if d.startswith(".step param KF list"): d=re.sub(r"[\d.]+e-\d+",lambda m:f"{float(m[0])*KFQ:.4g}",d)
+        if d.startswith(".nodeset V(vref)"): d+=" V(c)=0.6 V(vdd)=1.8"       # bandgap: finds no operating point without these
+        out.append(d)
+    # QPOST gives FIND the value of DERIV if the DERIV line comes after it: write DERIV first
+    meas=iter(sorted((d for d in out if re.match(r"\.meas",d,re.I)),key=lambda d:not re.search(r"\bDERIV\b",d)))
+    return [next(meas) if re.match(r"\.meas",d,re.I) else d for d in out]
 class Comp:
     def __init__(s,k,n,x,y,rot,val,show,nm): s.k,s.n,s.x,s.y,s.rot,s.val,s.show,s.nm=k,n,x,y,rot,val,show,nm
     def pt(s,x,y): a,b=tf(s.rot,x,y); return (s.x+a,s.y+b)
@@ -132,7 +145,7 @@ class Sch:
         for p in s.dots(): o+=f"  «junction ({q(p[0])},{-q(p[1])})»\n"
         x0,y0,x1,y1=s.box(); y=y1+64
         for grp in s.groups():
-            for d in grp: o+=f"  «text ({q(x0)},{-q(y)}) 1.6 7 0 {C} \"ï»¿{d}\"»\n"; y+=24
+            for d in qspice(grp): o+=f"  «text ({q(x0)},{-q(y)}) 1.6 7 0 {C} \"ï»¿{d}\"»\n"; y+=24
             y+=12
         o+=f"  «text ({q(x0)},{-q(y0-72)}) 1.6 7 1 {C} \"{s.title}\"»\n»\n"
         return "ÿØÿÛ"+o

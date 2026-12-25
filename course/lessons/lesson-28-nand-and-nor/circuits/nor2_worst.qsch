@@ -204,8 +204,8 @@
   «junction (5400,-3800)»
   «junction (7000,-3800)»
   «text (2000,-6400) 1.6 7 0 0x1000000 -1 -1 "ï»¿.tran 0 11n 0 5p"»
-  «text (2000,-6850) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tphl TRIG V(a) VAL=0.9 RISE=1 TARG V(out) VAL=0.9 FALL=1"»
-  «text (2000,-7150) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tplh TRIG V(a) VAL=0.9 FALL=1 TARG V(out) VAL=0.9 RISE=1"»
+  «text (2000,-6850) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tphl TRIG V(a)=0.9 RISE=1 TARG V(out)=0.9 FALL=1"»
+  «text (2000,-7150) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas tran tplh TRIG V(a)=0.9 FALL=1 TARG V(out)=0.9 RISE=1"»
   «text (2000,-7600) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (2000,-7900) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model P1 PMOS(Level=1 Vto=-0.5 Kp=60u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (2000,300) 1.6 7 1 0x1000000 -1 -1 "CMOS NOR gate, delay"»

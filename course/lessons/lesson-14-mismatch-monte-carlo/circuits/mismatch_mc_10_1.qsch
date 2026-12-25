@@ -146,7 +146,7 @@
   «text (400,-4500) 1.6 7 0 0x1000000 -1 -1 "ï»¿.step param run 1 300 1"»
   «text (400,-4950) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas op mean AVG -I(VO)"»
   «text (400,-5250) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas op rms RMS -I(VO)"»
-  «text (400,-5550) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas op sigma PARAM sqrt(1.5*(rms*rms-mean*mean))"»
+  «text (400,-5550) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas op sigma PARAM sqrt((rms*rms-mean*mean))"»
   «text (400,-5850) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas op spread PARAM 100*sigma/mean"»
   «text (400,-6300) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (400,700) 1.6 7 1 0x1000000 -1 -1 "Mirror mismatch, 300 random runs, W/L = 10/1"»

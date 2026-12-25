@@ -8,7 +8,7 @@ Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser.
 |---|---|
 | `.asc`, `.cir` | LTspice (Windows) |
 | `_ngspice.cir` | ngspice (Windows or WSL). Lesson 45 shows how to install and use it. |
-| `.qsch` | QSPICE (Windows). These files have not been tested. |
+| `.qsch` | QSPICE (Windows). Netlisted and simulated in QSPICE64, see [VERIFICATION.md](VERIFICATION.md). |
 | `_circuitjs.txt` | circuitjs1: File, Import From Text. The lesson PDFs have direct links. |
 | `.cpp`, `qhost.h` | QSPICE C++ blocks (lessons 46 to 49) and their test programs for g++ in WSL. The code was tested outside QSPICE only. |
 | `.v` | Icarus Verilog (Windows or WSL) |
