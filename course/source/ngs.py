@@ -145,6 +145,7 @@ def result(out):
     """lines that a reader looks for in the output"""
     return [l.rstrip() for l in out.split("\n") if not re.search(SKIP,l)]
 CAP="In its MOSFET model, a transistor that is off has more gate capacitance than in LTspice. Lesson 45 measures this."
+CAPQ=" QSPICE gives values close to those of ngspice."
 NOTES={14:"Each run uses other random numbers, so the spread changes a little from run to run, as it does in LTspice.",
  10:"The bandwidth of the cascode is 42 MHz here and 41 MHz in LTspice. The two programs model the gate capacitance a little differently.",
  19:"The unity-gain frequency is 29.4 MHz here and 28.6 MHz in LTspice, because the capacitance models differ a little.",
@@ -153,8 +154,8 @@ NOTES={14:"Each run uses other random numbers, so the spread changes a little fr
  24:"The two programs also use different flicker noise formulas. With the same KF, ngspice would give far more noise. So KF is 6.46e-30 in this file instead of 1e-25, and the noise is then equal.",
  26:"The peak `vmax` is 1.247 V here and 1.223 V in LTspice. During the peak the big PMOS is off, and "+CAP[0].lower()+CAP[1:],
  27:"The delays are longer than in LTspice: 0.44 and 0.36 ns instead of 0.32 and 0.34 ns. "+CAP,
- 28:"The delays are longer than in LTspice, most of all for the NOR gate: 0.61 ns instead of 0.23 ns for the falling edge. "+CAP+" The wide PMOS transistors of a NOR gate make this large.",
- 29:"The period is 25 ns here and 18 ns in LTspice. "+CAP+" In a ring oscillator half of the transistors are off at any time.",
+ 28:"The delays are longer than in LTspice, most of all for the NOR gate: 0.61 ns instead of 0.23 ns for the falling edge. "+CAP+" The wide PMOS transistors of a NOR gate make this large."+CAPQ,
+ 29:"The period is 25 ns here and 18 ns in LTspice. "+CAP+" In a ring oscillator half of the transistors are off at any time."+CAPQ,
  30:"All periods are 1.3 to 1.5 times those in LTspice, but the corners change them by similar factors. "+CAP+" The slow corner also needs a longer run, 140 ns.",
  35:"The disturbed node reaches 0.26 V here for the 4u transistor and 0.27 V in LTspice.",
  36:"The error of the NMOS switch agrees with LTspice within 1 mV. The transmission gate differs more at high inputs, up to 11 mV, because the capacitance of the transistors that are off differs.",

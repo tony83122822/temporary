@@ -28,7 +28,7 @@ def fig(s,fn,marks,pins,width=6.2):
 def analog(s,base):
     """save only the QSPICE drawing: the C++ block has to be added by hand"""
     open(base+".qsch","w",newline="\r\n",encoding="cp1252").write(s.qsch())
-NOTQ="<b>QSPICE:</b> this lesson was not run in QSPICE. The menu steps come from the KSKelvin device guide and from the Qorvo forum, and the `.qsch` file has not been opened in QSPICE."
-def gpp(t): return "<b>C++ code:</b> it compiles with g++ as C++98 without errors. It was not compiled with the Digital Mars compiler that comes with QSPICE. "+t+" The test program `qhost.h` is a simple stand-in for QSPICE, written for this course. Its PWM result equals the LTspice result of lesson 34."
+NOTQ="<b>QSPICE:</b> the C++ code compiled with the compiler that comes with QSPICE and ran in QSPICE64 on a Windows 11 PC, in batch mode. There the block was added as a line of text, not drawn. So the drawing steps in section 4 were not tried. They come from the KSKelvin device guide and from the Qorvo forum."
+def gpp(t): return "<b>C++ code:</b> it compiles with g++ as C++98 without errors. "+t+" The test program `qhost.h` is a simple stand-in for QSPICE, written for this course. Its PWM result equals the LTspice result of lesson 34."
 def wsl(name,args,out): return [P("You can also test the code without QSPICE. In WSL, install the compiler once with `sudo apt install g++`. Then type this in the `circuits` folder:",kn)]+code(f"g++ -o test_{name} test_{name}.cpp\n./test_{name} {args}\n\n{out}")
 G1=link("https://forum.qorvo.com/t/c-block-coding-basics/15697","C-Block Coding Basics"); G2=link("https://forum.qorvo.com/t/beginner-tutorial-for-qspice-community-sharing/25421","Beginner Tutorial for QSpice")

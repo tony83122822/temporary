@@ -55,14 +55,15 @@ rebuilding a lesson does not undo them:
 change. The lesson scripts themselves were **not** run after the change: they
 need the cloud project's paths.
 
-## To do in the cloud project
+## Done afterwards in the cloud project (2026-12-25)
 
-- [ ] Rebuild lesson 29 PDF. It still prints `VS = 1.2: ... iavg = 1.481e-05`; the new file gives about 5.1e-05 in ngspice.
-- [ ] Rebuild `course-book.pdf` after that.
-- [ ] Run `lesson29.py` once and check that `ring_supply.*` does not change.
-- [ ] Update the notes in the lessons that say QSPICE was not run.
-- [ ] Lesson 50 says to use WSL for the C++ program. On Windows it now works too, but ngspice printed nothing to the console in that run; the results were in `sar_dprocess.txt`. The Linux build was not repeated after the edit.
-- [ ] `source/ngspice-results.json` is from ngspice 42 and will refresh when lessons 23 and 29 are rebuilt.
+- All lesson PDFs with SPICE circuits, lesson 29 and `course-book.pdf` rebuilt.
+- The lesson scripts reproduce every committed circuit file, `ring_supply.*` included.
+- `ring_supply` in LTspice 26.2.1: 45, 96, 170 and 236 µA at 1.2, 1.5, 1.8 and 2.0 V.
+- All 132 ngspice files give the same numbers in ngspice 42, apart from the intended `ring_supply` current.
+- `sar_logic.cpp` still builds and runs on Linux, with the same result.
+- Verilog tests of lessons 34 and 41 ran in Icarus Verilog.
+- Notes about QSPICE, Windows and WSL in the lessons updated.
 
 ## Differences that remain, and are expected
 
@@ -77,7 +78,6 @@ need the cloud project's paths.
 
 ## Not verified
 
-- Verilog files of lessons 34 and 41 (no Icarus Verilog on the PC).
 - circuitjs1 files.
 - Work in the GUI: drawing a C++ block, opening schematics, plot windows.
 - Exercise answers, and most numbers quoted in the lesson text.

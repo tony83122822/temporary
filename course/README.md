@@ -1,6 +1,6 @@
 # Analog and mixed-signal chip design: a course in 50 lessons
 
-Start with the [course book](course-book.pdf) (221 pages, all lessons), or open single lessons below. [All circuit files in one zip](all-circuits.zip).
+Start with the [course book](course-book.pdf) (223 pages, all lessons), or open single lessons below. [All circuit files in one zip](all-circuits.zip).
 
 Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser. The course book is large, so download it if the preview does not load.
 
@@ -10,7 +10,7 @@ Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser.
 | `_ngspice.cir` | ngspice (Windows or WSL). Lesson 45 shows how to install and use it. |
 | `.qsch` | QSPICE (Windows). Netlisted and simulated in QSPICE64, see [VERIFICATION.md](VERIFICATION.md). |
 | `_circuitjs.txt` | circuitjs1: File, Import From Text. The lesson PDFs have direct links. |
-| `.cpp`, `qhost.h` | QSPICE C++ blocks (lessons 46 to 49) and their test programs for g++ in WSL. The code was tested outside QSPICE only. |
+| `.cpp`, `qhost.h` | QSPICE C++ blocks (lessons 46 to 49) and their test programs for g++ in WSL. The blocks also ran in QSPICE64. |
 | `.v` | Icarus Verilog (Windows or WSL) |
 
 ## Warm-up

@@ -51,7 +51,7 @@ S+=[P("<b>The amplifier:</b> g_{m} = 0.77 mS and RD = 10 kΩ. Referred to the in
 S+=eq(r"$v_{in}=\sqrt{\dfrac{4kT\cdot\frac{2}{3}}{g_m}+\dfrac{4kT}{R_D\,g_m^2}}=\sqrt{3.8^2+1.7^2}=4.2\,\mathrm{nV/\sqrt{Hz}}$",11.5)
 S+=[P("The transistor dominates, and that is what you want. Its gain makes the noise of everything behind it less important."),
 P("4. Simulate it",h2)]+files([(N[0],"Noise of the filter for R = 1, 10 and 100 kΩ"),(N[1],"Amplifier without and with flicker noise"),(N[2],"Operating point, for g_{m}")])
-S+=steps(["Run `rc_noise.asc` and plot `V(onoise)`. This is the density at the output.","Open the log with Ctrl+L. The line `vn` is the total noise in volts for each R. All three are the same.","Run `amplifier_noise.asc` and plot `V(inoise)`, the noise referred to the input. The run with KF = 1e-25 includes flicker noise.","In LTspice you can also hold Ctrl and click the name of a noise curve to see the total."])
+S+=steps(["Run `rc_noise.asc` and plot `V(onoise)`. This is the density at the output.","Open the log with Ctrl+L. The line `vn` is the total noise in volts for each R. All three are the same.","Run `amplifier_noise.asc` and plot `V(inoise)`, the noise referred to the input. The run with KF = 1e-25 includes flicker noise. The QSPICE file uses KF = 3.747e-29, because QSPICE has another flicker noise formula.","In LTspice you can also hold Ctrl and click the name of a noise curve to see the total."])
 to=lambda r,z:float(np.sqrt(np.trapezoid(r["V(onoise)"][z]**2,r.x[z])))*1e6
 nin=lambda z,f0:float(np.interp(f0,r1.x[z],r1["V(inoise)"][z]))*1e9
 S+=[shot(p1,head=SEE,cap="<b>Left:</b> a larger R gives a higher density but a smaller bandwidth. The total is the same. <b>Right:</b> flicker noise rises at low frequency.")]

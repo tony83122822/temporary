@@ -95,7 +95,7 @@ f'{fc} = 1/(2π × 10 000 × 100 nF) = <b>159 Hz</b>. Ten times the resistance g
 S+=[P('How this lesson was checked',h2),P('The numbers in section 5 and the answers to all six exercises were checked in ngspice 42.'),
 P('<b>LTspice 26.2:</b> both schematics and both .cir files ran in batch mode, without the window. Cutoff, gain, phase and step values match section 5. The clicks described in part B were not tried.'),
 P('<b>circuitjs1:</b> both links load, and the output peaks at all three frequencies match section 5.'),
-P('<b>QSpice:</b> not tested. The QSpice schematics have only been checked by a script, which found the same connections as the .cir files.')]
+P('<b>QSpice:</b> both schematics ran in QSPICE64 on a Windows 11 PC in batch mode. The clicks described in part C were not tried.')]
 def foot(c,d):
     c.setFont('L',8.5); c.setFillColor(H('#666666')); c.drawString(22*mm+6,12*mm,'Lesson 1: RC low-pass filter'); c.drawRightString(A4[0]-22*mm-6,12*mm,str(d.page))
 SimpleDocTemplate('/mnt/project-files/tutorials/lesson-01-rc-low-pass/lesson-01-rc-low-pass.pdf',pagesize=A4,leftMargin=22*mm,rightMargin=22*mm,topMargin=20*mm,bottomMargin=22*mm,title='Lesson 1: RC low-pass filter',author='').build(S,onFirstPage=foot,onLaterPages=foot)
