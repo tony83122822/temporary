@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="285" color="#17150f" font-family="sans-serif" viewBox="0 0 360 190" role="img" aria-label="Three bodies in a chain. Twists and accelerations pass outward from base to tip, wrenches pass inward from tip to base, and each body outputs a joint torque." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke" stroke="none"/></marker></defs>
+<rect x="14" y="72" width="62" height="44"/><rect x="109" y="72" width="62" height="44"/><rect x="204" y="72" width="62" height="44"/><rect x="299" y="72" width="50" height="44"/>
+<g fill="currentColor" stroke="none" text-anchor="middle"><text x="45" y="99">base</text><text x="140" y="99">body 1</text><text x="235" y="99">body 2</text><text x="324" y="99">tip</text></g>
+<g marker-end="url(#ah)"><path d="M50 64Q92 34 134 64"/><path d="M146 64Q188 34 230 64"/><path d="M242 64Q282 34 320 64"/></g>
+<g stroke="#c4142b" stroke-width="2.5" marker-end="url(#ah)"><path d="M320 124Q282 154 242 124"/><path d="M230 124Q188 154 146 124"/><path d="M134 124Q92 154 50 124"/></g>
+<g fill="currentColor" stroke="none" text-anchor="middle"><text x="188" y="28">V, V̇ go outward</text><text x="188" y="164">F comes inward; τ = SᵀF at each joint</text></g>
+</svg>

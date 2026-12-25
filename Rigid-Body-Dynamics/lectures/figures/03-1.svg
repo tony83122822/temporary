@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="285" color="#17150f" font-family="sans-serif" viewBox="0 0 360 190" role="img" aria-label="A curved surface, the group, touching a flat tangent plane, the algebra, at the identity. Exp maps the plane to the surface and log maps back." fill="none" stroke="currentColor" stroke-width="1.5"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<path d="M20 175C70 70 290 70 340 175" stroke-width="2.5"/>
+<path d="M60 96H300" stroke-dasharray="6 5"/>
+<circle cx="180" cy="96" r="4" fill="currentColor"/>
+<path d="M180 96H268" stroke="#c4142b" stroke-width="3"/><circle cx="268" cy="96" r="4" fill="#c4142b" stroke="none"/>
+<path d="M268 98Q274 102 275 106" stroke="#c4142b"/><path d="M276 112l-6-7 8-1z" fill="#c4142b" stroke="none"/>
+<circle cx="276" cy="116" r="5" fill="currentColor" stroke="none"/>
+<g fill="currentColor" stroke="none" font-size="14"><text x="180" y="118" text-anchor="middle">identity</text><text x="226" y="86" text-anchor="middle">ξ</text><text x="284" y="112">exp</text><text x="258" y="146" text-anchor="end">exp(ξ)</text><text x="60" y="84">algebra (flat)</text><text x="52" y="172">group (curved)</text></g>
+</svg>

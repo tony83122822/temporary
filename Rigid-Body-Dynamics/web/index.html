@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Rigid body dynamics lectures</title>
+<meta name="claude:search" content="A thirteen-part illustrated course on rigid body dynamics and simulation: Lie groups, product of exponentials, Newton-Euler algorithms, integrators, contact, friction and robot control. The reader works through derivations, live 3D simulations, exercises with hidden solutions and Python source. Yellow and black look, like a crash-test marker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,600;0,700;1,400&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="bar"><a href="#start" class="brand"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M10 10V1A9 9 0 0 1 19 10ZM10 10V19A9 9 0 0 1 1 10Z" fill="currentColor"/></svg>Rigid body dynamics</a><nav id="jump" aria-label="Lectures"><a href="#l1" title="Rotations as a matrix exponential" aria-label="Lecture 1: Rotations as a matrix exponential">1</a><a href="#l2" title="Rigid motions, twists and screws" aria-label="Lecture 2: Rigid motions, twists and screws">2</a><a href="#l3" title="The Lie algebra: calculus on curved spaces" aria-label="Lecture 3: The Lie algebra: calculus on curved spaces">3</a><a href="#l4" title="Product of exponentials" aria-label="Lecture 4: Product of exponentials">4</a><a href="#l5" title="Newton–Euler for one rigid body" aria-label="Lecture 5: Newton–Euler for one rigid body">5</a><a href="#l6" title="Recursive Newton–Euler: inverse dynamics" aria-label="Lecture 6: Recursive Newton–Euler: inverse dynamics">6</a><a href="#l7" title="Forward dynamics: composite and articulated bodies" aria-label="Lecture 7: Forward dynamics: composite and articulated bodies">7</a><a href="#l8" title="Time integration on Lie groups" aria-label="Lecture 8: Time integration on Lie groups">8</a><a href="#l9" title="Contact: unilateral constraints and impulses" aria-label="Lecture 9: Contact: unilateral constraints and impulses">9</a><a href="#l10" title="Friction: cones, solvers and their trade-offs" aria-label="Lecture 10: Friction: cones, solvers and their trade-offs">10</a><a href="#l11" title="Control laws from the dynamics algorithms" aria-label="Lecture 11: Control laws from the dynamics algorithms">11</a><a href="#l12" title="Optimal control on the manifold and through contact" aria-label="Lecture 12: Optimal control on the manifold and through contact">12</a><a href="#l13" title="Capstone: assembling the framework" aria-label="Lecture 13: Capstone: assembling the framework">13</a><a href="#code">Code</a></nav></header>
+<main>
+<section class="view" id="start">
+<div class="hero"><div class="in"><div class="say"><h1>Rigid body dynamics, from exponentials to contact</h1>
+<p>Thirteen lectures that build one working simulator. You need calculus, linear algebra and control theory. Lie groups, robotics and contact mechanics are taught from zero.</p>
+<p><a class="go" id="resume" href="#l1">Start lecture 1</a></p></div>
+<div class="stage" data-demo="hero" data-label="A T-shaped handle spinning in free fall and flipping over periodically"></div>
+<p class="note">A handle in free fall, spun about its middle axis. It flips by itself, over and over. Lecture 5 explains why in four lines.</p></div></div>
+<div class="wrap home"><h2>One idea carries the course</h2>
+<p>A rotating body obeys <span class="m">\dot x=\hat\omega x</span>, a linear system with a matrix exponential for its solution. Extend it with translation and you have the motion of a joint. Multiply one exponential per joint and you have a robot. Differentiate and you get velocities, then Newton–Euler dynamics. Multiply by one more exponential and you have a time step.</p>
+<div id="toc"><div class="part"><h3>The language of motion</h3><ol start="1"><li value="1"><a href="#l1"><b>Rotations as a matrix exponential</b><span>A spinning body obeys a linear differential equation, so its solution is a matrix exponential you already know from control.</span></a></li><li value="2"><a href="#l2"><b>Rigid motions, twists and screws</b><span>Adding translation to the exponential gives every rigid motion as a rotation about, and a slide along, one line.</span></a></li><li value="3"><a href="#l3"><b>The Lie algebra: calculus on curved spaces</b><span>The bracket measures how much two motions fail to commute, and that single quantity supplies every correction term in dynamics.</span></a></li><li value="4"><a href="#l4"><b>Product of exponentials</b><span>The pose of any robot link is a product of one exponential per joint, and its Jacobian can be read off the same product.</span></a></li></ol></div><div class="part"><h3>Dynamics</h3><ol start="5"><li value="5"><a href="#l5"><b>Newton–Euler for one rigid body</b><span>Only a force can change momentum in the world frame; writing that sentence in the body frame gives the whole equation of motion.</span></a></li><li value="6"><a href="#l6"><b>Recursive Newton–Euler: inverse dynamics</b><span>Two sweeps along the robot, velocities out and forces in, give the joint torques for any motion in time proportional to the number of joints.</span></a></li><li value="7"><a href="#l7"><b>Forward dynamics: composite and articulated bodies</b><span>Simulation needs acceleration from torque, and the mass matrix never has to be inverted to get it.</span></a></li><li value="8"><a href="#l8"><b>Time integration on Lie groups</b><span>Integrate in the flat algebra, step on the curved group, and choose the scheme by which errors you can live with.</span></a></li></ol></div><div class="part"><h3>Contact and friction</h3><ol start="9"><li value="9"><a href="#l9"><b>Contact: unilateral constraints and impulses</b><span>Contact turns one linear solve per step into a small optimisation problem over forces that can push but never pull.</span></a></li><li value="10"><a href="#l10"><b>Friction: cones, solvers and their trade-offs</b><span>Coulomb friction is not the gradient of any energy, so every fast simulator chooses which physical law to bend.</span></a></li></ol></div><div class="part"><h3>Control</h3><ol start="11"><li value="11"><a href="#l11"><b>Control laws from the dynamics algorithms</b><span>Every classic robot control law is one or two calls to the functions you have already written.</span></a></li><li value="12"><a href="#l12"><b>Optimal control on the manifold and through contact</b><span>Linearise in the tangent space and LQR works unchanged; treat contact forces as decision variables and balance becomes a small convex program.</span></a></li><li value="13"><a href="#l13"><b>Capstone: assembling the framework</b><span>Twelve lectures fit in about 500 lines of Python, enough to stand a quadruped on frictional ground.</span></a></li></ol></div></div>
+<h2>How each idea becomes part of the simulator</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Idea</th><th>What it does in the code</th><th>File</th></tr></thead><tbody>
+<tr><td>Exponential, logarithm</td><td>Move poses and measure pose error, with no drift and no gimbal lock</td><td><code>lie.py</code></td></tr>
+<tr><td>Product of exponentials</td><td>Pose and Jacobian of every link from one screw per joint</td><td><code>model.py</code>, <code>dynamics.py</code></td></tr>
+<tr><td>Adjoint and bracket</td><td>Change frames; produce Coriolis terms automatically</td><td><code>lie.py</code></td></tr>
+<tr><td>Newton–Euler recursion</td><td>Torques, bias forces and accelerations in linear time</td><td><code>dynamics.py</code></td></tr>
+<tr><td>Cones and complementarity</td><td>Contact and friction impulses at each step</td><td><code>contact.py</code></td></tr>
+<tr><td>All of them</td><td>Tracking, attitude, balance and foot-force control</td><td><code>control.py</code></td></tr></tbody></table></div>
+<h2>How to study</h2>
+<p>Read in order: each lecture uses the one before. Play with the simulation before the derivation if a formula feels abstract. Try the exercises before you open the solutions. If you want results quickly, take lectures 1, 2, 4, 5, 6, then 9 and 10, and return for the rest.</p>
+<h2>Notation</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th><th>From</th></tr></thead><tbody>
+<tr><td><span class="m">\hat\omega</span></td><td>Skew matrix with <span class="m">\hat\omega x=\omega\times x</span></td><td>Lecture 1</td></tr>
+<tr><td><span class="m">T_{ab}</span></td><td>Pose of frame <span class="m">b</span> in frame <span class="m">a</span></td><td>Lecture 2</td></tr>
+<tr><td><span class="m">V=(\omega,v)</span></td><td>Body twist, angular part first</td><td>Lecture 2</td></tr>
+<tr><td><span class="m">\operatorname{Ad}_T,\ \operatorname{ad}_V</span></td><td>Change of frame for twists, and its rate of change</td><td>Lectures 2, 3</td></tr>
+<tr><td><span class="m">S</span></td><td>Joint screw in the link frame</td><td>Lecture 4</td></tr>
+<tr><td><span class="m">F=(m,f)</span></td><td>Wrench, moment first</td><td>Lecture 5</td></tr>
+<tr><td><span class="m">G,\ M(q)</span></td><td>Inertia of one body; mass matrix of the robot</td><td>Lectures 5, 6</td></tr>
+<tr><td><span class="m">A=J_cM^{-1}J_c^\top</span></td><td>Inverse inertia felt at the contacts</td><td>Lecture 9</td></tr></tbody></table></div>
+<p><a href="#code">Read the full Python source</a></p></div></section>
+
+<section class="view" id="l1" data-title="Rotations as a matrix exponential" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 1 of 13</p><h1>Rotations as a matrix exponential</h1><p class="lead">A spinning body obeys a linear differential equation, so its solution is a matrix exponential you already know from control.</p></div></div>
+<article class="wrap">
+<p>You have solved <span class="m">\dot x = Ax</span> many times, and the answer is <span class="nw"><span class="m">x(t)=e^{At}x(0)</span>.</span> This lecture shows that a rotation is the same thing with a special <span class="nw"><span class="m">A</span>.</span> That one observation carries through the whole course.</p>
+<h2>A rotating vector is a linear system</h2>
+<p>Take a point <span class="m">x</span> fixed to a body that spins about an axis through the origin with angular velocity <span class="nw"><span class="m">\omega</span>.</span> Its velocity is</p>
+<div class="mm">\dot x = \omega \times x.</div>
+<p>The cross product is linear in <span class="nw"><span class="m">x</span>,</span> so it is a matrix times <span class="nw"><span class="m">x</span>.</span> Call that matrix <span class="m">\hat\omega</span> (&quot;omega hat&quot;):</p>
+<div class="mm">\hat\omega = \begin{bmatrix} 0 &amp; -\omega_3 &amp; \omega_2\\ \omega_3 &amp; 0 &amp; -\omega_1\\ -\omega_2 &amp; \omega_1 &amp; 0\end{bmatrix}, \qquad \hat\omega x = \omega\times x.</div>
+<p>For constant <span class="m">\omega</span> this is an ordinary linear time-invariant system, so</p>
+<div class="mm">x(t) = e^{\hat\omega t}\,x(0).</div>
+<p>The state-transition matrix <span class="m">e^{\hat\omega t}</span> <strong>is</strong> the rotation. Its eigenvalues are <span class="m">0</span> and <span class="nw"><span class="m">\pm i|\omega|</span>:</span> one direction that never moves (the axis) and an undamped oscillation in the plane perpendicular to it.</p>
+<h2>Why the exponential is always a rotation</h2>
+<p>A rotation matrix must preserve lengths and orientation:</p>
+<div class="mm">SO(3)=\{R\in\mathbb R^{3\times3} : R^\top R = I,\ \det R = 1\}.</div>
+<p>Since <span class="nw"><span class="m">\hat\omega^\top=-\hat\omega</span>,</span> we get <span class="m">(e^{\hat\omega})^\top = e^{-\hat\omega} = (e^{\hat\omega})^{-1}</span>, so <span class="nw"><span class="m">R^\top R=I</span>.</span> Also <span class="m">\det e^{\hat\omega}=e^{\operatorname{tr}\hat\omega}=e^0=1</span>. Both conditions hold exactly, for every <span class="nw"><span class="m">\omega</span>.</span></p>
+<p>This is the practical payoff. A <span class="m">3\times3</span> matrix has nine numbers and six constraints. The skew-symmetric matrix <span class="m">\hat\omega</span> has three free numbers and no constraints. You can add, scale, filter and integrate in the space of <span class="nw"><span class="m">\omega</span>,</span> then map back with the exponential and always land on a valid rotation.</p>
+<h2>Rodrigues&#39; formula</h2>
+<p>We need the series <span class="m">e^{\theta\hat\omega}=\sum \theta^k\hat\omega^k/k!</span> in closed form. Let <span class="m">\omega</span> be a unit vector. Its hat matrix has characteristic polynomial <span class="nw"><span class="m">\lambda^3+\lambda</span>,</span> so by Cayley–Hamilton</p>
+<div class="mm">\hat\omega^3 = -\hat\omega.</div>
+<p>Every power therefore reduces to <span class="m">\hat\omega</span> or <span class="nw"><span class="m">\hat\omega^2</span>.</span> Collect the odd terms and the even terms:</p>
+<div class="mm">\begin{aligned}e^{\theta\hat\omega} = I &amp;+ \Big(\theta-\tfrac{\theta^3}{3!}+\cdots\Big)\hat\omega\\ &amp;+ \Big(\tfrac{\theta^2}{2!}-\tfrac{\theta^4}{4!}+\cdots\Big)\hat\omega^2\end{aligned}</div>
+<aside><p><strong>Rodrigues&#39; formula</strong>, for a unit axis <span class="m">\omega</span> and angle <span class="nw"><span class="m">\theta</span>:</span></p>
+<div class="mm">e^{\theta\hat\omega} = I + \sin\theta\,\hat\omega + (1-\cos\theta)\,\hat\omega^2</div>
+</aside><p>We usually store the product <span class="m">\phi=\theta\omega</span> as one vector, called the <strong>rotation vector</strong> (or exponential coordinates). Its direction is the axis and its length is the angle.</p>
+<figure class="demo" data-demo="rotation" data-label="A box rotated about an adjustable axis, with the path of each axis tip drawn as an arc"><figcaption>Set an axis and sweep the angle. Each coloured tip follows a circular arc around the dashed axis: that arc is the trajectory of the linear system. Drag sideways to look around. Above 180° the logarithm switches to the shorter way round.</figcaption></figure>
+<h2>Going back: the logarithm</h2>
+<p>Given <span class="nw"><span class="m">R</span>,</span> take the trace and the skew part of Rodrigues&#39; formula:</p>
+<div class="mm">\cos\theta = \tfrac12(\operatorname{tr}R-1), \qquad \sin\theta\;\hat\omega = \tfrac12(R-R^\top).</div>
+<p>So the logarithm reads the axis from the skew part and the angle from the trace. Two places need care:</p>
+<ul>
+<li><strong>Near <span class="m">\theta=0</span></strong>, dividing by <span class="m">\sin\theta</span> loses precision, so use a series.</li>
+<li><strong>Near <span class="m">\theta=\pi</span></strong>, the skew part vanishes. The axis must come from the symmetric part, <span class="m">\tfrac12(R+R^\top)-\cos\theta\,I=(1-\cos\theta)\,\omega\omega^\top</span>. At exactly <span class="nw"><span class="m">\pi</span>,</span> the axes <span class="m">\omega</span> and <span class="m">-\omega</span> give the same rotation, so the sign is arbitrary.</li>
+</ul>
+<div class="code"><div class="cap"><span>rbd/lie.py</span><button type="button" class="copy">Copy</button></div><pre>def hat(w):
+    <i>"""R^3 -&gt; so(3): hat(w) @ x == cross(w, x)."""</i>
+    return np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0.0]])
+
+def _abc(th):
+    <i>"""sin(t)/t, (1-cos t)/t^2, (t-sin t)/t^3, using series near zero."""</i>
+    if th &lt; 1e-3:
+        t2 = th * th
+        return 1 - t2 / 6, 0.5 - t2 / 24, 1 / 6 - t2 / 120
+    return np.sin(th) / th, (1 - np.cos(th)) / th**2, (th - np.sin(th)) / th**3
+
+def exp3(phi):
+    <i>"""Rodrigues' formula."""</i>
+    a, b, _ = _abc(np.linalg.norm(phi))
+    P = hat(phi)
+    return np.eye(3) + a * P + b * P @ P
+
+def log3(R):
+    <i>"""Inverse of exp3, with angle in [0, pi]."""</i>
+    s = 0.5 * vee(R - R.T)                       <i># axis * sin(theta)</i>
+    c = 0.5 * (np.trace(R) - 1)                  <i># cos(theta)</i>
+    th = np.arctan2(np.linalg.norm(s), c)
+    if th &lt; 1e-3:
+        return s * (1 + th**2 / 6)
+    if np.pi - th &gt; 1e-3:
+        return s * th / np.sin(th)
+    B = 0.5 * (R + R.T) - c * np.eye(3)          <i># (1 - cos) * axis axis^T</i>
+    k = np.argmax(np.diag(B))
+    axis = B[:, k] / np.linalg.norm(B[:, k])
+    return th * axis * (-1 if s @ axis &lt; 0 else 1)</pre></div>
+<h2>Angular velocity in two frames</h2>
+<p>Let <span class="m">R(t)</span> map body coordinates to world coordinates. Differentiate <span class="m">R^\top R=I</span> and you find that <span class="m">R^\top\dot R</span> is skew-symmetric. So is <span class="nw"><span class="m">\dot R R^\top</span>.</span> Each defines an angular velocity:</p>
+<div class="mm">\dot R = R\,\hat\omega_b, \qquad \dot R=\hat\omega_s R, \qquad \omega_s=R\,\omega_b.</div>
+<p><span class="m">\omega_b</span> is the angular velocity seen in body axes, which is what a gyroscope measures. <span class="m">\omega_s</span> is the same physical vector in world axes. This course uses the <strong>body</strong> version for dynamics, because a body&#39;s inertia is constant in its own frame.</p>
+<aside><p><strong>The side matters.</strong> Body-frame increments multiply on the right, <span class="nw"><span class="m">R\,e^{\hat\phi}</span>.</span> World-frame increments multiply on the left, <span class="nw"><span class="m">e^{\hat\phi}R</span>.</span> Mixing them up is the most common bug in this subject.</p>
+</aside><h2>Worked example</h2>
+<p>Rotate by 90° about <span class="nw"><span class="m">x</span>,</span> and 90° about <span class="nw"><span class="m">y</span>,</span> both in body axes: <span class="m">R = e^{\frac\pi2\hat e_x}e^{\frac\pi2\hat e_y}</span>. What single rotation is it?</p>
+<p>Follow the basis vectors. The right-hand factor acts first and sends <span class="nw"><span class="m">x\to -z</span>,</span> <span class="nw"><span class="m">y\to y</span>,</span> <span class="nw"><span class="m">z\to x</span>.</span> The left factor then sends <span class="m">y\to z</span> and <span class="nw"><span class="m">z\to -y</span>.</span> Combined: <span class="nw"><span class="m">x\to y</span>,</span> <span class="nw"><span class="m">y\to z</span>,</span> <span class="nw"><span class="m">z\to x</span>.</span> This cycles the axes, so the trace is 0 and <span class="nw"><span class="m">\cos\theta=-\tfrac12</span>.</span> The rotation is <strong>120° about <span class="m">(1,1,1)/\sqrt3</span></strong>, so <span class="nw"><span class="m">\phi=(1.209,1.209,1.209)</span>.</span></p>
+<p>Notice that adding the two rotation vectors would give <span class="nw"><span class="m">(1.571,1.571,0)</span>,</span> which is wrong. Rotation vectors do not add, because rotations do not commute. Lecture 3 measures exactly how much they fail to.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Show that <span class="m">\hat\omega^2=\omega\omega^\top-I</span> for unit <span class="nw"><span class="m">\omega</span>,</span> and use it to rewrite Rodrigues&#39; formula acting on a vector <span class="nw"><span class="m">x</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">\hat\omega^2x=\omega\times(\omega\times x)=\omega(\omega^\top x)-x</span>. Substituting gives <span class="m">e^{\theta\hat\omega}x = \cos\theta\,x+\sin\theta\,(\omega\times x)+(1-\cos\theta)(\omega^\top x)\,\omega</span>. The component along the axis is kept and the perpendicular part rotates.</p>
+</details><ol start="2">
+<li>An engineer integrates <span class="m">\dot R=R\hat\omega</span> with Euler&#39;s method, <span class="nw"><span class="m">R_{k+1}=R_k(I+h\hat\omega)</span>.</span> How much does the length of a body vector perpendicular to <span class="m">\omega</span> grow in each step?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">(I+h\hat\omega)</span> maps a perpendicular vector <span class="m">x</span> to <span class="nw"><span class="m">x+h\,\omega\times x</span>.</span> The two parts are orthogonal, so the length is multiplied by <span class="m">\sqrt{1+h^2|\omega|^2}</span> every step. It grows without limit. With <span class="m">e^{h\hat\omega}</span> the factor is exactly 1. Lecture 8 returns to this.</p>
+</details><ol start="3">
+<li>For <span class="m">R</span> with <span class="nw"><span class="m">\operatorname{tr}R=-1</span>,</span> how many rotation vectors with <span class="m">|\phi|\le\pi</span> represent it?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">\theta=\pi</span>,</span> so two: <span class="m">\pi\omega</span> and <span class="nw"><span class="m">-\pi\omega</span>.</span> This is the double cover of the boundary of the ball. It is why no controller based on the logarithm can be continuous everywhere (lecture 11).</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><span></span><a href="#l2" class="nx"><small>Next</small>Rigid motions, twists and screws</a></nav></section>
+<section class="view" id="l2" data-title="Rigid motions, twists and screws" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 2 of 13</p><h1>Rigid motions, twists and screws</h1><p class="lead">Adding translation to the exponential gives every rigid motion as a rotation about, and a slide along, one line.</p></div></div>
+<article class="wrap">
+<h2>Pose as a matrix</h2>
+<p>A rigid body&#39;s pose has a rotation <span class="m">R</span> and a position <span class="nw"><span class="m">p</span>.</span> Pack them in a <span class="m">4\times4</span> matrix that acts on points with a 1 appended:</p>
+<div class="mm">T_{ab}=\begin{bmatrix}R&amp;p\\0&amp;1\end{bmatrix},\qquad \begin{bmatrix}x_a\\1\end{bmatrix}=T_{ab}\begin{bmatrix}x_b\\1\end{bmatrix}.</div>
+<p>Read <span class="m">T_{ab}</span> as &quot;the pose of frame <span class="m">b</span> in frame <span class="m">a</span>&quot;. It also converts coordinates from <span class="m">b</span> to <span class="nw"><span class="m">a</span>.</span> Neighbouring subscripts cancel: <span class="nw"><span class="m">T_{ac}=T_{ab}T_{bc}</span>.</span> The set of all such matrices is <span class="nw"><span class="m">SE(3)</span>.</span> The inverse is cheap:</p>
+<div class="mm">T^{-1}=\begin{bmatrix}R^\top&amp;-R^\top p\\0&amp;1\end{bmatrix}.</div>
+<h2>Twists: velocity of a whole body</h2>
+<p>Repeat the move from lecture 1. Compute <span class="nw"><span class="m">T^{-1}\dot T</span>:</span></p>
+<div class="mm">T^{-1}\dot T=\begin{bmatrix}R^\top\dot R &amp; R^\top\dot p\\0&amp;0\end{bmatrix}=\begin{bmatrix}\hat\omega&amp;v\\0&amp;0\end{bmatrix}=:\hat V.</div>
+<p>The six numbers <span class="m">V=(\omega,v)</span> are the <strong>body twist</strong>. Here <span class="m">\omega</span> is the angular velocity in body axes, and <span class="m">v</span> is the velocity of the body-frame origin in body axes. The point of the body at <span class="m">r</span> (body coordinates) moves with velocity <span class="nw"><span class="m">v+\omega\times r</span>.</span> So a single 6-vector describes how every point of the body moves.</p>
+<aside><p><strong>Convention.</strong> This course puts angular first: <span class="nw"><span class="m">V=(\omega,v)</span>,</span> and later wrenches <span class="m">F=(m,f)</span> with moment first. Featherstone and <em>Modern Robotics</em> do the same. Some libraries, including Pinocchio, put linear first. Check before you copy a formula.</p>
+</aside><h2>The exponential of a twist</h2>
+<p>With constant body twist, <span class="m">\dot T=T\hat V</span> is again linear, so <span class="nw"><span class="m">T(t)=T(0)\,e^{\hat Vt}</span>.</span> To evaluate it, note what the powers do:</p>
+<div class="mm">\hat\xi=\begin{bmatrix}\hat\phi&amp;\rho\\0&amp;0\end{bmatrix},\qquad \hat\xi^{k}=\begin{bmatrix}\hat\phi^{k}&amp;\hat\phi^{k-1}\rho\\0&amp;0\end{bmatrix}.</div>
+<p>The rotation block is Rodrigues&#39; formula. The translation block is <span class="nw"><span class="m">\sum_{k\ge1}\hat\phi^{k-1}\rho/k!</span>,</span> which equals <span class="nw"><span class="m">\int_0^1 e^{s\hat\phi}ds\;\rho</span>.</span> This is the zero-order-hold integral you use to discretise <span class="nw"><span class="m">\dot x=Ax+Bu</span>.</span> Written out:</p>
+<aside><div class="mm">e^{\hat\xi}=\begin{bmatrix}e^{\hat\phi}&amp;J_l(\phi)\,\rho\\0&amp;1\end{bmatrix}</div>
+<div class="mm">J_l(\phi)=I+\frac{1-\cos\theta}{\theta^2}\hat\phi+\frac{\theta-\sin\theta}{\theta^3}\hat\phi^2</div>
+<p>with <span class="nw"><span class="m">\theta=|\phi|</span>.</span></p>
+</aside><p><span class="m">J_l</span> matters because the body turns while it translates. The velocity <span class="m">\rho</span> is constant in body axes, so in the world it sweeps along an arc. The matrix <span class="m">J_l</span> averages it over that arc.</p>
+<div class="code"><div class="cap"><span>rbd/lie.py</span><button type="button" class="copy">Copy</button></div><pre>def left_jac3(phi):
+    <i>"""V(phi) = integral_0^1 exp(s*hat(phi)) ds, the left Jacobian of SO(3)."""</i>
+    _, b, c = _abc(np.linalg.norm(phi))
+    P = hat(phi)
+    return np.eye(3) + b * P + c * P @ P
+
+def exp6(xi):
+    <i>"""se(3) -&gt; SE(3). xi = (phi, rho)."""</i>
+    T = np.eye(4)
+    T[:3, :3] = exp3(xi[:3])
+    T[:3, 3] = left_jac3(xi[:3]) @ xi[3:]
+    return T
+
+def log6(T):
+    phi = log3(T[:3, :3])
+    return np.r_[phi, np.linalg.solve(left_jac3(phi), T[:3, 3])]</pre></div>
+<h2>Every rigid motion is a screw</h2>
+<p>Chasles&#39; theorem says that any rigid displacement is a rotation about some line combined with a slide along that same line. The exponential proves it: every <span class="m">T</span> has a logarithm <span class="nw"><span class="m">\xi=\theta S</span>,</span> and <span class="m">S</span> describes the line. For a rotation axis with unit direction <span class="m">\omega</span> through a point <span class="nw"><span class="m">c</span>,</span> with pitch <span class="m">\eta</span> (metres per radian):</p>
+<div class="mm">S=\begin{bmatrix}\omega\\ -\omega\times c+\eta\,\omega\end{bmatrix}.</div>
+<p>You can see why: the body-frame origin sits at <span class="m">-c</span> relative to the axis point, so its velocity is <span class="nw"><span class="m">\omega\times(-c)</span>,</span> plus the slide <span class="nw"><span class="m">\eta\omega</span>.</span> Three cases cover almost every joint in robotics:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Joint</th>
+<th>Screw <span class="m">S</span></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hinge (revolute)</td>
+<td><span class="m">(\omega,\,-\omega\times c)</span></td>
+</tr>
+<tr>
+<td>Slider (prismatic)</td>
+<td><span class="m">(0,\,v)</span> with <span class="m">v</span> a unit vector</td>
+</tr>
+<tr>
+<td>Lead screw</td>
+<td><span class="m">(\omega,\,-\omega\times c+\eta\omega)</span></td>
+</tr>
+</tbody></table></div>
+<figure class="demo" data-demo="screw" data-label="A box carried along a helix by the exponential of a twist"><figcaption>Set the pitch to zero for a hinge. Move the axis away from the box to see it swing on an arc. The red curve is the path of one exponential with a single constant twist.</figcaption></figure>
+<h2>Changing the frame of a twist</h2>
+<p>If the same physical motion is described in frames <span class="m">a</span> and <span class="nw"><span class="m">b</span>,</span> then <span class="nw"><span class="m">\hat V_a=T_{ab}\hat V_bT_{ab}^{-1}</span>.</span> That map is linear in <span class="nw"><span class="m">V</span>,</span> so it is a <span class="m">6\times6</span> matrix, the <strong>adjoint</strong>:</p>
+<div class="mm">V_a=\operatorname{Ad}_{T_{ab}}V_b,\qquad \operatorname{Ad}_T=\begin{bmatrix}R&amp;0\\ \hat pR&amp;R\end{bmatrix}.</div>
+<p>The lower-left block is the familiar lever-arm effect: rotating about a distant point looks like translation. Three identities do most of the work later:</p>
+<div class="mm">\operatorname{Ad}_{T_1T_2}=\operatorname{Ad}_{T_1}\operatorname{Ad}_{T_2}\qquad \operatorname{Ad}_T^{-1}=\operatorname{Ad}_{T^{-1}}</div>
+<div class="mm">T\,e^{\hat\xi}\,T^{-1}=e^{\widehat{\operatorname{Ad}_T\xi}}</div>
+<p>The last one is a similarity transform, <span class="nw"><span class="m">Pe^AP^{-1}=e^{PAP^{-1}}</span>.</span> It lets you move an exponential from one side of a pose to the other.</p>
+<h2>Worked example</h2>
+<p>A door turns by 90° about a vertical hinge at <span class="nw"><span class="m">c=(1,0,0)</span>.</span> Its screw is</p>
+<div class="mm">S=(0,0,1,\ -e_z\times c)=(0,0,1,\ 0,-1,0).</div>
+<p>The displacement should leave <span class="m">c</span> fixed, so its translation is <span class="nw"><span class="m">(I-R)c=(1,0,0)-(0,1,0)=(1,-1,0)</span>.</span> Now use the formula with <span class="m">\theta=\pi/2</span> and <span class="nw"><span class="m">\rho=\tfrac\pi2(0,-1,0)</span>:</span></p>
+<div class="mm">J_l\rho=\rho+\tfrac{1}{\theta^2}\,\phi\times\rho+\tfrac{\theta-1}{\theta^3}\,\phi\times(\phi\times\rho)</div>
+<div class="mm">\begin{aligned}&amp;=(0,-\tfrac\pi2,0)+(1,0,0)+(0,\tfrac\pi2-1,0)\\&amp;=(1,-1,0).\end{aligned}</div>
+<p>The two agree.</p>
+<h2>Exercises</h2>
+<ol>
+<li>A car drives with constant forward speed <span class="m">u</span> and yaw rate <span class="nw"><span class="m">\omega</span>.</span> Write its body twist and describe <span class="nw"><span class="m">e^{\hat Vt}</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">V=(0,0,\omega,\ u,0,0)</span>.</span> The exponential is an arc of radius <span class="m">u/\omega</span> about the point <span class="m">(0,u/\omega,0)</span> in body coordinates. This is exact odometry for constant inputs, whatever the time step.</p>
+</details><ol start="2">
+<li>Find the screw axis of <span class="m">T</span> with <span class="m">R=I</span> and <span class="nw"><span class="m">p\ne0</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">\phi=0</span>,</span> so <span class="nw"><span class="m">\xi=(0,p)</span>:</span> a pure translation. The rotation axis has gone to infinity, which is why sliders are the limit of hinges placed far away.</p>
+</details><ol start="3">
+<li>Why is <span class="m">V</span> not equal to <span class="m">\dot p</span> in its linear part?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">v=R^\top\dot p</span>.</span> It is the same velocity vector in body axes. For the <strong>spatial</strong> twist <span class="nw"><span class="m">V_s=\operatorname{Ad}_TV</span>,</span> the difference is larger: <span class="m">v_s=\dot p-\omega_s\times p</span> is the velocity of the body-fixed point that is passing through the world origin.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l1"><small>Previous</small>Rotations as a matrix exponential</a><a href="#l3" class="nx"><small>Next</small>The Lie algebra: calculus on curved spaces</a></nav></section>
+<section class="view" id="l3" data-title="The Lie algebra: calculus on curved spaces" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 3 of 13</p><h1>The Lie algebra: calculus on curved spaces</h1><p class="lead">The bracket measures how much two motions fail to commute, and that single quantity supplies every correction term in dynamics.</p></div></div>
+<article class="wrap">
+<p>You now have two spaces. <span class="m">SO(3)</span> and <span class="m">SE(3)</span> are <strong>Lie groups</strong>: smooth curved spaces whose elements multiply. The spaces of <span class="m">\hat\omega</span> and <span class="nw"><span class="m">\hat V</span>,</span> written <span class="m">so(3)</span> and <span class="nw"><span class="m">se(3)</span>,</span> are their <strong>Lie algebras</strong>: flat vector spaces tangent to the group at the identity.</p>
+<figure>
+<svg viewBox="0 0 360 190" role="img" aria-label="A curved surface, the group, touching a flat tangent plane, the algebra, at the identity. Exp maps the plane to the surface and log maps back." fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 175C70 70 290 70 340 175" stroke-width="2.5"/><path d="M60 96H300" stroke-dasharray="6 5"/><circle cx="180" cy="96" r="4" fill="currentColor"/><path d="M180 96H268" stroke="var(--force)" stroke-width="3"/><circle cx="268" cy="96" r="4" fill="var(--force)" stroke="none"/><path d="M268 98Q274 102 275 106" stroke="var(--force)"/><path d="M276 112l-6-7 8-1z" fill="var(--force)" stroke="none"/><circle cx="276" cy="116" r="5" fill="currentColor" stroke="none"/><g fill="currentColor" stroke="none" font-size="14"><text x="180" y="118" text-anchor="middle">identity</text><text x="226" y="86" text-anchor="middle">ξ</text><text x="284" y="112">exp</text><text x="258" y="146" text-anchor="end">exp(ξ)</text><text x="60" y="84">algebra (flat)</text><text x="52" y="172">group (curved)</text></g></svg>
+<figcaption>Do your arithmetic on the flat plane. Use exp to return to the curve, and log to come back.</figcaption>
+</figure><h2>The bracket</h2>
+<p>Do motion <span class="nw"><span class="m">A</span>,</span> then <span class="nw"><span class="m">B</span>,</span> then undo <span class="nw"><span class="m">A</span>,</span> then undo <span class="nw"><span class="m">B</span>.</span> In ordinary vector arithmetic you would be home. On a group, you are not. For small <span class="nw"><span class="m">\epsilon</span>,</span> expand to second order:</p>
+<div class="mm">e^{\epsilon\hat A}e^{\epsilon\hat B}e^{-\epsilon\hat A}e^{-\epsilon\hat B}=I+\epsilon^2(\hat A\hat B-\hat B\hat A)+O(\epsilon^3).</div>
+<p>The leftover is the <strong>Lie bracket</strong> <span class="nw"><span class="m">[A,B]</span>,</span> defined by <span class="m">\widehat{[A,B]}=\hat A\hat B-\hat B\hat A</span>. It is again an element of the algebra.</p>
+<figure class="demo" data-demo="bracket" data-label="A frame carried around a loop of four small motions, ending slightly displaced"><figcaption>Run the loop A, B, undo A, undo B. For "turn z, move x" the leftover is a sideways shift along y. That is parallel parking: a car cannot move sideways, but its bracket can.</figcaption></figure>
+<p>For rotations, the bracket is the cross product: <span class="m">[\omega_1,\omega_2]=\omega_1\times\omega_2</span>. For twists, multiply the <span class="m">4\times4</span> matrices out:</p>
+<div class="mm">[V_1,V_2]=\begin{bmatrix}\omega_1\times\omega_2\\ \omega_1\times v_2+v_1\times\omega_2\end{bmatrix}.</div>
+<p>It is linear in <span class="nw"><span class="m">V_2</span>,</span> so write it as a matrix, the <strong>little adjoint</strong>:</p>
+<aside><div class="mm">[V_1,V_2]=\operatorname{ad}_{V_1}V_2,\qquad \operatorname{ad}_V=\begin{bmatrix}\hat\omega&amp;0\\ \hat v&amp;\hat\omega\end{bmatrix}</div>
+</aside><p>Two facts to remember: <span class="nw"><span class="m">\operatorname{ad}_VV=0</span>,</span> and <span class="m">\operatorname{ad}_AB=-\operatorname{ad}_BA</span>.</p>
+<h2>The adjoint changes at rate ad</h2>
+<p>Why does a bracket show up in dynamics? Because dynamics differentiates quantities that are written in moving frames. Put a moving pose in the adjoint, with <span class="nw"><span class="m">\dot T=T\hat V</span>,</span> and differentiate <span class="m">\hat W'=T\hat WT^{-1}</span> for fixed <span class="nw"><span class="m">W</span>:</span></p>
+<div class="mm">\tfrac{d}{dt}(T\hat WT^{-1})=T(\hat V\hat W-\hat W\hat V)T^{-1}.</div>
+<aside><div class="mm">\frac{d}{dt}\operatorname{Ad}_T=\operatorname{Ad}_T\operatorname{ad}_V\qquad \operatorname{Ad}_{e^{\hat\xi}}=e^{\operatorname{ad}_\xi}</div>
+</aside><p>The second identity is the solution of the first for constant <span class="nw"><span class="m">V</span>:</span> one more linear ODE. In lecture 5, this line produces the Coriolis and centrifugal terms with no extra physics.</p>
+<div class="code"><div class="cap"><span>rbd/lie.py</span><button type="button" class="copy">Copy</button></div><pre>def Ad(T):
+    <i>"""6x6 matrix that moves a twist from the frame b to the frame a, T = T_ab."""</i>
+    R, p = T[:3, :3], T[:3, 3]
+    out = np.zeros((6, 6))
+    out[:3, :3] = out[3:, 3:] = R
+    out[3:, :3] = hat(p) @ R
+    return out
+
+def ad(V):
+    <i>"""Lie bracket as a matrix: ad(V) @ W == [V, W]."""</i>
+    out = np.zeros((6, 6))
+    out[:3, :3] = out[3:, 3:] = hat(V[:3])
+    out[3:, :3] = hat(V[3:])
+    return out</pre></div>
+<h2>Composing exponentials: the BCH series</h2>
+<p>What single exponential equals <span class="nw"><span class="m">e^{\hat x}e^{\hat y}</span>?</span> The Baker–Campbell–Hausdorff series answers in terms of brackets only:</p>
+<div class="mm">\begin{aligned}\log(e^{\hat x}e^{\hat y})=\;&amp;x+y+\tfrac12[x,y]\\&amp;+\tfrac1{12}\big([x,[x,y]]+[y,[y,x]]\big)+\cdots\end{aligned}</div>
+<p>Try it on rotations <span class="m">x=(0.3,0,0)</span> and <span class="nw"><span class="m">y=(0,0.4,0)</span>:</span></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Approximation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="m">x+y</span></td>
+<td>(0.3, 0.4, 0)</td>
+</tr>
+<tr>
+<td>with <span class="m">\tfrac12[x,y]</span></td>
+<td>(0.3, 0.4, 0.06)</td>
+</tr>
+<tr>
+<td>with both corrections</td>
+<td>(0.2960, 0.3970, 0.0600)</td>
+</tr>
+<tr>
+<td>exact</td>
+<td>(0.2960, 0.3970, 0.0600)</td>
+</tr>
+</tbody></table></div>
+<p>If two motions share an axis, all brackets vanish and the exponents add. That is the only easy case.</p>
+<h2>The derivative of the exponential</h2>
+<p>Suppose <span class="m">T(t)=e^{\hat\theta(t)}</span> where <span class="m">\theta(t)</span> is a changing 6-vector. Its body twist is <strong>not</strong> <span class="nw"><span class="m">\dot\theta</span>,</span> since the axis itself moves. The correct relation is</p>
+<div class="mm">V=J_r(\theta)\,\dot\theta,\qquad J_r(\theta)=\sum_{k\ge0}\frac{(-1)^k}{(k+1)!}\operatorname{ad}_\theta^k.</div>
+<p><span class="m">J_r</span> is the <strong>right Jacobian</strong> (also written <span class="nw"><span class="m">\operatorname{dexp}_{-\theta}</span>).</span> Its inverse starts</p>
+<div class="mm">\dot\theta=J_r^{-1}V=V+\tfrac12[\theta,V]+\tfrac1{12}[\theta,[\theta,V]]+\cdots</div>
+<p>This turns a differential equation on a curved space into one on a flat space. Lecture 8 uses it to build a fourth-order integrator, and lecture 11 uses it to prove that an attitude controller is stable. The matrix <span class="m">J_l</span> in lecture 2 is its mirror image for <span class="nw"><span class="m">SO(3)</span>:</span> <span class="nw"><span class="m">J_l(\phi)=J_r(-\phi)</span>.</span></p>
+<h2>Three habits that replace vector calculus</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>In a vector space</th>
+<th>On a Lie group</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="m">x+\delta</span></td>
+<td><span class="m">T\,e^{\hat\delta}</span></td>
+</tr>
+<tr>
+<td><span class="m">x_1-x_0</span></td>
+<td><span class="m">\log(T_0^{-1}T_1)</span></td>
+</tr>
+<tr>
+<td>Jacobian <span class="m">\partial f/\partial x</span></td>
+<td>derivative of <span class="m">f(Te^{\hat\delta})</span> at <span class="m">\delta=0</span></td>
+</tr>
+</tbody></table></div>
+<p>Every optimiser, filter and controller for rigid bodies in use today can be read as the ordinary algorithm with these three substitutions.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Verify <span class="m">[A,B]</span> for <span class="m">A</span> = turn about <span class="nw"><span class="m">z</span>,</span> <span class="m">B</span> = move along <span class="nw"><span class="m">x</span>,</span> using the matrix <span class="nw"><span class="m">\operatorname{ad}_A</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">A=(e_z,0)</span>,</span> <span class="nw"><span class="m">B=(0,e_x)</span>.</span> The angular part is <span class="nw"><span class="m">e_z\times0=0</span>.</span> The linear part is <span class="nw"><span class="m">\omega_A\times v_B=e_z\times e_x=e_y</span>.</span> The result is a pure move along <span class="nw"><span class="m">y</span>.</span></p>
+</details><ol start="2">
+<li>Show the Jacobi identity gives <span class="m">\operatorname{ad}_{[A,B]}=\operatorname{ad}_A\operatorname{ad}_B-\operatorname{ad}_B\operatorname{ad}_A</span>.</li>
+</ol>
+<details><summary>Solution</summary><p>Apply both sides to <span class="nw"><span class="m">C</span>.</span> The claim is <span class="nw"><span class="m">[[A,B],C]=[A,[B,C]]-[B,[A,C]]</span>,</span> which is the Jacobi identity rearranged. For matrices it follows by expanding the commutators. In words, the map <span class="m">V\mapsto\operatorname{ad}_V</span> preserves brackets.</p>
+</details><ol start="3">
+<li>For small <span class="nw"><span class="m">\theta</span>,</span> by how much is it wrong to say <span class="nw"><span class="m">V\approx\dot\theta</span>?</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">V-\dot\theta\approx-\tfrac12[\theta,\dot\theta]</span>, first order in <span class="nw"><span class="m">|\theta|</span>.</span> It vanishes when <span class="m">\dot\theta</span> is parallel to <span class="nw"><span class="m">\theta</span>,</span> that is, for motion about a fixed screw.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l2"><small>Previous</small>Rigid motions, twists and screws</a><a href="#l4" class="nx"><small>Next</small>Product of exponentials</a></nav></section>
+<section class="view" id="l4" data-title="Product of exponentials" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 4 of 13</p><h1>Product of exponentials</h1><p class="lead">The pose of any robot link is a product of one exponential per joint, and its Jacobian can be read off the same product.</p></div></div>
+<article class="wrap">
+<h2>One joint</h2>
+<p>Take a link attached to its parent by a hinge or slider. Let <span class="m">M</span> be the pose of the link&#39;s frame in the parent when the joint is at zero. Let <span class="m">S</span> be the joint screw written <strong>in the link&#39;s own frame</strong>. As the joint moves by <span class="nw"><span class="m">q</span>,</span> the link moves along one constant screw, so by lecture 2</p>
+<div class="mm">T_{\text{parent,link}}(q)=M\,e^{\hat Sq}.</div>
+<p>There are no Denavit–Hartenberg rules about where frames must go. You choose any frames, then record a home pose and a screw.</p>
+<h2>A chain: the local form</h2>
+<p>Multiply along the chain:</p>
+<div class="mm">T_{0n}(q)=M_1e^{\hat S_1q_1}\;M_2e^{\hat S_2q_2}\cdots M_ne^{\hat S_nq_n}.</div>
+<p>This form suits software, because each factor depends on one body only. A tree works in the same way: every body stores the index of its parent.</p>
+<div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre>def joint_transforms(model, q):
+    <i>"""T_parent_child for every body: the local product of exponentials."""</i>
+    return [b.M @ (qi if b.free else exp6(b.S[:, 0] * qi))
+            for b, qi in zip(model.bodies, q)]
+
+def fk(model, q):
+    <i>"""World pose of every body."""</i>
+    out = []
+    for b, Tj in zip(model.bodies, joint_transforms(model, q)):
+        out.append(Tj if b.parent &lt; 0 else out[b.parent] @ Tj)
+    return out</pre></div>
+<h2>The global form</h2>
+<p>Now move every constant <span class="m">M_i</span> to the right with the identity <span class="m">Te^{\hat\xi}T^{-1}=e^{\widehat{\operatorname{Ad}_T\xi}}</span>. All screws become expressed in the base frame at the home position:</p>
+<aside><p><strong>Product of exponentials (space form)</strong></p>
+<div class="mm">T_{0n}(q)=e^{\hat{\mathcal S}_1q_1}e^{\hat{\mathcal S}_2q_2}\cdots e^{\hat{\mathcal S}_nq_n}\,M</div>
+<p><span class="m">M</span> is the home pose of the end frame. <span class="m">\mathcal S_i</span> is the screw of joint <span class="m">i</span> in the base frame at <span class="nw"><span class="m">q=0</span>.</span></p>
+</aside><p>Read it from right to left. Start with the robot at home, and turn the last joint first. Its axis has not been moved by anything yet, so its home screw is still correct. Then turn joint <span class="nw"><span class="m">n-1</span>,</span> which carries everything after it, and so on.</p>
+<h2>Worked example: a three-joint arm</h2>
+<p>Base yaw about <span class="nw"><span class="m">z</span>,</span> a shoulder at height 0.4 m, and links of 0.5 m and 0.4 m pointing along <span class="m">x</span> at home. Positive shoulder and elbow angles lift the arm, so both axes are <span class="nw"><span class="m">\omega=(0,-1,0)</span>.</span> With <span class="m">v=-\omega\times c</span> for a point <span class="m">c</span> on each axis:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Joint</th>
+<th><span class="m">\omega</span></th>
+<th>point <span class="m">c</span></th>
+<th><span class="m">v</span></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 yaw</td>
+<td>(0, 0, 1)</td>
+<td>(0, 0, 0)</td>
+<td>(0, 0, 0)</td>
+</tr>
+<tr>
+<td>2 shoulder</td>
+<td>(0, −1, 0)</td>
+<td>(0, 0, 0.4)</td>
+<td>(0.4, 0, 0)</td>
+</tr>
+<tr>
+<td>3 elbow</td>
+<td>(0, −1, 0)</td>
+<td>(0.5, 0, 0.4)</td>
+<td>(0.4, 0, −0.5)</td>
+</tr>
+</tbody></table></div>
+<p>The home pose is a translation to <span class="nw"><span class="m">(0.9,0,0.4)</span>.</span> For <span class="m">q=(0.5,0.6,-0.9)</span> rad, multiplying gives the tip at <span class="m">(0.6975,\,0.3811,\,0.5641)</span> m.</p>
+<p>Check it with geometry. The links climb at angles <span class="m">0.6</span> and <span class="nw"><span class="m">0.6-0.9=-0.3</span>.</span> The reach is <span class="m">0.5\cos0.6+0.4\cos0.3=0.7948</span> and the height is <span class="nw"><span class="m">0.4+0.5\sin0.6-0.4\sin0.3=0.5641</span>.</span> Turning by the yaw of 0.5 gives <span class="m">0.7948\,(\cos0.5,\sin0.5)=(0.6975,0.3811)</span>.</p>
+<figure class="demo" data-demo="arm" data-label="A three-joint arm with its screw axes and the columns of its Jacobian"><figcaption>Move the joints. Each coloured arrow is the velocity of the tip when one joint turns at unit speed. Straighten the elbow (θ₃ = 0) and two arrows become parallel: the determinant goes to zero.</figcaption></figure>
+<h2>The Jacobian, by differentiating the product</h2>
+<p>We want the matrix with <span class="nw"><span class="m">V=J(q)\,\dot q</span>,</span> where <span class="m">V</span> is the body twist of link <span class="nw"><span class="m">n</span>.</span> Use the recursive rule for twists. The twist of a link is the twist of its parent seen in the link&#39;s frame, plus its own joint motion:</p>
+<div class="mm">V_i=\operatorname{Ad}_{T_{i,i-1}}V_{i-1}+S_i\dot q_i.</div>
+<p>This follows from <span class="m">T_{0i}^{-1}\dot T_{0i}</span> and the product rule. Unroll the recursion:</p>
+<div class="mm">J_i=\operatorname{Ad}_{T_{n,i}}S_i.</div>
+<p>Column <span class="m">i</span> is simply the screw of joint <span class="nw"><span class="m">i</span>,</span> carried into the end frame at the current configuration. No derivatives of sines and cosines are needed.</p>
+<div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre>def body_jacobian(model, q, i):
+    <i>"""6 x nv matrix with V_i = J @ v, the twist in body i's own frame."""</i>
+    J, T = np.zeros((6, model.nv)), joint_transforms(model, q)
+    X, k = np.eye(6), i                       <i># X carries twists from k to i</i>
+    while k &gt;= 0:
+        b = model.bodies[k]
+        J[:, model.idx[k]] = X @ b.S
+        X = X @ Ad(inv(T[k]))
+        k = b.parent
+    return J</pre></div>
+<h2>Statics comes free</h2>
+<p>Power does not depend on the frame or the coordinates. If the environment pushes on the end frame with wrench <span class="m">F</span> (moment and force), then the balancing joint torques satisfy <span class="m">\tau^\top\dot q=F^\top V=F^\top J\dot q</span> for every <span class="nw"><span class="m">\dot q</span>.</span> Hence</p>
+<div class="mm">\tau=J^\top F.</div>
+<p>The Jacobian takes joint speeds out to twists, and its transpose takes wrenches back in to torques. This duality is the backbone of recursive dynamics (lecture 6), contact (lecture 9) and force control (lecture 12).</p>
+<h2>Singularities</h2>
+<p>Where <span class="m">J</span> loses rank, some direction of motion is unavailable, and a force in that direction needs no joint torque. For this arm <span class="m">\det J_v=0.1245</span> in the example pose. It vanishes when the elbow is straight or folded, and also when the tip lies on the yaw axis. Singularities belong to the mechanism. Gimbal-lock singularities belong to a poor choice of coordinates, and exponentials of the pose avoid those.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Write the space-form screws for a planar two-link arm with unit links hinged about <span class="nw"><span class="m">z</span>,</span> lying along <span class="m">x</span> at home.</li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">\mathcal S_1=(0,0,1,\ 0,0,0)</span>.</span> Joint 2 passes through <span class="nw"><span class="m">(1,0,0)</span>,</span> so <span class="nw"><span class="m">\mathcal S_2=(0,0,1,\ 0,-1,0)</span>.</span> <span class="m">M</span> is a translation to <span class="nw"><span class="m">(2,0,0)</span>.</span> Expanding the product gives the usual <span class="nw"><span class="m">x=\cos q_1+\cos(q_1+q_2)</span>.</span></p>
+</details><ol start="2">
+<li>Joint 1 and joint 2 of a wrist have intersecting axes. Which part of their relative screw simplifies if you put the frame origin at the intersection?</li>
+</ol>
+<details><summary>Solution</summary><p>Both axes pass through the origin, so both screws have <span class="nw"><span class="m">v=0</span>.</span> All motion of those joints is then pure rotation in that frame. This is why spherical wrists allow closed-form inverse kinematics.</p>
+</details><ol start="3">
+<li>Use the logarithm to write one Newton step for inverse kinematics to a target pose <span class="nw"><span class="m">T_d</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p>The error twist in the body frame is <span class="nw"><span class="m">\xi=\log(T^{-1}T_d)</span>.</span> Solve <span class="m">J\,\Delta q=\xi</span> in the least-squares sense (damped near singularities) and set <span class="nw"><span class="m">q\leftarrow q+\Delta q</span>.</span> This is Gauss–Newton with the second habit from lecture 3.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l3"><small>Previous</small>The Lie algebra: calculus on curved spaces</a><a href="#l5" class="nx"><small>Next</small>Newton–Euler for one rigid body</a></nav></section>
+<section class="view" id="l5" data-title="Newton–Euler for one rigid body" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 5 of 13</p><h1>Newton–Euler for one rigid body</h1><p class="lead">Only a force can change momentum in the world frame; writing that sentence in the body frame gives the whole equation of motion.</p></div></div>
+<article class="wrap">
+<h2>Wrenches</h2>
+<p>A force <span class="m">f</span> and a moment <span class="m">m</span> about the body origin form a <strong>wrench</strong> <span class="nw"><span class="m">F=(m,f)</span>.</span> It pairs with a twist to give power:</p>
+<div class="mm">P=F^\top V=m^\top\omega+f^\top v.</div>
+<p>Power is the same in every frame. If <span class="nw"><span class="m">V_a=\operatorname{Ad}_{T_{ab}}V_b</span>,</span> then <span class="m">F_a^\top V_a=F_b^\top V_b</span> forces</p>
+<div class="mm">F_b=\operatorname{Ad}_{T_{ab}}^\top F_a.</div>
+<p>Twists and wrenches transform differently. Twists map forward with <span class="nw"><span class="m">\operatorname{Ad}</span>.</span> Wrenches map backward with its transpose. (A mathematician would say that wrenches live in the dual space <span class="nw"><span class="m">se(3)^*</span>.)</span></p>
+<h2>Spatial inertia</h2>
+<p>Sum <span class="m">\tfrac12\,dm\,|v+\omega\times r|^2</span> over the body. The result is a quadratic form in the twist:</p>
+<div class="mm">K=\tfrac12V^\top GV.</div>
+<aside><p>For mass <span class="nw"><span class="m">m</span>,</span> centre of mass <span class="m">c</span> in the body frame, and rotational inertia <span class="m">I_c</span> about the centre of mass:</p>
+<div class="mm">G=\begin{bmatrix}I_c-m\hat c\hat c&amp;m\hat c\\-m\hat c&amp;m\,I_3\end{bmatrix}</div>
+</aside><p>The term <span class="m">-m\hat c\hat c</span> is the parallel-axis theorem. <span class="m">G</span> is symmetric, positive definite for a real body, and constant, because we use a frame fixed to the body. It moves between frames like any quadratic form: <span class="m">G_a=\operatorname{Ad}_{T_{ba}}^\top G_b\operatorname{Ad}_{T_{ba}}</span>.</p>
+<div class="code"><div class="cap"><span>rbd/model.py</span><button type="button" class="copy">Copy</button></div><pre>def spatial_inertia(m, Ic, c=(0, 0, 0)):
+    <i>"""6x6 inertia about the body frame. Ic is about the centre of mass c."""</i>
+    C = hat(np.asarray(c, float))
+    G = np.zeros((6, 6))
+    G[:3, :3] = np.asarray(Ic) - m * C @ C
+    G[:3, 3:] = m * C
+    G[3:, :3] = -m * C
+    G[3:, 3:] = m * np.eye(3)
+    return G</pre></div>
+<h2>The equation of motion</h2>
+<p>The momentum of the body is the wrench-like vector <span class="nw"><span class="m">h=GV</span>.</span> Let <span class="m">T</span> be the body pose. In the world frame the momentum is <span class="nw"><span class="m">h_s=\operatorname{Ad}_{T^{-1}}^\top h</span>,</span> and Newton&#39;s second law (with Euler&#39;s version for rotation) says</p>
+<div class="mm">\dot h_s=F_s.</div>
+<p>Differentiate, using <span class="m">\frac{d}{dt}\operatorname{Ad}_{T^{-1}}=-\operatorname{ad}_V\operatorname{Ad}_{T^{-1}}</span> from lecture 3:</p>
+<div class="mm">\dot h_s=\operatorname{Ad}_{T^{-1}}^\top\big(\dot h-\operatorname{ad}_V^\top h\big).</div>
+<p>Cancel the invertible factor on both sides:</p>
+<aside><p><strong>Newton–Euler equation in the body frame</strong></p>
+<div class="mm">G\dot V-\operatorname{ad}_V^\top GV=F</div>
+</aside><p>The second term is not a new force. It is the rate of change that appears because the frame is turning. It does no work either: <span class="m">V^\top\operatorname{ad}_V^\top GV=(\operatorname{ad}_VV)^\top GV=0</span>.</p>
+<h2>Recover the textbook equations</h2>
+<p>Put the frame at the centre of mass, so <span class="nw"><span class="m">G=\operatorname{diag}(I_c,mI_3)</span>.</span> With <span class="m">\operatorname{ad}_V^\top=\begin{bmatrix}-\hat\omega&amp;-\hat v\\0&amp;-\hat\omega\end{bmatrix}</span> the two rows are</p>
+<div class="mm">I_c\dot\omega+\omega\times I_c\omega=m_{\text{ext}},\qquad m(\dot v+\omega\times v)=f.</div>
+<p>The first is Euler&#39;s equation. The second is <span class="m">f=ma</span> with <span class="nw"><span class="m">a=\dot v+\omega\times v</span>,</span> because <span class="m">v</span> is recorded in turning axes. Watch this in code: <span class="m">\dot V</span> is the derivative of the body components. It is not the acceleration an outside observer sees.</p>
+<h2>Gravity</h2>
+<p>Gravity pulls on the centre of mass with <span class="nw"><span class="m">mg</span>.</span> There is a shortcut for chains. A uniform gravity field cannot be told apart from a base that accelerates upward, so give the base the acceleration <span class="m">(0,-g)</span> and forget gravity everywhere else. Every body inherits the right term through the recursion.</p>
+<h2>Worked example: why the middle axis is unstable</h2>
+<p>A free body spins at rate <span class="m">\Omega</span> about principal axis 2, with <span class="nw"><span class="m">I_1&lt;I_2&lt;I_3</span>.</span> Perturb slightly and linearise Euler&#39;s equation, as you would about any equilibrium:</p>
+<div class="mm">I_1\dot\omega_1=(I_2-I_3)\Omega\,\omega_3,\qquad I_3\dot\omega_3=(I_1-I_2)\Omega\,\omega_1.</div>
+<p>Combine them:</p>
+<div class="mm">\ddot\omega_1=\Omega^2\,\frac{(I_3-I_2)(I_2-I_1)}{I_1I_3}\;\omega_1.</div>
+<p>The coefficient is positive, so the eigenvalues are <span class="m">\pm\sigma</span> and one grows. For axis 1 or axis 3 the same calculation gives a negative coefficient, which means bounded oscillation. With <span class="nw"><span class="m">I=(1,2,3)</span>,</span> <span class="nw"><span class="m">\sigma=\Omega/\sqrt3\approx0.58\,\Omega</span>:</span> a disturbance grows about 38 times per revolution.</p>
+<figure class="demo" data-demo="spin" data-label="A free box spinning about one of its principal axes with the angular momentum and angular velocity vectors"><figcaption>Choose the middle side and watch the box flip over and over. L never moves, energy never changes, and still ω wanders. Compare the two stable axes with the same disturbance.</figcaption></figure>
+<h2>Exercises</h2>
+<ol>
+<li>A body spins with <span class="m">\omega=(0,0,\Omega)</span> and its frame origin sits at distance <span class="m">r</span> from the centre of mass along <span class="nw"><span class="m">x</span>,</span> so <span class="nw"><span class="m">c=(r,0,0)</span>.</span> The origin is held by a bearing. What force must the bearing supply, ignoring gravity?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">V=(0,0,\Omega,\,0,0,0)</span> and <span class="nw"><span class="m">\dot V=0</span>.</span> The linear part of <span class="m">h=GV</span> is <span class="m">-m\hat c\omega=m\,\omega\times c=(0,m\Omega r,0)</span>. Then <span class="m">F=-\operatorname{ad}_V^\top h</span> has linear part <span class="m">\omega\times(0,m\Omega r,0)=(-m\Omega^2r,0,0)</span>. The bearing pulls toward the axis with the centripetal force <span class="nw"><span class="m">m\Omega^2r</span>.</span></p>
+</details><ol start="2">
+<li>Show that kinetic energy obeys <span class="nw"><span class="m">\dot K=F^\top V</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">\dot K=V^\top G\dot V=V^\top(F+\operatorname{ad}_V^\top GV)=V^\top F+(\operatorname{ad}_VV)^\top GV=V^\top F</span>.</p>
+</details><ol start="3">
+<li>Verify the figure of 38 times per revolution.</li>
+</ol>
+<details><summary>Solution</summary><p>One revolution takes <span class="nw"><span class="m">2\pi/\Omega</span>.</span> The growth is <span class="m">e^{\sigma\cdot2\pi/\Omega}=e^{2\pi/\sqrt3}=e^{3.63}\approx37.6</span>.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l4"><small>Previous</small>Product of exponentials</a><a href="#l6" class="nx"><small>Next</small>Recursive Newton–Euler: inverse dynamics</a></nav></section>
+<section class="view" id="l6" data-title="Recursive Newton–Euler: inverse dynamics" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 6 of 13</p><h1>Recursive Newton–Euler: inverse dynamics</h1><p class="lead">Two sweeps along the robot, velocities out and forces in, give the joint torques for any motion in time proportional to the number of joints.</p></div></div>
+<article class="wrap">
+<p><strong>Inverse dynamics</strong> asks: given <span class="nw"><span class="m">q</span>,</span> <span class="m">\dot q</span> and a wanted <span class="nw"><span class="m">\ddot q</span>,</span> what torques <span class="m">\tau</span> are needed? The answer always has the form</p>
+<div class="mm">M(q)\,\ddot q+b(q,\dot q)=\tau,</div>
+<p>with mass matrix <span class="m">M</span> and bias <span class="m">b</span> (Coriolis, centrifugal and gravity terms). You could derive it symbolically with Lagrange&#39;s equations, but the expressions explode as joints are added. The recursive Newton–Euler algorithm (RNEA) computes the numbers directly.</p>
+<h2>Outward sweep: velocity and acceleration</h2>
+<p>Write <span class="m">X_i=\operatorname{Ad}_{T_{i,p}}</span> for the matrix taking twists from the parent <span class="m">p</span> into body <span class="nw"><span class="m">i</span>.</span> From lecture 4:</p>
+<div class="mm">V_i=X_iV_p+S_i\dot q_i.</div>
+<p>Differentiate. <span class="m">S_i</span> is constant in the body frame, but <span class="m">X_i</span> changes as the joint moves: <span class="m">\dot X_i=-\operatorname{ad}_{S_i\dot q_i}X_i</span>. So</p>
+<div class="mm">\dot V_i=X_i\dot V_p+S_i\ddot q_i-\operatorname{ad}_{S_i\dot q_i}(X_iV_p).</div>
+<p>Replace <span class="m">X_iV_p</span> by <span class="nw"><span class="m">V_i-S_i\dot q_i</span>,</span> drop the self-bracket, and flip the order of the other one:</p>
+<div class="mm">\dot V_i=X_i\dot V_p+S_i\ddot q_i+\operatorname{ad}_{V_i}S_i\dot q_i.</div>
+<p>The last term contains the Coriolis and centripetal effects of the joint. Start with <span class="m">V_0=0</span> and <span class="nw"><span class="m">\dot V_0=(0,-g)</span>.</span></p>
+<h2>Inward sweep: forces</h2>
+<p>Let <span class="m">F_i</span> be the wrench that the parent transmits to body <span class="m">i</span> through the joint. Body <span class="m">i</span> must obey Newton–Euler, and it must also support its children:</p>
+<div class="mm">F_i=G_i\dot V_i-\operatorname{ad}_{V_i}^\top G_iV_i+\sum_{c\,\in\,\text{children}}X_c^\top F_c.</div>
+<p>The joint motor supplies only the component along the joint screw. The structure of the bearing carries the other five:</p>
+<div class="mm">\tau_i=S_i^\top F_i.</div>
+<figure>
+<svg viewBox="0 0 360 190" role="img" aria-label="Three bodies in a chain. Twists and accelerations pass outward from base to tip, wrenches pass inward from tip to base, and each body outputs a joint torque." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke" stroke="none"/></marker></defs><rect x="14" y="72" width="62" height="44"/><rect x="109" y="72" width="62" height="44"/><rect x="204" y="72" width="62" height="44"/><rect x="299" y="72" width="50" height="44"/><g fill="currentColor" stroke="none" text-anchor="middle"><text x="45" y="99">base</text><text x="140" y="99">body 1</text><text x="235" y="99">body 2</text><text x="324" y="99">tip</text></g><g marker-end="url(#ah)"><path d="M50 64Q92 34 134 64"/><path d="M146 64Q188 34 230 64"/><path d="M242 64Q282 34 320 64"/></g><g stroke="var(--force)" stroke-width="2.5" marker-end="url(#ah)"><path d="M320 124Q282 154 242 124"/><path d="M230 124Q188 154 146 124"/><path d="M134 124Q92 154 50 124"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="188" y="28">V, V̇ go outward</text><text x="188" y="164">F comes inward; τ = SᵀF at each joint</text></g></svg>
+<figcaption>Each body talks only to its parent and children, so the cost is O(n).</figcaption>
+</figure><div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre>def rnea(model, q, v, a, f_ext=None, gravity=True):
+    <i>"""Inverse dynamics: joint forces that produce acceleration a. O(n)."""</i>
+    n = len(model.bodies)
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    V, A, F = [None] * n, [None] * n, [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity] if gravity else np.zeros(6)
+    for i, b in enumerate(model.bodies):                     <i># outward</i>
+        Vp, Ap = (V[b.parent], A[b.parent]) if b.parent &gt;= 0 else (np.zeros(6), A0)
+        vJ = b.S @ v[model.idx[i]]
+        V[i] = X[i] @ Vp + vJ
+        A[i] = X[i] @ Ap + b.S @ a[model.idx[i]] + ad(V[i]) @ vJ
+        F[i] = b.G @ A[i] - ad(V[i]).T @ (b.G @ V[i])
+        if f_ext is not None:
+            F[i] = F[i] - f_ext[i]
+    tau = np.zeros(model.nv)
+    for i in reversed(range(n)):                             <i># inward</i>
+        b = model.bodies[i]
+        tau[model.idx[i]] = b.S.T @ F[i]
+        if b.parent &gt;= 0:
+            F[b.parent] = F[b.parent] + X[i].T @ F[i]
+    return tau</pre></div>
+<p>The code is a direct transcription. A joint&#39;s screw matrix <code>S</code> may have several columns, so a free-floating base is just a joint with <span class="m">S=I_6</span> and no motor.</p>
+<h2>Worked example</h2>
+<p>Two uniform rods, 1 m and 1 kg each, hinged end to end. Hold them straight out horizontally, at rest. All velocities and joint accelerations are zero, so only the base acceleration <span class="m">-g</span> remains, and each body needs its weight supported.</p>
+<ul>
+<li>Body 2: weight 9.81 N acting 0.5 m from joint 2, so <span class="m">\tau_2=4.905</span> N·m.</li>
+<li>Body 1: its own 9.81 N at 0.5 m, plus body 2&#39;s 9.81 N at 1.5 m, so <span class="m">\tau_1=4.905+14.715=19.62</span> N·m.</li>
+</ul>
+<p><code>bias(model, [π/2, 0], [0, 0])</code> returns <code>[19.62, 4.905]</code>.</p>
+<figure class="demo" data-demo="torque" data-label="A two-rod arm with the holding torque printed at each joint"><figcaption>At rest the torque is pure gravity. Add speed and see the velocity terms, which scale with the square of speed. With θ₂ = 0 they vanish: the geometry gives them no lever arm.</figcaption></figure>
+<h2>One routine, four uses</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rnea(q, v, a)</code></td>
+<td>torque for a motion</td>
+</tr>
+<tr>
+<td><code>rnea(q, v, 0)</code></td>
+<td>bias <span class="m">b(q,\dot q)</span></td>
+</tr>
+<tr>
+<td><code>rnea(q, 0, 0)</code></td>
+<td>gravity torque <span class="m">g(q)</span></td>
+</tr>
+<tr>
+<td><code>rnea(q, 0, eᵢ)</code> without gravity</td>
+<td>column <span class="m">i</span> of <span class="m">M(q)</span></td>
+</tr>
+</tbody></table></div>
+<p>The last line gives the mass matrix with <span class="m">n</span> calls. It is an excellent test for faster algorithms. The course code compares it with the composite-rigid-body method in lecture 7 on a 4-rod chain, an arm, a free box and an 18-degree-of-freedom quadruped, and all agree within a tolerance of <span class="nw"><span class="m">10^{-8}</span>.</span> It also checks both against the textbook Lagrangian formula for two links.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Derive <span class="m">\dot X_i=-\operatorname{ad}_{S_i\dot q_i}X_i</span>.</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">X_i=\operatorname{Ad}_{T^{-1}}</span> with <span class="m">T=T_{p,i}</span> and <span class="nw"><span class="m">T^{-1}\dot T=\hat S_i\dot q_i</span>.</span> Since <span class="m">\operatorname{Ad}_{T^{-1}}\operatorname{Ad}_T=I</span>, differentiating gives <span class="m">\frac{d}{dt}\operatorname{Ad}_{T^{-1}}=-\operatorname{Ad}_{T^{-1}}(\operatorname{Ad}_T\operatorname{ad}_{S\dot q})\operatorname{Ad}_{T^{-1}}=-\operatorname{ad}_{S\dot q}X_i</span>.</p>
+</details><ol start="2">
+<li>A robot stands in a lift that accelerates upward at <span class="nw"><span class="m">a</span>.</span> What changes in the algorithm?</li>
+</ol>
+<details><summary>Solution</summary><p>Only the starting value: <span class="m">\dot V_0=(0,0,0,\ 0,0,g+a)</span> with <span class="nw"><span class="m">g=9.81</span>.</span> All torques follow.</p>
+</details><ol start="3">
+<li>What does <span class="m">F_i</span> minus its component along the joint tell a mechanical designer?</li>
+</ol>
+<details><summary>Solution</summary><p>It is the load the joint&#39;s bearings must carry. RNEA produces it at no extra cost, while Lagrangian methods eliminate it.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l5"><small>Previous</small>Newton–Euler for one rigid body</a><a href="#l7" class="nx"><small>Next</small>Forward dynamics: composite and articulated bodies</a></nav></section>
+<section class="view" id="l7" data-title="Forward dynamics: composite and articulated bodies" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 7 of 13</p><h1>Forward dynamics: composite and articulated bodies</h1><p class="lead">Simulation needs acceleration from torque, and the mass matrix never has to be inverted to get it.</p></div></div>
+<article class="wrap">
+<p><strong>Forward dynamics</strong> goes the other way: given <span class="nw"><span class="m">q,\dot q,\tau</span>,</span> find <span class="nw"><span class="m">\ddot q</span>.</span> There are two standard routes.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Steps</th>
+<th>Cost for a chain of <span class="m">n</span> joints</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CRBA + solve</td>
+<td>build <span class="nw"><span class="m">M</span>,</span> factor it, solve <span class="m">M\ddot q=\tau-b</span></td>
+<td><span class="m">O(n^2)</span> to build, <span class="m">O(n^3)</span> to factor</td>
+</tr>
+<tr>
+<td>ABA</td>
+<td>three sweeps, no <span class="m">M</span></td>
+<td><span class="m">O(n)</span></td>
+</tr>
+</tbody></table></div>
+<p>ABA wins for long chains. For small robots, and whenever contacts need <span class="m">M</span> anyway, the first route is just as good. MuJoCo builds <span class="m">M</span> with the composite-rigid-body algorithm and gets the bias from RNEA.</p>
+<h2>Composite rigid bodies</h2>
+<p>Column <span class="m">j</span> of <span class="m">M</span> is the torque needed for <span class="m">\ddot q=e_j</span> with no velocity and no gravity. Only joint <span class="m">j</span> accelerates, so everything beyond it moves as <strong>one welded body</strong> with acceleration <span class="nw"><span class="m">S_j</span>.</span> Its inertia is the sum over the subtree:</p>
+<div class="mm">G^c_i=G_i+\sum_{c}X_c^\top G^c_cX_c.</div>
+<p>Joint <span class="m">j</span> must supply the wrench <span class="nw"><span class="m">F=G^c_jS_j</span>.</span> Read off its components along joint <span class="m">j</span> and along every joint nearer the base, carrying <span class="m">F</span> inward as you go:</p>
+<div class="mm">M_{jj}=S_j^\top G^c_jS_j,\qquad M_{kj}=S_k^\top\big(\text{F carried to }k\big).</div>
+<div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre>def crba(model, q):
+    <i>"""Joint-space mass matrix by composite rigid bodies."""</i>
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    Gc = [b.G.copy() for b in model.bodies]
+    M = np.zeros((model.nv, model.nv))
+    for i in reversed(range(len(model.bodies))):
+        b = model.bodies[i]
+        if b.parent &gt;= 0:
+            Gc[b.parent] += X[i].T @ Gc[i] @ X[i]
+        F, k = Gc[i] @ b.S, i
+        M[model.idx[i], model.idx[i]] = b.S.T @ F
+        while model.bodies[k].parent &gt;= 0:
+            F, k = X[k].T @ F, model.bodies[k].parent
+            H = F.T @ model.bodies[k].S
+            M[model.idx[i], model.idx[k]] = H
+            M[model.idx[k], model.idx[i]] = H.T
+    return M</pre></div>
+<p>For the two-rod chain hanging straight down,</p>
+<div class="mm">M=\begin{bmatrix}2.667&amp;0.833\\0.833&amp;0.333\end{bmatrix}.</div>
+<p>Check one entry: <span class="nw"><span class="m">M_{22}=ml^2/3=0.333</span>,</span> a rod about its end. And <span class="nw"><span class="m">M_{11}=0.333+(\tfrac1{12}+1.5^2)=2.667</span>,</span> both rods about joint 1.</p>
+<h2>Articulated bodies</h2>
+<p>Hold a chain at its first link and push. The link answers with some acceleration, and the relation between push and acceleration is linear:</p>
+<div class="mm">F=G^A\dot V+p^A.</div>
+<p><span class="m">G^A</span> is the <strong>articulated-body inertia</strong>: how heavy the link feels with the rest of the chain attached by free joints. <span class="m">p^A</span> is the bias wrench. A swinging load feels lighter than a welded one, so <span class="nw"><span class="m">G^A\preceq G^c</span>.</span></p>
+<p>Work inward, eliminating one joint at a time. Suppose body <span class="m">i</span> satisfies <span class="nw"><span class="m">F=G^A\dot V+p^A</span>,</span> with <span class="nw"><span class="m">\dot V=\dot V'+S\ddot q</span>,</span> where <span class="m">\dot V'=X\dot V_p+c</span> is known from the parent and <span class="nw"><span class="m">c=\operatorname{ad}_VS\dot q</span>.</span> The motor condition <span class="m">S^\top F=\tau</span> gives</p>
+<div class="mm">\ddot q=D^{-1}\big(\tau-S^\top p^A-U^\top\dot V'\big),\qquad U=G^AS,\ \ D=S^\top U.</div>
+<p>Substitute back. What the parent feels is</p>
+<aside><div class="mm">G^a=G^A-UD^{-1}U^\top</div>
+<div class="mm">p^a=p^A+G^ac+UD^{-1}(\tau-S^\top p^A)</div>
+<p>Then add <span class="m">X^\top G^aX</span> and <span class="m">X^\top p^a</span> to the parent&#39;s own <span class="m">G^A</span> and <span class="nw"><span class="m">p^A</span>.</span></p>
+</aside><p>You have seen this formula. <span class="m">G^A-UD^{-1}U^\top</span> is a <strong>Schur complement</strong>, the same algebra as a Kalman measurement update or one step of the Riccati recursion. The joint removes inertia in the one direction in which it can yield. ABA is block Gaussian elimination ordered along the tree, which is why it costs <span class="m">O(n)</span> rather than <span class="nw"><span class="m">O(n^3)</span>.</span></p>
+<div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre>def aba(model, q, v, tau, f_ext=None):
+    <i>"""Forward dynamics by articulated bodies. O(n), never forms M."""</i>
+    n = len(model.bodies)
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    V, c, GA, pA = [None] * n, [None] * n, [None] * n, [None] * n
+    for i, b in enumerate(model.bodies):                     <i># 1. velocities out</i>
+        vJ = b.S @ v[model.idx[i]]
+        V[i] = vJ if b.parent &lt; 0 else X[i] @ V[b.parent] + vJ
+        c[i] = ad(V[i]) @ vJ
+        GA[i] = b.G.copy()
+        pA[i] = -ad(V[i]).T @ (b.G @ V[i])
+        if f_ext is not None:
+            pA[i] = pA[i] - f_ext[i]
+    U, Dinv, u = [None] * n, [None] * n, [None] * n
+    for i in reversed(range(n)):                             <i># 2. inertias in</i>
+        b = model.bodies[i]
+        U[i] = GA[i] @ b.S
+        Dinv[i] = np.linalg.inv(b.S.T @ U[i])
+        u[i] = tau[model.idx[i]] - b.S.T @ pA[i]
+        if b.parent &gt;= 0:
+            Ga = GA[i] - U[i] @ Dinv[i] @ U[i].T
+            pa = pA[i] + Ga @ c[i] + U[i] @ Dinv[i] @ u[i]
+            GA[b.parent] = GA[b.parent] + X[i].T @ Ga @ X[i]
+            pA[b.parent] = pA[b.parent] + X[i].T @ pa
+    acc, A = np.zeros(model.nv), [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity]
+    for i, b in enumerate(model.bodies):                     <i># 3. accelerations out</i>
+        Ai = X[i] @ (A0 if b.parent &lt; 0 else A[b.parent]) + c[i]
+        qdd = Dinv[i] @ (u[i] - U[i].T @ Ai)
+        acc[model.idx[i]] = qdd
+        A[i] = Ai + b.S @ qdd
+    return acc</pre></div>
+<p>The two-rod chain shows it in numbers. Eliminating joint 2 from <span class="m">M</span> leaves <span class="nw"><span class="m">2.667-0.833^2/0.333=0.583</span>.</span> With joint 2 free, rod 1 feels only 0.583 kg·m² at its hinge, instead of 2.667 with the joint locked.</p>
+<figure class="demo" data-demo="chain" data-label="A chain of rods released from rest swinging under gravity"><figcaption>Real chaotic motion from the equations above. Change the number of rods. The energy readout is the check to watch: no friction means it should stay put.</figcaption></figure>
+<h2>Floating bases</h2>
+<p>A drone, a walking robot or a thrown box has no fixed base. Give its first body a joint with <span class="nw"><span class="m">S=I_6</span>.</span> The state of that joint is a pose <span class="m">T\in SE(3)</span> rather than an angle, its velocity is a body twist, and nothing else in the algorithms changes. For a free box, ABA reduces to <span class="m">\dot V=G^{-1}(\operatorname{ad}_V^\top GV+F)</span>, which is lecture 5.</p>
+<p>Now <span class="m">q</span> and <span class="m">\dot q</span> are not the same kind of object. <span class="m">T</span> has 16 stored entries and its velocity has 6. The update rule that respects this is the subject of lecture 8.</p>
+<h2>How to know your code is right</h2>
+<p>These checks take a few lines each, and they catch almost every mistake:</p>
+<ol>
+<li><span class="m">\text{ABA}(q,v,\text{RNEA}(q,v,a))=a</span> for random inputs.</li>
+<li><span class="m">M</span> from CRBA equals <span class="m">M</span> from repeated RNEA.</li>
+<li>The body Jacobian matches the finite difference of forward kinematics on <span class="nw"><span class="m">SE(3)</span>.</span></li>
+<li><span class="m">\dot E=\tau^\top\dot q</span> for random states and torques.</li>
+</ol>
+<p>The course code passes all four, including on a floating-base robot.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Find the articulated inertia of a rod of mass <span class="m">m</span> and length <span class="m">l</span> felt at a frictionless hinge on one end, for pushes perpendicular to the rod.</li>
+</ol>
+<details><summary>Solution</summary><p>A force <span class="m">f</span> at the end accelerates the centre at <span class="m">f/m</span> and turns the rod at <span class="nw"><span class="m">f(l/2)/(ml^2/12)=6f/(ml)</span>.</span> The end accelerates at <span class="nw"><span class="m">f/m+(l/2)(6f/ml)=4f/m</span>.</span> The hinge feels a mass <span class="nw"><span class="m">m/4</span>.</span> For pushes along the rod it feels the full <span class="nw"><span class="m">m</span>.</span> This reappears as an effective mass in lecture 9.</p>
+</details><ol start="2">
+<li>Why does <span class="m">M</span> of a branching robot contain zeros?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">M_{jk}\neq0</span> needs joint <span class="m">j</span> to lie on the path between the base and joint <span class="nw"><span class="m">k</span>,</span> or the reverse. Joints on different legs share no such path. A sparse factorisation ordered from the leaves inward keeps those zeros.</p>
+</details><ol start="3">
+<li>Show that <span class="m">M</span> is positive definite.</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">\tfrac12\dot q^\top M\dot q=\sum_i\tfrac12V_i^\top G_iV_i\ge0</span>. Each <span class="m">G_i</span> is positive definite, so zero energy requires every <span class="nw"><span class="m">V_i=0</span>,</span> and then <span class="m">S_i\dot q_i=V_i-X_iV_p=0</span> gives <span class="nw"><span class="m">\dot q=0</span>.</span></p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l6"><small>Previous</small>Recursive Newton–Euler: inverse dynamics</a><a href="#l8" class="nx"><small>Next</small>Time integration on Lie groups</a></nav></section>
+<section class="view" id="l8" data-title="Time integration on Lie groups" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 8 of 13</p><h1>Time integration on Lie groups</h1><p class="lead">Integrate in the flat algebra, step on the curved group, and choose the scheme by which errors you can live with.</p></div></div>
+<article class="wrap">
+<p>The state is a pose and a velocity. The equations are</p>
+<div class="mm">\dot T=T\hat V,\qquad \dot V=\text{forward dynamics}(T,V).</div>
+<h2>What goes wrong with the naive method</h2>
+<p>Treat the entries of <span class="m">R</span> as nine ordinary numbers and apply Euler&#39;s method: <span class="nw"><span class="m">R_{k+1}=R_k+hR_k\hat\omega</span>.</span> Lecture 1&#39;s exercise showed that lengths grow by <span class="m">\sqrt{1+h^2\omega^2}</span> every step. The matrix stops being a rotation, and the body visibly inflates. Re-normalising hides the symptom but not the error.</p>
+<h2>The basic fix</h2>
+<p>Hold the twist constant during the step and use the exact solution of that linear system:</p>
+<aside><p><strong>Semi-implicit Lie–Euler step</strong></p>
+<div class="mm">V_{k+1}=V_k+h\,\dot V(T_k,V_k)</div>
+<div class="mm">T_{k+1}=T_k\,e^{h\hat V_{k+1}}</div>
+</aside><p>The pose is now a valid element of <span class="m">SE(3)</span> to rounding error, for ever. This is the pattern in most real-time physics engines, sometimes with a quaternion in place of <span class="nw"><span class="m">R</span>.</span> A unit quaternion is another set of coordinates for the same exponential, and it needs occasional normalisation.</p>
+<div class="code"><div class="cap"><span>rbd/model.py</span><button type="button" class="copy">Copy</button></div><pre>def integrate(self, q, dv):
+    <i>"""q 'plus' dv: ordinary addition for angles, q @ exp(dv) for free bodies."""</i>
+    return [qi @ exp6(dv[s]) if b.free else qi + dv[s][0]
+            for b, qi, s in zip(self.bodies, q, self.idx)]</pre></div>
+<p>&quot;Semi-implicit&quot; means that the pose update uses the <strong>new</strong> velocity. For simple mechanical systems this gives good long-term energy behaviour. It is still first-order accurate. The guarantee also fades when velocity-dependent terms are evaluated at the old velocity, as here. Over 5 s of a swinging two-rod pendulum, the largest energy error was 4.3 J at <span class="m">h=10</span> ms, 2.5 J at 5 ms and 1.2 J at 2.5 ms: roughly half the step, half the error.</p>
+<h2>Higher order: Runge–Kutta–Munthe-Kaas</h2>
+<p>RK4 averages slopes, and you may not average rotation matrices. So move the problem to flat space. Within one step write</p>
+<div class="mm">T(t)=T_k\,e^{\hat\theta(t)},\qquad\theta(0)=0.</div>
+<p>From lecture 3, <span class="m">\theta</span> obeys an ordinary differential equation in <span class="nw"><span class="m">\mathbb R^6</span>:</span></p>
+<div class="mm">\dot\theta=V+\tfrac12[\theta,V]+\tfrac1{12}[\theta,[\theta,V]]+\cdots</div>
+<p>Run classical RK4 on <span class="nw"><span class="m">(\theta,V)</span>,</span> then take <strong>one</strong> exponential at the end. Keeping the terms shown is enough for fourth order. The tests confirm it: halving the step cuts the error by about <span class="nw"><span class="m">2^4</span>.</span></p>
+<div class="code"><div class="cap"><span>rbd/simulate.py</span><button type="button" class="copy">Copy</button></div><pre>def rkmk4(model, q, v, tau_fn, h):
+    <i>"""Runge-Kutta-Munthe-Kaas: RK4 in the Lie algebra, one exp at the end."""</i>
+    def rate(theta, v):
+        qk, d = model.integrate(q, theta), v.copy()
+        for b, s in zip(model.bodies, model.idx):
+            if b.free:                                   <i># dexp^-1, to 2nd order</i>
+                K = ad(theta[s])
+                d[s] = v[s] + K @ v[s] / 2 + K @ K @ v[s] / 12
+        return d, aba(model, qk, v, tau_fn(qk, v))
+
+    z = np.zeros(model.nv)
+    k1, a1 = rate(z, v)
+    k2, a2 = rate(h / 2 * k1, v + h / 2 * a1)
+    k3, a3 = rate(h / 2 * k2, v + h / 2 * a2)
+    k4, a4 = rate(h * k3, v + h * a3)
+    return (model.integrate(q, h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)),
+            v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4))</pre></div>
+<h2>Conserving invariants exactly</h2>
+<p>RKMK4 is accurate, but its small errors still accumulate. For very long runs you may prefer a scheme that keeps the invariants by construction. For a free rotating body take the <strong>implicit midpoint</strong> rule with <span class="m">\bar\omega=\tfrac12(\omega_k+\omega_{k+1})</span>:</p>
+<div class="mm">I(\omega_{k+1}-\omega_k)=h\,(I\bar\omega)\times\bar\omega</div>
+<div class="mm">R_{k+1}=R_k\,\big(I_3-\tfrac h2\hat{\bar\omega}\big)^{-1}\big(I_3+\tfrac h2\hat{\bar\omega}\big)</div>
+<p>The second line uses the <strong>Cayley map</strong>, a rational stand-in for the exponential. It is the bilinear (Tustin) transform from digital control, and it also always returns a rotation.</p>
+<ul>
+<li><strong>Energy:</strong> take the dot product of the first line with <span class="nw"><span class="m">\bar\omega</span>.</span> The right side is zero and the left side is <span class="nw"><span class="m">K_{k+1}-K_k</span>.</span></li>
+<li><strong>Momentum:</strong> rearrange the first line to <span class="m">(I_3+\tfrac h2\hat{\bar\omega})I\omega_{k+1}=(I_3-\tfrac h2\hat{\bar\omega})I\omega_k</span>. Multiplying by <span class="m">R_{k+1}</span> gives <span class="nw"><span class="m">R_{k+1}I\omega_{k+1}=R_kI\omega_k</span>.</span></li>
+</ul>
+<p>Both are exact for any step size.</p>
+<figure class="demo" data-demo="integrators" data-label="Error of four integrators over twenty seconds on a logarithmic scale"><figcaption>A free body with I = (1, 2, 3) tumbling about its middle axis. Touch the chart to read values. The two Euler curves coincide for energy. Switch between the three invariants to see which method protects which one.</figcaption></figure>
+<p>The same run at <span class="m">h=10</span> ms, as measured after 20 s:</p>
+<div class="scroll"><div class="tbl"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th><span class="m">R^\top R-I</span></th>
+<th>Energy error</th>
+<th>Momentum error</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Euler on <span class="m">R</span></td>
+<td>1.2</td>
+<td>5 × 10⁻²</td>
+<td>5 × 10⁻²</td>
+</tr>
+<tr>
+<td>exp + Euler</td>
+<td>5 × 10⁻¹⁵</td>
+<td>5 × 10⁻²</td>
+<td>3 × 10⁻²</td>
+</tr>
+<tr>
+<td>RKMK4</td>
+<td>1 × 10⁻¹⁴</td>
+<td>9 × 10⁻¹¹</td>
+<td>3 × 10⁻⁹</td>
+</tr>
+<tr>
+<td>midpoint + Cayley</td>
+<td>2 × 10⁻¹⁴</td>
+<td>5 × 10⁻¹⁵</td>
+<td>2 × 10⁻¹⁵</td>
+</tr>
+</tbody></table></div>
+</div><p>Two lessons. First, the exponential fixes the geometry but not the accuracy: &quot;exp + Euler&quot; still has a 5% energy error. Second, exact conservation is not exact motion. Midpoint is second order, so its <strong>timing</strong> drifts even though its energy is perfect.</p>
+<h2>Which one should you use?</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Contacts, games, robot learning</td>
+<td>Semi-implicit Lie–Euler, <span class="m">h</span> = 1–5 ms</td>
+</tr>
+<tr>
+<td>Smooth motion, offline accuracy</td>
+<td>RKMK4</td>
+</tr>
+<tr>
+<td>Very long free motion, spacecraft</td>
+<td>Midpoint or another variational scheme</td>
+</tr>
+<tr>
+<td>Stiff joints or strong damping</td>
+<td>Treat those forces implicitly</td>
+</tr>
+</tbody></table></div>
+<p>Contact forces jump, so a high-order method loses its order at every impact. That is why contact simulators stay with first-order steps and spend their effort on the contact solve. Stiffness is a separate matter: explicit damping <span class="m">-d\,\dot q</span> on an inertia <span class="m">m</span> goes unstable once <span class="nw"><span class="m">h&gt;2m/d</span>,</span> which you know as the stability limit of Euler&#39;s method. The cure is to evaluate it at the new velocity by replacing <span class="m">M</span> with <span class="nw"><span class="m">M+hD</span>.</span></p>
+<h2>Exercises</h2>
+<ol>
+<li>Derive the explicit-damping limit <span class="nw"><span class="m">h&lt;2m/d</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">v_{k+1}=(1-hd/m)v_k</span> is stable when <span class="nw"><span class="m">|1-hd/m|&lt;1</span>,</span> so <span class="nw"><span class="m">h&lt;2m/d</span>.</span> The implicit version <span class="m">v_{k+1}=v_k/(1+hd/m)</span> is stable for every <span class="nw"><span class="m">h&gt;0</span>.</span></p>
+</details><ol start="2">
+<li>Show that the Cayley map of a skew matrix is orthogonal.</li>
+</ol>
+<details><summary>Solution</summary><p>Let <span class="m">C=(I-A)^{-1}(I+A)</span> with <span class="nw"><span class="m">A^\top=-A</span>.</span> Then <span class="nw"><span class="m">C^\top=(I-A)(I+A)^{-1}</span>.</span> All these factors commute, so <span class="m">C^\top C=(I-A)(I+A)^{-1}(I-A)^{-1}(I+A)=I</span>.</p>
+</details><ol start="3">
+<li>Why does the <span class="m">\tfrac12[\theta,V]</span> term matter for fourth order but not for first order?</li>
+</ol>
+<details><summary>Solution</summary><p>Within a step <span class="nw"><span class="m">\theta=O(h)</span>,</span> so the term changes <span class="m">\dot\theta</span> by <span class="m">O(h)</span> and <span class="m">\theta</span> by <span class="nw"><span class="m">O(h^2)</span>.</span> First-order methods already make local errors of that size. When <span class="m">V</span> is constant, <span class="m">\theta\parallel V</span> and the bracket is zero.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l7"><small>Previous</small>Forward dynamics: composite and articulated bodies</a><a href="#l9" class="nx"><small>Next</small>Contact: unilateral constraints and impulses</a></nav></section>
+<section class="view" id="l9" data-title="Contact: unilateral constraints and impulses" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 9 of 13</p><h1>Contact: unilateral constraints and impulses</h1><p class="lead">Contact turns one linear solve per step into a small optimisation problem over forces that can push but never pull.</p></div></div>
+<article class="wrap">
+<h2>The gap and its rate</h2>
+<p>Pick a potential contact point. Let <span class="m">\varphi(q)</span> be the <strong>gap</strong>: the signed distance to the other surface, positive when apart. Attach a contact frame with normal <span class="m">n</span> and two tangents. The velocity of the point in this frame is linear in <span class="nw"><span class="m">\dot q</span>:</span></p>
+<div class="mm">u=J_c(q)\,\dot q,\qquad u=(u_t,u_n),\qquad \dot\varphi=u_n.</div>
+<p><span class="m">J_c</span> is the body Jacobian of lecture 4 followed by <span class="m">v+\omega\times r</span> and a rotation. By duality, a contact force <span class="m">\lambda</span> enters the dynamics as <span class="nw"><span class="m">J_c^\top\lambda</span>:</span></p>
+<div class="mm">M\ddot q+b=\tau+J_c^\top\lambda.</div>
+<div class="code"><div class="cap"><span>rbd/contact.py</span><button type="button" class="copy">Copy</button></div><pre>def contact_jacobian(model, q, i, point, C, T=None):
+    <i>"""3 x nv: velocity of `point` (fixed in body i) in the contact frame C."""</i>
+    T = fk(model, q)[i] if T is None else T
+    return C.T @ T[:3, :3] @ np.c_[-hat(point), np.eye(3)] @ body_jacobian(model, q, i)
+
+def detect(model, q, points, plane, margin=0.01):
+    <i>"""points: list of (body index, point in body frame). Returns J, gaps."""</i>
+    poses, C, rows, gaps = fk(model, q), plane.frame(), [], []
+    for i, r in points:
+        x = poses[i][:3, :3] @ r + poses[i][:3, 3]
+        gap = C[:, 2] @ x - plane.offset
+        if gap &lt; margin:
+            rows.append(contact_jacobian(model, q, i, r, C, poses[i]))
+            gaps.append(gap)
+    return (np.vstack(rows) if rows else np.zeros((0, model.nv))), np.array(gaps)</pre></div>
+<h2>Signorini&#39;s condition</h2>
+<p>Without friction, three statements describe a hard contact: surfaces do not interpenetrate, they do not pull, and they push only when touching.</p>
+<aside><div class="mm">0\le\varphi\;\perp\;\lambda_n\ge0</div>
+<p>The symbol <span class="m">\perp</span> means the product is zero: at least one of the two is zero.</p>
+</aside><p>This is a <strong>complementarity condition</strong>. You met it as the KKT condition of an inequality-constrained problem, and that is precisely what it is here: <span class="m">\lambda_n</span> is the Lagrange multiplier of <span class="nw"><span class="m">\varphi\ge0</span>.</span></p>
+<figure>
+<svg viewBox="0 0 360 190" role="img" aria-label="Two graphs. Normal force against gap is an L shape. Friction against sliding velocity is a step between minus mu lambda and plus mu lambda." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><path d="M30 150H165M40 160V25"/><path d="M40 35V150H155" stroke="var(--force)" stroke-width="4"/><path d="M200 95H350M275 160V25"/><path d="M345 50H275V140H205" stroke="var(--force)" stroke-width="4"/><g fill="currentColor" stroke="none"><text x="165" y="170" text-anchor="end">gap φ</text><text x="48" y="24">normal force</text><text x="350" y="114" text-anchor="end">slip speed</text><text x="268" y="24" text-anchor="end">friction</text><text x="268" y="54" text-anchor="end">μλₙ</text><text x="284" y="146">−μλₙ</text></g></svg>
+<figcaption>Both laws are vertical at the corner. Force is not a function of state, so you cannot just evaluate it: you must solve for it. (Friction is drawn as the size opposing the motion.)</figcaption>
+</figure><h2>Work with impulses</h2>
+<p>At an impact, velocity jumps, so acceleration does not exist. The remedy, due to Moreau and used in time-stepping schemes since, is to integrate the equations over the step. Let <span class="m">f=h\lambda</span> be the impulse. Then</p>
+<div class="mm">\dot q^{+}=\underbrace{\dot q+h\,M^{-1}(\tau-b)}_{\dot q_{\text{free}}}+M^{-1}J_c^\top f.</div>
+<p>Impacts and resting contact are now the same equation. Multiply by <span class="m">J_c</span> to see the contact velocity after the step:</p>
+<aside><div class="mm">u^+=A\,f+u_{\text{free}},\qquad A=J_cM^{-1}J_c^\top</div>
+</aside><p><span class="m">A</span> is the <strong>Delassus matrix</strong>. It is the inverse inertia felt at the contacts. It is symmetric and positive semidefinite, and its off-diagonal blocks say how a push at one contact moves another.</p>
+<h2>From gap to velocity condition</h2>
+<p>Linearise the gap over a step, <span class="nw"><span class="m">\varphi^+\approx\varphi+h\,u_n^+</span>,</span> and require it to stay non-negative:</p>
+<div class="mm">0\le u_n^++\varphi/h\;\perp\;f_n\ge0.</div>
+<p>When <span class="nw"><span class="m">\varphi&gt;0</span>,</span> the point may approach, but no faster than would close the gap in this step. When <span class="m">\varphi&lt;0</span> through accumulated error, the condition demands an exit velocity. Using all of <span class="m">\varphi/h</span> would throw bodies apart, so engines use a fraction <span class="m">\beta\varphi/h</span> (<strong>Baumgarte stabilisation</strong>). For a bounce with restitution <span class="nw"><span class="m">e</span>,</span> add <span class="m">e\,u_n^-</span> to the same term when the impact speed is above a threshold.</p>
+<h2>A quadratic program in disguise</h2>
+<p>Collect everything that is not <span class="m">Af</span> into <span class="nw"><span class="m">b_c</span>.</span> Frictionless contact is then</p>
+<div class="mm">0\le Af+b_c\;\perp\;f\ge0,</div>
+<p>a <strong>linear complementarity problem</strong> (LCP). Because <span class="m">A</span> is symmetric positive semidefinite, these are exactly the KKT conditions of</p>
+<div class="mm">\min_{f\ge0}\ \tfrac12f^\top Af+b_c^\top f.</div>
+<p>So a solution exists whenever the constraints can be met, and all solutions give the same motion. The forces may not be unique: a four-legged table on a flat floor has many force splits, since <span class="m">A</span> is singular there.</p>
+<p><strong>Projected Gauss–Seidel</strong> solves it by minimising over one <span class="m">f_i</span> at a time, holding the others fixed, and clipping:</p>
+<div class="mm">f_i\leftarrow\max\Big(0,\ f_i-\frac{(Af+b_c)_i}{A_{ii}}\Big).</div>
+<p>Each update lowers the cost, so it can be stopped early, and last step&#39;s forces make a good starting guess. It slows down badly when heavy bodies rest on light ones, because <span class="m">A</span> is then ill-conditioned.</p>
+<figure class="demo" data-demo="drop" data-label="A box falling on a floor with arrows for the contact forces at its corners"><figcaption>Watch the forces share out as the box settles. Then raise the time step to 10 ms: a fast corner can now travel about 10 mm into the floor before the contact is noticed. At 1 ms it does not. β sets how hard the box is pushed back out.</figcaption></figure>
+<h2>Soft contact is the same problem plus a diagonal</h2>
+<p>Real surfaces deform. Model the contact as a spring <span class="m">k</span> and damper <span class="nw"><span class="m">d</span>,</span> evaluated implicitly at the end of the step:</p>
+<div class="mm">f_n=-h\,(k\varphi^++d\,u_n^+),\qquad \varphi^+=\varphi+hu_n^+.</div>
+<p>Solve for <span class="nw"><span class="m">u_n^+</span>:</span></p>
+<div class="mm">u_n^++R\,f_n+\frac{\beta}{h}\varphi=0,\qquad R=\frac1{h^2k+hd},\qquad \beta=\frac{hk}{hk+d}.</div>
+<p>So a spring-damper contact adds <span class="m">R</span> to the diagonal of <span class="m">A</span> and sets the Baumgarte factor. The two numbers that engines expose as &quot;softness&quot; and &quot;error reduction&quot; are a stiffness and a damping in disguise. Regularising also makes <span class="m">A+R</span> positive definite, so the forces become unique.</p>
+<h2>Worked example: a rod lands on one end</h2>
+<p>A uniform rod of mass <span class="m">m</span> and length <span class="m">l</span> falls flat with speed <span class="nw"><span class="m">w</span>,</span> and one tip strikes a ledge. What impulse stops the tip? The inverse inertia at the tip is</p>
+<div class="mm">A=\frac1m+\frac{(l/2)^2}{ml^2/12}=\frac4m.</div>
+<p>With restitution <span class="nw"><span class="m">e</span>,</span> we need <span class="nw"><span class="m">Af-w=ew</span>,</span> so <span class="nw"><span class="m">f=\tfrac{m}{4}(1+e)w</span>.</span> The tip feels like a quarter of the rod. This is the articulated inertia from lecture 7&#39;s first exercise, reached from the contact side.</p>
+<h2>Exercises</h2>
+<ol>
+<li>Two unit masses are stacked: mass 2 on mass 1, mass 1 on the floor. Write <span class="m">A</span> for the two contacts and find the resting impulses with free velocity <span class="m">-gh</span> for both.</li>
+</ol>
+<details><summary>Solution</summary><p>The floor contact pushes mass 1 up. The upper contact pushes mass 2 up and mass 1 down. <span class="nw"><span class="m">J=\begin{bmatrix}1&amp;0\\-1&amp;1\end{bmatrix}</span>,</span> so <span class="m">A=JJ^\top=\begin{bmatrix}1&amp;-1\\-1&amp;2\end{bmatrix}</span> and <span class="nw"><span class="m">u_{\text{free}}=(-gh,0)</span>.</span> Setting <span class="m">Af+u_{\text{free}}=0</span> gives <span class="nw"><span class="m">f=(2gh,\,gh)</span>,</span> the weights each contact carries.</p>
+</details><ol start="2">
+<li>Run two sweeps of projected Gauss–Seidel on exercise 1 from <span class="m">f=0</span> (in units of <span class="nw"><span class="m">gh</span>).</span></li>
+</ol>
+<details><summary>Solution</summary><p>Sweep 1: <span class="nw"><span class="m">f_1=1</span>,</span> then <span class="nw"><span class="m">f_2=0-(-1)/2=\tfrac12</span>.</span> Sweep 2: residual of row 1 is <span class="nw"><span class="m">1-\tfrac12-1=-\tfrac12</span>,</span> so <span class="nw"><span class="m">f_1=\tfrac32</span>,</span> and then <span class="nw"><span class="m">f_2=\tfrac34</span>.</span> The error halves every sweep. Taller stacks converge more slowly.</p>
+</details><ol start="3">
+<li>Show that all solutions of the QP give the same <span class="nw"><span class="m">\dot q^+</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p>If <span class="m">f_1,f_2</span> are both optimal, convexity makes the cost linear between them, so <span class="nw"><span class="m">(f_1-f_2)^\top A(f_1-f_2)=0</span>.</span> That is <span class="nw"><span class="m">|M^{-1/2}J_c^\top(f_1-f_2)|^2=0</span>,</span> hence <span class="nw"><span class="m">J_c^\top f_1=J_c^\top f_2</span>.</span></p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l8"><small>Previous</small>Time integration on Lie groups</a><a href="#l10" class="nx"><small>Next</small>Friction: cones, solvers and their trade-offs</a></nav></section>
+<section class="view" id="l10" data-title="Friction: cones, solvers and their trade-offs" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 10 of 13</p><h1>Friction: cones, solvers and their trade-offs</h1><p class="lead">Coulomb friction is not the gradient of any energy, so every fast simulator chooses which physical law to bend.</p></div></div>
+<article class="wrap">
+<h2>Coulomb&#39;s law</h2>
+<p>For each contact, the force must lie in a cone, and friction must oppose sliding:</p>
+<ul>
+<li><strong>Cone:</strong> <span class="nw"><span class="m">|f_t|\le\mu f_n</span>.</span></li>
+<li><strong>Sticking:</strong> if <span class="nw"><span class="m">u_t=0</span>,</span> any force in the cone is allowed.</li>
+<li><strong>Sliding:</strong> if <span class="nw"><span class="m">u_t\ne0</span>,</span> then <span class="nw"><span class="m">f_t=-\mu f_n\,u_t/|u_t|</span>.</span></li>
+</ul>
+<p>The last two lines together are the <strong>principle of maximum dissipation</strong>: among all friction forces allowed by the current <span class="nw"><span class="m">f_n</span>,</span> nature picks the one that removes the most power,</p>
+<div class="mm">f_t=\arg\min_{|y|\le\mu f_n}\ y^\top u_t.</div>
+<p>Taken with Signorini&#39;s condition, this is a <strong>nonlinear complementarity problem</strong> (NCP).</p>
+<h2>Why it is not a convex problem</h2>
+<p>Look again at the maximum-dissipation rule. The friction limit depends on <span class="nw"><span class="m">f_n</span>,</span> which is itself unknown. Minimising over <span class="m">f_t</span> with <span class="m">f_n</span> held fixed is not the same as minimising over both. De Saxcé found a compact way to say this. Define the cone <span class="m">K=\{|f_t|\le\mu f_n\}</span> and its dual <span class="nw"><span class="m">K^*=\{\mu|u_t|\le u_n\}</span>.</span> Coulomb plus Signorini is</p>
+<div class="mm">K\ni f\;\perp\;\big(u+\mu|u_t|\,n\big)\in K^*.</div>
+<p>The extra term <span class="m">\mu|u_t|\,n</span> is what spoils convexity. Remove it and you get a <strong>cone complementarity problem</strong> (CCP):</p>
+<div class="mm">K\ni f\;\perp\;u\in K^*,</div>
+<p>which is the optimality condition of a convex program:</p>
+<aside><div class="mm">\min_{f\in K}\ \tfrac12f^\top Af+b_c^\top f</div>
+<p>Same cost as lecture 9, with cones in place of <span class="nw"><span class="m">f\ge0</span>.</span></p>
+</aside><h2>What the convex version gets wrong</h2>
+<p><span class="m">u\in K^*</span> demands <span class="nw"><span class="m">u_n\ge\mu|u_t|</span>.</span> A contact that slides at speed <span class="m">|u_t|</span> must also <strong>separate</strong> at speed <span class="nw"><span class="m">\mu|u_t|</span>.</span> Sticking contacts have <span class="m">u=0</span> and are unaffected.</p>
+<p>Take the smallest example: <span class="nw"><span class="m">A=I</span>,</span> <span class="nw"><span class="m">\mu=0.5</span>,</span> and a contact sliding at 1 m/s while pressed down at 0.05 m/s, so <span class="nw"><span class="m">b_c=(1,0,-0.05)</span>.</span></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Coulomb (NCP)</th>
+<th>Convex (CCP)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>normal impulse</td>
+<td>0.05</td>
+<td>0.44</td>
+</tr>
+<tr>
+<td>friction impulse</td>
+<td>0.025</td>
+<td>0.22</td>
+</tr>
+<tr>
+<td>slip after</td>
+<td>0.975</td>
+<td>0.78</td>
+</tr>
+<tr>
+<td>normal speed after</td>
+<td>0</td>
+<td>0.39</td>
+</tr>
+</tbody></table></div>
+<p>The convex model treats the contact as if it were climbing a ramp of slope <span class="nw"><span class="m">\mu</span>.</span> In a time-stepping loop with the gap term <span class="nw"><span class="m">\varphi/h</span>,</span> the lift does not grow. The body floats at the height where the terms balance:</p>
+<div class="mm">\varphi=h\,\mu\,|u_t|.</div>
+<p>The course tests this on a box sliding down a slope of 0.6 rad with <span class="nw"><span class="m">\mu=0.3</span>.</span> After 1 s at <span class="m">h=5</span> ms, the Coulomb solver reaches 3.1102 m/s, which matches <span class="m">g(\sin\alpha-\mu\cos\alpha)t</span> to every digit shown, with no gap. The convex solver reaches 3.1088 m/s and floats 4.66 mm above the slope. The formula predicts 4.66 mm. At <span class="m">h=10</span> ms the gap doubles. The artifact shrinks with the step size.</p>
+<figure class="demo" data-demo="slope" data-label="A box on an inclined plane with friction force arrows"><figcaption>Find the angle where sliding starts and compare tan(slope) with μ. Then make it slide and switch to the convex model: the gap readout becomes positive. Cut the solver sweeps to 1 or 2 to see an unconverged solve.</figcaption></figure>
+<h2>One solver, two laws</h2>
+<p>Both can be solved contact by contact. For the convex law, take a gradient step on the 3-vector and project onto the cone. For Coulomb, solve the normal first, then the tangent, and clip the tangent to a disc of radius <span class="nw"><span class="m">\mu f_n</span>.</span> The code differs in a few lines.</p>
+<figure>
+<svg viewBox="0 0 360 200" role="img" aria-label="Two friction cones. The convex projection moves a point to the nearest cone surface, changing the normal force. The Coulomb projection moves it horizontally, keeping the normal force." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--force)" stroke="none"/></marker></defs><g id="cone1"><path d="M85 165L30 45M85 165L140 45"/><path d="M85 170V30" stroke-dasharray="4 4"/><ellipse cx="85" cy="45" rx="55" ry="10"/></g><circle cx="158" cy="120" r="5" fill="currentColor" stroke="none"/><path d="M153 118L117 101" stroke="var(--force)" stroke-width="3" marker-end="url(#a2)"/><path d="M265 165L210 45M265 165L320 45"/><path d="M265 170V30" stroke-dasharray="4 4"/><ellipse cx="265" cy="45" rx="55" ry="10"/><circle cx="338" cy="120" r="5" fill="currentColor" stroke="none"/><path d="M332 120H289" stroke="var(--force)" stroke-width="3" marker-end="url(#a2)"/><g fill="currentColor" stroke="none" text-anchor="middle"><text x="85" y="192">convex: nearest point</text><text x="265" y="192">Coulomb: keep fₙ</text><text x="85" y="22">fₙ</text><text x="265" y="22">fₙ</text></g></svg>
+<figcaption>The convex projection raises the normal force to accommodate the tangent. That extra push is the lift.</figcaption>
+</figure><div class="code"><div class="cap"><span>rbd/contact.py</span><button type="button" class="copy">Copy</button></div><pre>def project_cone(f, mu):
+    <i>"""Closest point to f = (t1, t2, n) in the cone |f_t| &lt;= mu * f_n."""</i>
+    t, n = np.linalg.norm(f[:2]), f[2]
+    if t &lt;= mu * n:
+        return f
+    if mu * t &lt;= -n:
+        return np.zeros(3)
+    n_new = (n + mu * t) / (1 + mu**2)
+    return np.r_[f[:2] * (mu * n_new / t), n_new]
+
+def solve_contacts(A, b, mu, law="coulomb", iters=200, tol=1e-10, f0=None):
+    <i>"""Projected Gauss-Seidel. A f + b is the contact velocity after the impulse f.
+
+    law="coulomb": non-convex Coulomb friction (NCP), normal then tangent.
+    law="convex":  min 1/2 f'Af + b'f over the cones (CCP), a convex problem.
+    """</i>
+    f = np.zeros(len(b)) if f0 is None else f0.copy()
+    for _ in range(iters):
+        change = 0.0
+        for k in range(0, len(b), 3):
+            s, old = slice(k, k + 3), f[k:k + 3].copy()
+            Akk = A[s, s]
+            if law == "convex":
+                g = A[s] @ f + b[s]
+                f[s] = project_cone(old - g / np.linalg.eigvalsh(Akk)[-1], mu)
+            else:
+                f[k + 2] = max(0.0, old[2] - (A[k + 2] @ f + b[k + 2]) / Akk[2, 2])
+                g = A[k:k + 2] @ f + b[k:k + 2]
+                t = f[k:k + 2] - g / np.linalg.eigvalsh(Akk[:2, :2])[-1]
+                size, limit = np.linalg.norm(t), mu * f[k + 2]
+                f[k:k + 2] = t if size &lt;= limit else t * (limit / size)
+            change = max(change, np.abs(f[s] - old).max())
+        if change &lt; tol:
+            break
+    return f</pre></div>
+<h2>What real engines choose</h2>
+<p>A 2024 comparison by <a href="https://arxiv.org/abs/2304.06372">Le Lidec and co-authors</a> sorts simulators by the law they relax. The table below summarises its classification, with details from each project&#39;s own documentation.</p>
+<div class="scroll"><div class="tbl"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Keeps</th>
+<th>Bends</th>
+<th>Seen in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LCP, pyramid instead of cone</td>
+<td>Signorini</td>
+<td>Coulomb&#39;s round cone</td>
+<td>ODE, Bullet, DART</td>
+</tr>
+<tr>
+<td>CCP, convex</td>
+<td>Coulomb cone, maximum dissipation</td>
+<td>Signorini</td>
+<td>MuJoCo, Drake</td>
+</tr>
+<tr>
+<td>Per-contact bisection</td>
+<td>Signorini, Coulomb cone</td>
+<td>maximum dissipation</td>
+<td>RaiSim</td>
+</tr>
+<tr>
+<td>NCP, solved directly</td>
+<td>all three</td>
+<td>convergence guarantees</td>
+<td>staggered projections, PGS on the NCP</td>
+</tr>
+</tbody></table></div>
+</div><ul>
+<li><strong>MuJoCo</strong> drops strict complementarity on purpose and adds the softness <span class="m">R</span> of lecture 9. The problem becomes strictly convex, and its default solver is a Newton method. The <a href="https://mujoco.readthedocs.io/en/stable/computation/">documentation</a> describes slow slip under load as a side effect of soft friction, with an optional &quot;noslip&quot; pass to suppress it.</li>
+<li><strong>Drake</strong> offers <a href="https://arxiv.org/abs/2110.10107">SAP</a>, an unconstrained convex formulation of compliant contact with a proof of global convergence.</li>
+<li><strong>Newton</strong>, a newer GPU engine, <a href="https://newton-physics.github.io/newton/1.0.0/api/newton_solvers.html">ships several solvers</a> behind one interface. They include MuJoCo, XPBD, a Featherstone articulated-body solver, and Kamino, which works in maximal coordinates.</li>
+</ul>
+<p>A pyramid with four sides inscribed in the cone gives full friction <span class="m">\mu</span> along its corner directions, but only <span class="m">\mu/\sqrt2</span> along the diagonals between them. A box pushed diagonally then slides too easily.</p>
+<h2>Limits you should know</h2>
+<ul>
+<li><strong>No solution guarantee.</strong> Rigid bodies with Coulomb friction can reach states with no consistent finite force (Painlevé&#39;s paradox). Impulse-based time stepping avoids the worst of it.</li>
+<li><strong>No convergence guarantee.</strong> Projected Gauss–Seidel on the NCP usually works, but nothing ensures it. On the convex problem it does converge.</li>
+<li><strong>Non-unique forces.</strong> Motion may be well determined while individual contact forces are not. Do not train a controller on the force at one corner of a box.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>For the example with <span class="m">A=I</span> and <span class="nw"><span class="m">b_c=(1,0,-0.05)</span>,</span> solve the convex problem by hand.</li>
+</ol>
+<details><summary>Solution</summary><p>With <span class="nw"><span class="m">A=I</span>,</span> the solution is the projection of <span class="m">-b_c=(-1,0,0.05)</span> on the cone. With tangent size <span class="m">t=1</span> and <span class="nw"><span class="m">n=0.05</span>:</span> <span class="m">f_n=(n+\mu t)/(1+\mu^2)=0.55/1.25=0.44</span> and <span class="nw"><span class="m">|f_t|=\mu f_n=0.22</span>.</span> Then <span class="nw"><span class="m">u=f+b_c=(0.78,0,0.39)</span>,</span> and <span class="m">0.39=0.5\times0.78</span> as promised.</p>
+</details><ol start="2">
+<li>When do the convex and Coulomb solutions coincide?</li>
+</ol>
+<details><summary>Solution</summary><p>When <span class="m">\mu|u_t|=0</span> at every contact: everything sticks, or friction is zero. Grasping and standing are therefore handled well by convex solvers, and fast sliding is where they differ.</p>
+</details><ol start="3">
+<li>A block sits on a slope with <span class="nw"><span class="m">\tan\alpha&lt;\mu</span>.</span> A penalty model uses viscous friction <span class="m">f_t=-c\,u_t</span> clipped at <span class="nw"><span class="m">\mu f_n</span>.</span> Does the block stay still?</li>
+</ol>
+<details><summary>Solution</summary><p>No. Holding against gravity needs <span class="nw"><span class="m">f_t=mg\sin\alpha</span>,</span> which requires a steady creep <span class="nw"><span class="m">u_t=mg\sin\alpha/c</span>.</span> A larger <span class="m">c</span> reduces the creep and makes the equations stiffer.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l9"><small>Previous</small>Contact: unilateral constraints and impulses</a><a href="#l11" class="nx"><small>Next</small>Control laws from the dynamics algorithms</a></nav></section>
+<section class="view" id="l11" data-title="Control laws from the dynamics algorithms" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 11 of 13</p><h1>Control laws from the dynamics algorithms</h1><p class="lead">Every classic robot control law is one or two calls to the functions you have already written.</p></div></div>
+<article class="wrap">
+<p>Throughout, the plant is</p>
+<div class="mm">M(q)\ddot q+C(q,\dot q)\dot q+g(q)=\tau.</div>
+<h2>Passivity, the property to exploit</h2>
+<p>Total energy changes only through the motors: <span class="m">\dot E=\dot q^\top\tau</span> (verified numerically in lecture 7). In terms of matrices, <span class="m">C</span> can be chosen so that <span class="m">\dot M-2C</span> is skew-symmetric, and then</p>
+<div class="mm">\dot q^\top(\dot M-2C)\dot q=0.</div>
+<p>This is lecture 5&#39;s <span class="nw"><span class="m">V^\top\operatorname{ad}_V^\top GV=0</span>,</span> summed over the bodies.</p>
+<h2>PD plus gravity compensation</h2>
+<p>To hold a set point <span class="nw"><span class="m">q_d</span>,</span> with <span class="nw"><span class="m">e=q_d-q</span>,</span> use</p>
+<div class="mm">\tau=K_pe-K_d\dot q+g(q).</div>
+<p>Try the Lyapunov function made of kinetic energy and virtual spring energy:</p>
+<div class="mm">\mathcal V=\tfrac12\dot q^\top M\dot q+\tfrac12e^\top K_pe.</div>
+<p>Differentiate and use the skew property:</p>
+<div class="mm">\dot{\mathcal V}=\dot q^\top(\tau-g-K_pe)=-\dot q^\top K_d\dot q\le0.</div>
+<p>By LaSalle&#39;s principle, motion stops only where <span class="nw"><span class="m">\dot q\equiv0</span>.</span> There the dynamics force <span class="nw"><span class="m">K_pe=0</span>.</span> The set point is globally asymptotically stable, and the law needs no mass matrix. An error in the gravity model shows up as a constant offset, <span class="nw"><span class="m">e=K_p^{-1}\Delta g</span>.</span></p>
+<h2>Computed torque</h2>
+<p>For tracking a trajectory, cancel the nonlinearity. This is feedback linearisation, and RNEA does it in one call:</p>
+<aside><div class="mm">\tau=\text{RNEA}\big(q,\dot q,\ \ddot q_d+K_d\dot e+K_pe\big)</div>
+<p>If the model is exact, <span class="nw"><span class="m">\ddot e+K_d\dot e+K_pe=0</span>.</span></p>
+</aside><p>Each joint becomes an independent second-order system. Take <span class="m">K_d=2\sqrt{K_p}</span> for critical damping. With model error, a residual <span class="m">M^{-1}\Delta</span> drives the error equation, so high gains, integral action or adaptation are needed.</p>
+<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def computed_torque(model, q, v, qd, vd, ad_, Kp, Kd):
+    <i>"""Feedback linearisation: rnea evaluated at a corrected acceleration."""</i>
+    e = np.array(qd) - np.array(q)
+    return rnea(model, q, v, ad_ + Kd * (vd - v) + Kp * e)
+
+def gravity_pd(model, q, v, qd, Kp, Kd):
+    e = np.array(qd) - np.array(q)
+    return Kp * e - Kd * v + bias(model, q, np.zeros(model.nv))</pre></div>
+<figure class="demo" data-demo="track" data-label="A three-joint arm tracking a moving target with a choice of controllers"><figcaption>Compare the rms error of the three laws on the same trajectory. Then add a 1 kg payload that the controller does not know about: the ranking reverses.</figcaption></figure>
+<p>Measured on this trajectory, as rms joint error after the first second:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Controller</th>
+<th>Exact model</th>
+<th>1 kg unknown payload</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PD</td>
+<td>8.8°</td>
+<td>16.6°</td>
+</tr>
+<tr>
+<td>PD + gravity</td>
+<td>1.5°</td>
+<td>8.7°</td>
+</tr>
+<tr>
+<td>computed torque</td>
+<td>0.05°</td>
+<td>22.8°</td>
+</tr>
+</tbody></table></div>
+<p>Computed torque goes from best to worst. The reason is in the formula: its stiffness in torque units is <span class="nw"><span class="m">M(q)K_p</span>,</span> not <span class="nw"><span class="m">K_p</span>.</span> The last link has an inertia of only 0.053 kg·m², so <span class="m">K_p=100</span> gives about 5 N·m/rad there, against 60 for the plain PD law. Model-based control is as good as the model. When a load may be unknown, raise the gains, add integral action, or estimate the load.</p>
+<h2>Task-space control</h2>
+<p>To command the end point directly, use <span class="m">\dot x=J\dot q</span> and differentiate: <span class="nw"><span class="m">\ddot x=J\ddot q+\dot J\dot q</span>.</span> Substitute the dynamics, and the end point behaves like a mass:</p>
+<div class="mm">\Lambda\,\ddot x+\cdots=F,\qquad\Lambda=(JM^{-1}J^\top)^{-1},\qquad\tau=J^\top F+\cdots</div>
+<p><span class="m">\Lambda</span> is the <strong>operational-space inertia</strong>, the inverse of the Delassus matrix of lecture 9. A contact solver and a task-space controller ask the same question: how heavy is the robot at this point, in this direction? Near a singularity <span class="m">JM^{-1}J^\top</span> loses rank, <span class="m">\Lambda</span> blows up, and the inverse must be damped.</p>
+<h2>Attitude control on SO(3)</h2>
+<p>For orientation, &quot;<span class="m">q_d-q</span>&quot; has no meaning. Use the logarithm from lecture 1. With body rates <span class="m">\omega</span> and a constant target <span class="nw"><span class="m">R_d</span>:</span></p>
+<div class="mm">\phi=\log(R_d^\top R),\qquad \tau=-k_p\phi-k_\omega\omega.</div>
+<p>Is it stable? Take</p>
+<div class="mm">\mathcal V=\tfrac12k_p|\phi|^2+\tfrac12\omega^\top I\omega.</div>
+<p>We need <span class="nw"><span class="m">\dot\phi</span>.</span> By lecture 3, <span class="nw"><span class="m">\dot\phi=J_r^{-1}(\phi)\,\omega</span>,</span> and every correction term in <span class="m">J_r^{-1}</span> starts with <span class="nw"><span class="m">\phi\times</span>,</span> so it is orthogonal to <span class="nw"><span class="m">\phi</span>.</span> Hence</p>
+<div class="mm">\phi^\top\dot\phi=\phi^\top\omega.</div>
+<p>The gyroscopic torque <span class="m">\omega\times I\omega</span> does no work, so</p>
+<div class="mm">\begin{aligned}\dot{\mathcal V}&amp;=k_p\phi^\top\omega+\omega^\top(-k_p\phi-k_\omega\omega)\\&amp;=-k_\omega|\omega|^2\le0.\end{aligned}</div>
+<p>The proof looks like the scalar one, because the geometry was handled by the logarithm. No Euler angles appear, so there is no gimbal lock.</p>
+<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def attitude(R, w, Rd, I, kp, kw):
+    <i>"""Geometric PD on SO(3) for a set-point Rd. Body-frame torque."""</i>
+    e = log3(Rd.T @ R)
+    return -kp * e - kw * w + np.cross(w, I @ w)</pre></div>
+<p><strong>The catch is topological.</strong> <span class="m">\phi</span> jumps at a rotation of <span class="nw"><span class="m">\pi</span>.</span> No continuous feedback can make one attitude globally attractive on <span class="nw"><span class="m">SO(3)</span>,</span> since the space of rotations closes on itself. The best possible is <em>almost</em> global stability. Practical controllers accept this or add a hybrid switch. For tracking control of a full quadrotor on <span class="nw"><span class="m">SE(3)</span>,</span> with stability proofs of this type, see <a href="https://arxiv.org/abs/1003.2005">Lee, Leok and McClamroch</a>.</p>
+<h2>Exercises</h2>
+<ol>
+<li>A 1 kg payload hangs at the tip of a 0.4 m link held level by PD plus gravity with <span class="m">K_p=60</span> N·m/rad. The controller does not know about the payload. Estimate the error at that joint.</li>
+</ol>
+<details><summary>Solution</summary><p><span class="m">\Delta g=1\times9.81\times0.4=3.92</span> N·m, so <span class="m">e\approx3.92/60=0.065</span> rad, or 3.7°.</p>
+</details><ol start="2">
+<li>Why not apply <span class="m">\tau=M(\ddot q_d+K_d\dot e+K_pe)+C\dot q+g</span> by building <span class="m">M</span> and <span class="m">C</span> explicitly?</li>
+</ol>
+<details><summary>Solution</summary><p>It gives the same number with more work. RNEA evaluates the whole right side in <span class="m">O(n)</span> and never forms either matrix.</p>
+</details><ol start="3">
+<li>Could you use <span class="m">\phi=\log R-\log R_d</span> as the attitude error?</li>
+</ol>
+<details><summary>Solution</summary><p>It is zero at the target, but its derivative mixes the two Jacobians <span class="m">J_r^{-1}(\log R)</span> and the argument above fails. It also depends on the choice of world frame. <span class="m">\log(R_d^\top R)</span> does not change if both rotations are multiplied on the left by the same matrix.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l10"><small>Previous</small>Friction: cones, solvers and their trade-offs</a><a href="#l12" class="nx"><small>Next</small>Optimal control on the manifold and through contact</a></nav></section>
+<section class="view" id="l12" data-title="Optimal control on the manifold and through contact" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 12 of 13</p><h1>Optimal control on the manifold and through contact</h1><p class="lead">Linearise in the tangent space and LQR works unchanged; treat contact forces as decision variables and balance becomes a small convex program.</p></div></div>
+<article class="wrap">
+<h2>Linearising a simulator</h2>
+<p>Let the state be <span class="m">(q,\dot q)</span> where <span class="m">q</span> may contain poses. A small deviation is a vector <span class="m">\delta=(\delta_q,\delta_v)</span> with</p>
+<div class="mm">q=\bar q\oplus\delta_q,\qquad T=\bar T\,e^{\hat\delta_q}\ \text{ for poses}.</div>
+<p>Then <span class="m">\dot\delta=A\delta+B\,\delta\tau</span> is an ordinary linear system of size <span class="nw"><span class="m">2n_v</span>.</span> For 18 degrees of freedom it is <span class="nw"><span class="m">36\times36</span>.</span> The pose contributes 6 numbers, never 16 or 7. (For a pose with <span class="nw"><span class="m">\bar V\ne0</span>,</span> lecture 3 adds a term: <span class="m">\dot\delta_q=\delta_v-\operatorname{ad}_{\bar V}\delta_q</span>.)</p>
+<p>Finite differences are the easy way to get <span class="m">A</span> and <span class="nw"><span class="m">B</span>.</span> <a href="https://hal.laas.fr/hal-01790971v1">Analytical derivatives of RNEA and ABA</a>, as implemented in Pinocchio, give the same matrices at a cost of microseconds.</p>
+<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def linearise(model, q, v, tau, B, eps=1e-5):
+    <i>"""xdot = A x + B u around an equilibrium; x = (tangent offset, dv)."""</i>
+    n = model.nv
+    A = np.zeros((2 * n, 2 * n))
+    A[:n, n:] = np.eye(n)
+    for k in range(n):
+        d = np.zeros(n)
+        d[k] = eps
+        A[n:, k] = (aba(model, model.integrate(q, d), v, tau)
+                    - aba(model, model.integrate(q, -d), v, tau)) / (2 * eps)
+        A[n:, n + k] = (aba(model, q, v + d, tau) - aba(model, q, v - d, tau)) / (2 * eps)
+    base = aba(model, q, v, tau)
+    Bx = np.vstack([np.zeros_like(B),
+                    np.column_stack([aba(model, q, v, tau + b) - base for b in B.T])])
+    return A, Bx
+
+def dlqr(A, B, Q, R, h, iters=20000):
+    <i>"""Discrete LQR by Riccati iteration after a simple Euler discretisation."""</i>
+    Ad_, Bd = np.eye(len(A)) + h * A, h * B
+    P = Q.copy()
+    for _ in range(iters):
+        K = np.linalg.solve(R + Bd.T @ P @ Bd, Bd.T @ P @ Ad_)
+        Pn = Q + Ad_.T @ P @ (Ad_ - Bd @ K)
+        if np.abs(Pn - P).max() &lt; 1e-9 * np.abs(Pn).max():
+            break
+        P = Pn
+    return K</pre></div>
+<h2>LQR on an underactuated robot</h2>
+<p>The <strong>acrobot</strong> is our two-rod chain with a motor at the elbow only. Upright, with <span class="nw"><span class="m">q=(\pi,0)</span>,</span> the code gives</p>
+<div class="mm">\begin{bmatrix}\ddot\delta_1\\\ddot\delta_2\end{bmatrix}=\begin{bmatrix}12.6&amp;-12.6\\-16.8&amp;46.2\end{bmatrix}\begin{bmatrix}\delta_1\\\delta_2\end{bmatrix}+\begin{bmatrix}-4.29\\13.7\end{bmatrix}\tau_2.</div>
+<p>It is open-loop unstable but controllable, so LQR applies. With <span class="nw"><span class="m">Q=\operatorname{diag}(10,10,1,1)</span>,</span> <span class="m">R=1</span> and <span class="m">h=5</span> ms:</p>
+<div class="mm">\tau_2=-Kx,\qquad K=[-295,\,-74.7,\,-108,\,-32.0].</div>
+<figure class="demo" data-demo="acrobot" data-label="A two-link robot balancing upright with a motor at the elbow"><figcaption>Raise the starting tilt until it falls: 1.7° recovers, 2° does not. Then return to 1.5° and lower the torque limit. Below about 4 N·m it can no longer save itself.</figcaption></figure>
+<p>The result shows both the power and the limit of linear control. In the Python run, a tilt of 0.03 rad recovers fully, while 0.05 rad diverges even with unlimited torque. The linear model is valid only near the point where you built it. To swing up from hanging, or to widen the region, you need a nonlinear method.</p>
+<h2>Trajectory optimisation</h2>
+<p>Iterative LQR (iLQR/DDP) extends the same idea. Simulate a trajectory, linearise along it, solve the time-varying Riccati recursion backward, and update the controls forward. Repeat until converged. On a manifold, only three operations change, namely the three habits of lecture 3: the update uses <span class="nw"><span class="m">\oplus</span>,</span> the state error uses <span class="nw"><span class="m">\log</span>,</span> and derivatives live in the tangent space. Model predictive control runs this loop online over a short horizon.</p>
+<h2>Balance as a force problem</h2>
+<p>A legged robot has no motor on its torso. Only the ground can push it. For feet at positions <span class="m">p_i</span> relative to the centre of mass, the total wrench on the robot is</p>
+<div class="mm">W=\sum_i\begin{bmatrix}p_i\times f_i\\f_i\end{bmatrix}=\mathcal G f.</div>
+<p>So a balance controller works in three steps:</p>
+<ol>
+<li><strong>Choose the wrench</strong> you want, from an <span class="m">SE(3)</span> PD law on the torso.</li>
+<li><strong>Distribute</strong> it over the feet, respecting friction:</li>
+</ol>
+<div class="mm">\min_{f_i\in K}\ \tfrac12|\mathcal Gf-W|^2+\tfrac\varepsilon2|f|^2.</div>
+<ol start="3">
+<li><strong>Map</strong> the forces to motors: <span class="m">\tau=-J_c^\top f+g(q)</span> on the actuated joints.</li>
+</ol>
+<p>Step 2 expands to <span class="m">\tfrac12f^\top(\mathcal G^\top\mathcal G+\varepsilon I)f-W^\top\mathcal Gf</span> over friction cones. That is <strong>exactly the convex contact problem</strong> of lecture 10. The simulator finds forces that explain the motion, and the controller finds forces that produce it. One function serves both:</p>
+<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def distribute(points, wrench, mu, eps=1e-6, iters=2000):
+    <i>"""Contact forces in friction cones whose total (moment, force) is `wrench`.
+
+    points are relative to the moment centre, on flat ground (normal = z).
+    Least squares over cones: the same convex problem as the contact solver.
+    """</i>
+    W = np.vstack([np.hstack([hat(p) for p in points]),
+                   np.hstack([np.eye(3)] * len(points))])
+    A = W.T @ W + eps * np.eye(W.shape[1])
+    return solve_contacts(A, -W.T @ wrench, mu, "convex", iters).reshape(-1, 3)</pre></div>
+<p>Full whole-body controllers add <span class="m">\ddot q</span> as a decision variable, with <span class="m">M\ddot q+b=\tau+J_c^\top f</span> as a linear equality and torque limits as inequalities. The result is a quadratic program solved at every control tick.</p>
+<h2>The difficulty with gradients through contact</h2>
+<p>Through a contact event, the map from controls to motion has kinks and jumps. With hard contact, the gradient with respect to a force that has not yet made contact is exactly zero, so an optimiser gets no hint to reach out and touch. Three common responses:</p>
+<ul>
+<li><strong>Smooth the physics:</strong> soften contacts (the <span class="m">R</span> of lecture 9) while optimising, then harden.</li>
+<li><strong>Fix the schedule:</strong> decide in advance which feet touch and when, and optimise in between. Within each mode the problem is smooth.</li>
+<li><strong>Sample:</strong> reinforcement learning and sampling-based MPC average over noise, which smooths the landscape without derivatives. This is why fast parallel simulation matters so much.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>Show that the acrobot linearisation is consistent with <span class="m">M\ddot\delta=-\partial g/\partial q\,\delta</span>, using <span class="m">M=\begin{bmatrix}2.667&amp;0.833\\0.833&amp;0.333\end{bmatrix}</span>.</li>
+</ol>
+<details><summary>Solution</summary><p>About the upright position the gravity stiffness is <span class="m">-\begin{bmatrix}19.62&amp;4.905\\4.905&amp;4.905\end{bmatrix}</span>. Since <span class="nw"><span class="m">\det M=0.1944</span>,</span> the first row of <span class="m">M^{-1}</span> is <span class="nw"><span class="m">(1.714,-4.286)</span>.</span> Then <span class="m">1.714\times19.62-4.286\times4.905=12.6</span> and <span class="nw"><span class="m">1.714\times4.905-4.286\times4.905=-12.6</span>.</span> The second column of <span class="m">M^{-1}</span> is the input vector <span class="nw"><span class="m">(-4.29,13.7)</span>.</span></p>
+</details><ol start="2">
+<li>A robot stands on flat ground with <span class="nw"><span class="m">\mu=0.5</span>.</span> What is the largest horizontal acceleration it can give its centre of mass while its height stays constant?</li>
+</ol>
+<details><summary>Solution</summary><p>Vertical balance fixes <span class="nw"><span class="m">\sum f_n=mg</span>.</span> Friction allows <span class="nw"><span class="m">|\sum f_t|\le\mu mg</span>,</span> so <span class="m">a\le\mu g=4.9</span> m/s². The moments must also balance, which keeps the centre of pressure inside the feet and usually gives a tighter limit.</p>
+</details><ol start="3">
+<li>Why plan with a smaller <span class="m">\mu</span> than you believe the floor has?</li>
+</ol>
+<details><summary>Solution</summary><p>A force on the edge of the cone leaves no margin: any disturbance or model error starts a slip, and the available force then no longer matches the plan. The capstone controller assumes 0.4 on a floor of 0.6.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l11"><small>Previous</small>Control laws from the dynamics algorithms</a><a href="#l13" class="nx"><small>Next</small>Capstone: assembling the framework</a></nav></section>
+<section class="view" id="l13" data-title="Capstone: assembling the framework" hidden>
+<div class="top"><div class="wrap"><p class="num">Lecture 13 of 13</p><h1>Capstone: assembling the framework</h1><p class="lead">Twelve lectures fit in about 500 lines of Python, enough to stand a quadruped on frictional ground.</p></div></div>
+<article class="wrap">
+<h2>The architecture</h2>
+<figure>
+<svg viewBox="0 0 360 300" role="img" aria-label="Loop of one simulation step: controller, bias and mass matrix, contact detection, contact solve, exponential update, back to the controller." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor" stroke="none"/></marker></defs><rect x="60" y="6" width="230" height="40"/><rect x="60" y="68" width="230" height="40"/><rect x="60" y="130" width="230" height="40"/><rect x="60" y="192" width="230" height="40" stroke="var(--force)" stroke-width="3"/><rect x="60" y="254" width="230" height="40"/><g marker-end="url(#a3)"><path d="M175 46V66"/><path d="M175 108V128"/><path d="M175 170V190"/><path d="M175 232V252"/><path d="M290 274H330V26H293"/></g><g fill="currentColor" stroke="none" text-anchor="middle"><text x="175" y="31">control law: τ (11, 12)</text><text x="175" y="93">free velocity: M, b (6, 7)</text><text x="175" y="155">contacts: gaps, J (4, 9)</text><text x="175" y="217">cone solve: impulses f (9, 10)</text><text x="175" y="279">T ← T exp(hV) (1, 2, 8)</text></g><g fill="currentColor" stroke="none"><text transform="translate(348 150) rotate(-90)" text-anchor="middle">next step</text></g></svg>
+<figcaption>One simulation step. The numbers are the lectures that supply each box.</figcaption>
+</figure><div class="code"><div class="cap"><span>rbd/simulate.py</span><button type="button" class="copy">Copy</button></div><pre>def step(model, q, v, tau, h, points=(), plane=None, law="coulomb",
+         iters=100, beta=0.2, restitution=0.0):
+    <i>"""One semi-implicit step with contact impulses. Returns q, v, impulses."""</i>
+    if plane is None:
+        v = v + h * aba(model, q, v, tau)
+        return model.integrate(q, h * v), v, None
+    M = crba(model, q)
+    v_free = v + h * np.linalg.solve(M, tau - bias(model, q, v))
+    J, gap = detect(model, q, points, plane)
+    f = np.zeros(len(J))
+    if len(J):
+        MiJt = np.linalg.solve(M, J.T)
+        b = J @ v_free
+        <i># allowed approach speed: gap/h when apart, gentle push-out when inside</i>
+        b[2::3] += np.where(gap &gt; 0, gap / h, beta * gap / h)
+        vn = (J @ v)[2::3]
+        b[2::3] += np.where((gap &lt;= 0) &amp; (vn &lt; -0.05), restitution * vn, 0.0)
+        f = solve_contacts(J @ MiJt, b, plane.mu, law, iters)
+        v_free = v_free + MiJt @ f
+    return model.integrate(q, h * v_free), v_free, f</pre></div>
+<p>Keep the layers separate. <code>lie</code> knows nothing of robots. <code>dynamics</code> knows nothing of contacts. The solver sees only <span class="nw"><span class="m">A</span>,</span> <span class="m">b_c</span> and <span class="nw"><span class="m">\mu</span>.</span> You can then replace any one of them, for example the solver by a Newton method, without touching the rest.</p>
+<h2>The robot</h2>
+<p>The quadruped has a floating torso and four legs of three hinges, 18 degrees of freedom with 12 motors. In the notation of lecture 4 it is thirteen lines of data: a parent index, a home pose, a screw and an inertia for each body.</p>
+<div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre>def quadruped():
+    <i>"""Floating torso with four 3-joint legs and point feet. 18 degrees of freedom."""</i>
+    bodies = [Body(-1, np.eye(4), FREE,
+                   spatial_inertia(8.0, box_inertia(8.0, .5, .25, .12)))]
+    feet, thigh, shank = [], 0.25, 0.25
+    for sx in (1, -1):
+        for sy in (1, -1):
+            k = len(bodies)
+            bodies += [
+                Body(0, trans(sx * .22, sy * .14, 0), revolute((1, 0, 0)),
+                     spatial_inertia(.4, np.eye(3) * 4e-4)),
+                Body(k, trans(0, sy * .05, 0), revolute((0, 1, 0)),
+                     spatial_inertia(.6, box_inertia(.6, .04, .04, thigh), (0, 0, -thigh / 2))),
+                Body(k + 1, trans(0, 0, -thigh), revolute((0, 1, 0)),
+                     spatial_inertia(.2, box_inertia(.2, .03, .03, shank), (0, 0, -shank / 2)))]
+            feet.append((k + 2, np.array([0, 0, -shank])))
+    return Model(bodies), feet</pre></div>
+<h2>The result</h2>
+<figure class="demo" data-demo="quadruped" data-label="A four-legged robot swaying on its feet with ground reaction forces drawn as arrows"><figcaption>The torso follows a swaying, yawing target using only ground forces. Push it: the feet hold. Then lower the floor friction to 0.3, below the 0.4 that the controller assumes, and push again. The feet slip.</figcaption></figure>
+<p>In the Python version (2 ms steps, 4 s), the torso follows a target that sways 4 cm, bobs 2 cm and turns 0.15 rad. After the first second the error stays under 0.07 rad and 18 mm. The feet drift by 0.2 mm in total. Most of that is lag, because the PD law has no feedforward. Adding the target&#39;s velocity to the damping term cuts the error to about 0.005 rad and 2 mm.</p>
+<p>Five results from the course are at work in each step: the product of exponentials places the feet, RNEA gives the bias, CRBA the mass matrix, projected Gauss–Seidel the friction forces, and the exponential map advances the torso.</p>
+<h2>A test plan that finds bugs</h2>
+<p>Build in this order, and do not move on until each line passes:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lie</td>
+<td><span class="m">\exp</span> against a power series; <span class="m">\log\exp\xi=\xi</span> near <span class="m">0</span> and <span class="m">\pi</span></td>
+</tr>
+<tr>
+<td>Kinematics</td>
+<td>Jacobian against finite differences on <span class="m">SE(3)</span></td>
+</tr>
+<tr>
+<td>Dynamics</td>
+<td>ABA inverts RNEA; CRBA equals repeated RNEA; <span class="m">\dot E=\tau^\top\dot q</span></td>
+</tr>
+<tr>
+<td>Integrator</td>
+<td>order of convergence; conserved momentum</td>
+</tr>
+<tr>
+<td>Contact</td>
+<td>box on a slope: sticks below <span class="nw"><span class="m">\tan^{-1}\mu</span>,</span> slides at <span class="m">g(\sin\alpha-\mu\cos\alpha)</span></td>
+</tr>
+<tr>
+<td>Control</td>
+<td>convergence on the exact model, then with a wrong payload</td>
+</tr>
+</tbody></table></div>
+<p>The course code has all of these.</p>
+<h2>Where to go next</h2>
+<p><strong>Projects, in rising difficulty</strong></p>
+<ol>
+<li>Add joint limits. They are one-dimensional contacts: a gap, a Jacobian row of zeros and a one, and <span class="nw"><span class="m">f\ge0</span>.</span></li>
+<li>Add implicit joint damping by replacing <span class="m">M</span> with <span class="m">M+hD</span> (lecture 8).</li>
+<li>Warm-start the contact solver with the previous step&#39;s impulses and measure the sweeps saved.</li>
+<li>Swing up the acrobot by pumping energy, then hand over to the LQR.</li>
+<li>Replace projected Gauss–Seidel with a Newton method on the regularised convex problem, and compare on a tall stack.</li>
+<li>Make the quadruped trot: alternate diagonal foot pairs and plan the swing feet.</li>
+</ol>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Lynch and Park, <a href="https://hades.mech.northwestern.edu/index.php/Modern_Robotics"><em>Modern Robotics</em></a>, free preprint. Chapters 3 to 5, 8 and 11 match lectures 1 to 7 and 11 with the same screw notation.</li>
+<li>Featherstone, <em>Rigid Body Dynamics Algorithms</em> (Springer, 2008). The standard reference for RNEA, CRBA and ABA.</li>
+<li>Solà, Deray and Atchuthan, <a href="https://arxiv.org/abs/1812.01537"><em>A micro Lie theory</em></a>. A compact table of every Jacobian you will need.</li>
+<li>Le Lidec and co-authors, <a href="https://arxiv.org/abs/2304.06372"><em>Contact Models in Robotics</em></a>. The best single map of contact solvers.</li>
+<li><a href="https://mujoco.readthedocs.io/en/stable/computation/">MuJoCo&#39;s computation chapter</a>. An engine explained by its authors, readable after lecture 10.</li>
+</ul>
+<h2>Exercises</h2>
+<ol>
+<li>In the step function, why is the contact term <span class="m">+\varphi/h</span> for open gaps but <span class="m">+\beta\varphi/h</span> for penetrations?</li>
+</ol>
+<details><summary>Solution</summary><p>For an open gap, <span class="m">\varphi/h</span> is the exact speed that closes it in one step, so nothing is lost by allowing it all. For a penetration, it would remove the whole error in one step and leave the body with that exit speed. A fraction spreads the correction over several steps.</p>
+</details><ol start="2">
+<li>Which parts of one step could run in parallel for many robots at once, and which part resists it?</li>
+</ol>
+<details><summary>Solution</summary><p>Separate robots are independent, so whole steps run in parallel across environments. That is how GPU engines train policies. Within one robot, the tree sweeps and Gauss–Seidel are sequential by nature. Jacobi-style or graph-coloured variants give up some convergence per sweep to gain parallelism.</p>
+</details><ol start="3">
+<li>Without the bias term for the legs, what would the controller get wrong?</li>
+</ol>
+<details><summary>Solution</summary><p>The foot forces would still carry the full weight, but the joint torques would omit the weight of the legs themselves. The actual ground forces would differ from the plan by that amount, and the torso would settle at an offset where the PD error made up the difference.</p>
+</details>
+
+</article>
+<nav class="step wrap" aria-label="Next and previous lecture"><a href="#l12"><small>Previous</small>Optimal control on the manifold and through contact</a><a href="#code" class="nx"><small>Next</small>Full Python source</a></nav></section>
+<section class="view" id="code" hidden><div class="top"><div class="wrap"><h1>Full Python source</h1><p class="lead">The package needs only NumPy. Every function shown in the lectures is copied from these files.</p></div></div><article class="wrap"><p>Put the files in the folders shown, then run <code>python tests/test_rbd.py</code> and <code>python examples/quadruped_stand.py</code>. Add an empty <code>rbd/__init__.py</code>.</p><details class="src"><summary>rbd/lie.py</summary><div class="code"><div class="cap"><span>rbd/lie.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""SO(3) and SE(3) by hand. Twists are V = (omega, v), wrenches F = (moment, force)."""</i>
+import numpy as np
+
+
+def hat(w):
+    <i>"""R^3 -&gt; so(3): hat(w) @ x == cross(w, x)."""</i>
+    return np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0.0]])
+
+
+def vee(W):
+    return np.array([W[2, 1], W[0, 2], W[1, 0]])
+
+
+def _abc(th):
+    <i>"""sin(t)/t, (1-cos t)/t^2, (t-sin t)/t^3, using series near zero."""</i>
+    if th &lt; 1e-3:
+        t2 = th * th
+        return 1 - t2 / 6, 0.5 - t2 / 24, 1 / 6 - t2 / 120
+    return np.sin(th) / th, (1 - np.cos(th)) / th**2, (th - np.sin(th)) / th**3
+
+
+def exp3(phi):
+    <i>"""Rodrigues' formula."""</i>
+    a, b, _ = _abc(np.linalg.norm(phi))
+    P = hat(phi)
+    return np.eye(3) + a * P + b * P @ P
+
+
+def log3(R):
+    <i>"""Inverse of exp3, with angle in [0, pi]."""</i>
+    s = 0.5 * vee(R - R.T)                       <i># axis * sin(theta)</i>
+    c = 0.5 * (np.trace(R) - 1)                  <i># cos(theta)</i>
+    th = np.arctan2(np.linalg.norm(s), c)
+    if th &lt; 1e-3:
+        return s * (1 + th**2 / 6)
+    if np.pi - th &gt; 1e-3:
+        return s * th / np.sin(th)
+    B = 0.5 * (R + R.T) - c * np.eye(3)          <i># (1 - cos) * axis axis^T</i>
+    k = np.argmax(np.diag(B))
+    axis = B[:, k] / np.linalg.norm(B[:, k])
+    return th * axis * (-1 if s @ axis &lt; 0 else 1)
+
+
+def left_jac3(phi):
+    <i>"""V(phi) = integral_0^1 exp(s*hat(phi)) ds, the left Jacobian of SO(3)."""</i>
+    _, b, c = _abc(np.linalg.norm(phi))
+    P = hat(phi)
+    return np.eye(3) + b * P + c * P @ P
+
+
+def exp6(xi):
+    <i>"""se(3) -&gt; SE(3). xi = (phi, rho)."""</i>
+    T = np.eye(4)
+    T[:3, :3] = exp3(xi[:3])
+    T[:3, 3] = left_jac3(xi[:3]) @ xi[3:]
+    return T
+
+
+def log6(T):
+    phi = log3(T[:3, :3])
+    return np.r_[phi, np.linalg.solve(left_jac3(phi), T[:3, 3])]
+
+
+def inv(T):
+    R, p = T[:3, :3], T[:3, 3]
+    out = np.eye(4)
+    out[:3, :3], out[:3, 3] = R.T, -R.T @ p
+    return out
+
+
+def Ad(T):
+    <i>"""6x6 matrix that moves a twist from the frame b to the frame a, T = T_ab."""</i>
+    R, p = T[:3, :3], T[:3, 3]
+    out = np.zeros((6, 6))
+    out[:3, :3] = out[3:, 3:] = R
+    out[3:, :3] = hat(p) @ R
+    return out
+
+
+def ad(V):
+    <i>"""Lie bracket as a matrix: ad(V) @ W == [V, W]."""</i>
+    out = np.zeros((6, 6))
+    out[:3, :3] = out[3:, 3:] = hat(V[:3])
+    out[3:, :3] = hat(V[3:])
+    return out
+
+
+def trans(x, y, z):
+    T = np.eye(4)
+    T[:3, 3] = x, y, z
+    return T</pre></div></details><details class="src"><summary>rbd/model.py</summary><div class="code"><div class="cap"><span>rbd/model.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""A robot is a list of bodies. Each body hangs from a parent by one joint."""</i>
+from dataclasses import dataclass, field
+import numpy as np
+from .lie import exp6, hat
+
+
+def spatial_inertia(m, Ic, c=(0, 0, 0)):
+    <i>"""6x6 inertia about the body frame. Ic is about the centre of mass c."""</i>
+    C = hat(np.asarray(c, float))
+    G = np.zeros((6, 6))
+    G[:3, :3] = np.asarray(Ic) - m * C @ C
+    G[:3, 3:] = m * C
+    G[3:, :3] = -m * C
+    G[3:, 3:] = m * np.eye(3)
+    return G
+
+
+def box_inertia(m, lx, ly, lz):
+    return m / 12 * np.diag([ly**2 + lz**2, lx**2 + lz**2, lx**2 + ly**2])
+
+
+@dataclass
+class Body:
+    parent: int          <i># index of the parent body, -1 for the world</i>
+    M: np.ndarray        <i># pose of this body in its parent when q = 0</i>
+    S: np.ndarray        <i># 6 x n joint screws, written in THIS body's frame</i>
+    G: np.ndarray        <i># 6 x 6 spatial inertia in this body's frame</i>
+
+    @property
+    def free(self):
+        return self.S.shape[1] == 6
+
+
+@dataclass
+class Model:
+    bodies: list
+    gravity: np.ndarray = field(default_factory=lambda: np.array([0, 0, -9.81]))
+
+    def __post_init__(self):
+        self.idx, k = [], 0
+        for b in self.bodies:
+            self.idx.append(slice(k, k + b.S.shape[1]))
+            k += b.S.shape[1]
+        self.nv = k
+
+    def neutral(self):
+        return [np.eye(4) if b.free else 0.0 for b in self.bodies]
+
+    def integrate(self, q, dv):
+        <i>"""q 'plus' dv: ordinary addition for angles, q @ exp(dv) for free bodies."""</i>
+        return [qi @ exp6(dv[s]) if b.free else qi + dv[s][0]
+                for b, qi, s in zip(self.bodies, q, self.idx)]
+
+
+def revolute(axis, point=(0, 0, 0)):
+    <i>"""Screw of a hinge through `point` along `axis`."""</i>
+    w = np.asarray(axis, float)
+    return np.r_[w, -np.cross(w, point)].reshape(6, 1)
+
+
+def prismatic(axis):
+    return np.r_[np.zeros(3), np.asarray(axis, float)].reshape(6, 1)
+
+
+FREE = np.eye(6)</pre></div></details><details class="src"><summary>rbd/dynamics.py</summary><div class="code"><div class="cap"><span>rbd/dynamics.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Kinematics and dynamics of a tree of rigid bodies."""</i>
+import numpy as np
+from .lie import Ad, ad, exp6, inv
+
+
+def joint_transforms(model, q):
+    <i>"""T_parent_child for every body: the local product of exponentials."""</i>
+    return [b.M @ (qi if b.free else exp6(b.S[:, 0] * qi))
+            for b, qi in zip(model.bodies, q)]
+
+
+def fk(model, q):
+    <i>"""World pose of every body."""</i>
+    out = []
+    for b, Tj in zip(model.bodies, joint_transforms(model, q)):
+        out.append(Tj if b.parent &lt; 0 else out[b.parent] @ Tj)
+    return out
+
+
+def body_jacobian(model, q, i):
+    <i>"""6 x nv matrix with V_i = J @ v, the twist in body i's own frame."""</i>
+    J, T = np.zeros((6, model.nv)), joint_transforms(model, q)
+    X, k = np.eye(6), i                       <i># X carries twists from k to i</i>
+    while k &gt;= 0:
+        b = model.bodies[k]
+        J[:, model.idx[k]] = X @ b.S
+        X = X @ Ad(inv(T[k]))
+        k = b.parent
+    return J
+
+
+def rnea(model, q, v, a, f_ext=None, gravity=True):
+    <i>"""Inverse dynamics: joint forces that produce acceleration a. O(n)."""</i>
+    n = len(model.bodies)
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    V, A, F = [None] * n, [None] * n, [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity] if gravity else np.zeros(6)
+    for i, b in enumerate(model.bodies):                     <i># outward</i>
+        Vp, Ap = (V[b.parent], A[b.parent]) if b.parent &gt;= 0 else (np.zeros(6), A0)
+        vJ = b.S @ v[model.idx[i]]
+        V[i] = X[i] @ Vp + vJ
+        A[i] = X[i] @ Ap + b.S @ a[model.idx[i]] + ad(V[i]) @ vJ
+        F[i] = b.G @ A[i] - ad(V[i]).T @ (b.G @ V[i])
+        if f_ext is not None:
+            F[i] = F[i] - f_ext[i]
+    tau = np.zeros(model.nv)
+    for i in reversed(range(n)):                             <i># inward</i>
+        b = model.bodies[i]
+        tau[model.idx[i]] = b.S.T @ F[i]
+        if b.parent &gt;= 0:
+            F[b.parent] = F[b.parent] + X[i].T @ F[i]
+    return tau
+
+
+def bias(model, q, v, f_ext=None):
+    <i>"""Coriolis, centrifugal and gravity terms: rnea with zero acceleration."""</i>
+    return rnea(model, q, v, np.zeros(model.nv), f_ext)
+
+
+def crba(model, q):
+    <i>"""Joint-space mass matrix by composite rigid bodies."""</i>
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    Gc = [b.G.copy() for b in model.bodies]
+    M = np.zeros((model.nv, model.nv))
+    for i in reversed(range(len(model.bodies))):
+        b = model.bodies[i]
+        if b.parent &gt;= 0:
+            Gc[b.parent] += X[i].T @ Gc[i] @ X[i]
+        F, k = Gc[i] @ b.S, i
+        M[model.idx[i], model.idx[i]] = b.S.T @ F
+        while model.bodies[k].parent &gt;= 0:
+            F, k = X[k].T @ F, model.bodies[k].parent
+            H = F.T @ model.bodies[k].S
+            M[model.idx[i], model.idx[k]] = H
+            M[model.idx[k], model.idx[i]] = H.T
+    return M
+
+
+def aba(model, q, v, tau, f_ext=None):
+    <i>"""Forward dynamics by articulated bodies. O(n), never forms M."""</i>
+    n = len(model.bodies)
+    X = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    V, c, GA, pA = [None] * n, [None] * n, [None] * n, [None] * n
+    for i, b in enumerate(model.bodies):                     <i># 1. velocities out</i>
+        vJ = b.S @ v[model.idx[i]]
+        V[i] = vJ if b.parent &lt; 0 else X[i] @ V[b.parent] + vJ
+        c[i] = ad(V[i]) @ vJ
+        GA[i] = b.G.copy()
+        pA[i] = -ad(V[i]).T @ (b.G @ V[i])
+        if f_ext is not None:
+            pA[i] = pA[i] - f_ext[i]
+    U, Dinv, u = [None] * n, [None] * n, [None] * n
+    for i in reversed(range(n)):                             <i># 2. inertias in</i>
+        b = model.bodies[i]
+        U[i] = GA[i] @ b.S
+        Dinv[i] = np.linalg.inv(b.S.T @ U[i])
+        u[i] = tau[model.idx[i]] - b.S.T @ pA[i]
+        if b.parent &gt;= 0:
+            Ga = GA[i] - U[i] @ Dinv[i] @ U[i].T
+            pa = pA[i] + Ga @ c[i] + U[i] @ Dinv[i] @ u[i]
+            GA[b.parent] = GA[b.parent] + X[i].T @ Ga @ X[i]
+            pA[b.parent] = pA[b.parent] + X[i].T @ pa
+    acc, A = np.zeros(model.nv), [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity]
+    for i, b in enumerate(model.bodies):                     <i># 3. accelerations out</i>
+        Ai = X[i] @ (A0 if b.parent &lt; 0 else A[b.parent]) + c[i]
+        qdd = Dinv[i] @ (u[i] - U[i].T @ Ai)
+        acc[model.idx[i]] = qdd
+        A[i] = Ai + b.S @ qdd
+    return acc
+
+
+def energy(model, q, v):
+    <i>"""Kinetic plus potential energy."""</i>
+    T, E = fk(model, q), 0.0
+    for i, b in enumerate(model.bodies):
+        Vi = body_jacobian(model, q, i) @ v
+        m = b.G[5, 5]
+        com = np.array([b.G[2, 4], b.G[0, 5], b.G[1, 3]]) / m   <i># from m*hat(c)</i>
+        E += 0.5 * Vi @ b.G @ Vi
+        E -= m * model.gravity @ (T[i][:3, :3] @ com + T[i][:3, 3])
+    return E</pre></div></details><details class="src"><summary>rbd/contact.py</summary><div class="code"><div class="cap"><span>rbd/contact.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Contact points against planes, and one solver for two friction laws."""</i>
+from dataclasses import dataclass
+import numpy as np
+from .dynamics import body_jacobian, fk
+from .lie import hat
+
+
+@dataclass
+class Plane:
+    <i>"""The solid is where normal . x &lt; offset."""</i>
+    normal: np.ndarray
+    offset: float = 0.0
+    mu: float = 0.6
+
+    def frame(self):
+        <i>"""Columns: tangent 1, tangent 2, normal."""</i>
+        n = self.normal / np.linalg.norm(self.normal)
+        t = np.cross(n, [0, 1, 0] if abs(n[1]) &lt; 0.9 else [1, 0, 0])
+        t /= np.linalg.norm(t)
+        return np.column_stack([t, np.cross(n, t), n])
+
+
+def contact_jacobian(model, q, i, point, C, T=None):
+    <i>"""3 x nv: velocity of `point` (fixed in body i) in the contact frame C."""</i>
+    T = fk(model, q)[i] if T is None else T
+    return C.T @ T[:3, :3] @ np.c_[-hat(point), np.eye(3)] @ body_jacobian(model, q, i)
+
+
+def detect(model, q, points, plane, margin=0.01):
+    <i>"""points: list of (body index, point in body frame). Returns J, gaps."""</i>
+    poses, C, rows, gaps = fk(model, q), plane.frame(), [], []
+    for i, r in points:
+        x = poses[i][:3, :3] @ r + poses[i][:3, 3]
+        gap = C[:, 2] @ x - plane.offset
+        if gap &lt; margin:
+            rows.append(contact_jacobian(model, q, i, r, C, poses[i]))
+            gaps.append(gap)
+    return (np.vstack(rows) if rows else np.zeros((0, model.nv))), np.array(gaps)
+
+
+def project_cone(f, mu):
+    <i>"""Closest point to f = (t1, t2, n) in the cone |f_t| &lt;= mu * f_n."""</i>
+    t, n = np.linalg.norm(f[:2]), f[2]
+    if t &lt;= mu * n:
+        return f
+    if mu * t &lt;= -n:
+        return np.zeros(3)
+    n_new = (n + mu * t) / (1 + mu**2)
+    return np.r_[f[:2] * (mu * n_new / t), n_new]
+
+
+def solve_contacts(A, b, mu, law="coulomb", iters=200, tol=1e-10, f0=None):
+    <i>"""Projected Gauss-Seidel. A f + b is the contact velocity after the impulse f.
+
+    law="coulomb": non-convex Coulomb friction (NCP), normal then tangent.
+    law="convex":  min 1/2 f'Af + b'f over the cones (CCP), a convex problem.
+    """</i>
+    f = np.zeros(len(b)) if f0 is None else f0.copy()
+    for _ in range(iters):
+        change = 0.0
+        for k in range(0, len(b), 3):
+            s, old = slice(k, k + 3), f[k:k + 3].copy()
+            Akk = A[s, s]
+            if law == "convex":
+                g = A[s] @ f + b[s]
+                f[s] = project_cone(old - g / np.linalg.eigvalsh(Akk)[-1], mu)
+            else:
+                f[k + 2] = max(0.0, old[2] - (A[k + 2] @ f + b[k + 2]) / Akk[2, 2])
+                g = A[k:k + 2] @ f + b[k:k + 2]
+                t = f[k:k + 2] - g / np.linalg.eigvalsh(Akk[:2, :2])[-1]
+                size, limit = np.linalg.norm(t), mu * f[k + 2]
+                f[k:k + 2] = t if size &lt;= limit else t * (limit / size)
+            change = max(change, np.abs(f[s] - old).max())
+        if change &lt; tol:
+            break
+    return f</pre></div></details><details class="src"><summary>rbd/simulate.py</summary><div class="code"><div class="cap"><span>rbd/simulate.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Time stepping."""</i>
+import numpy as np
+from .contact import detect, solve_contacts
+from .dynamics import aba, bias, crba
+from .lie import ad
+
+
+def step(model, q, v, tau, h, points=(), plane=None, law="coulomb",
+         iters=100, beta=0.2, restitution=0.0):
+    <i>"""One semi-implicit step with contact impulses. Returns q, v, impulses."""</i>
+    if plane is None:
+        v = v + h * aba(model, q, v, tau)
+        return model.integrate(q, h * v), v, None
+    M = crba(model, q)
+    v_free = v + h * np.linalg.solve(M, tau - bias(model, q, v))
+    J, gap = detect(model, q, points, plane)
+    f = np.zeros(len(J))
+    if len(J):
+        MiJt = np.linalg.solve(M, J.T)
+        b = J @ v_free
+        <i># allowed approach speed: gap/h when apart, gentle push-out when inside</i>
+        b[2::3] += np.where(gap &gt; 0, gap / h, beta * gap / h)
+        vn = (J @ v)[2::3]
+        b[2::3] += np.where((gap &lt;= 0) &amp; (vn &lt; -0.05), restitution * vn, 0.0)
+        f = solve_contacts(J @ MiJt, b, plane.mu, law, iters)
+        v_free = v_free + MiJt @ f
+    return model.integrate(q, h * v_free), v_free, f
+
+
+def rkmk4(model, q, v, tau_fn, h):
+    <i>"""Runge-Kutta-Munthe-Kaas: RK4 in the Lie algebra, one exp at the end."""</i>
+    def rate(theta, v):
+        qk, d = model.integrate(q, theta), v.copy()
+        for b, s in zip(model.bodies, model.idx):
+            if b.free:                                   <i># dexp^-1, to 2nd order</i>
+                K = ad(theta[s])
+                d[s] = v[s] + K @ v[s] / 2 + K @ K @ v[s] / 12
+        return d, aba(model, qk, v, tau_fn(qk, v))
+
+    z = np.zeros(model.nv)
+    k1, a1 = rate(z, v)
+    k2, a2 = rate(h / 2 * k1, v + h / 2 * a1)
+    k3, a3 = rate(h / 2 * k2, v + h / 2 * a2)
+    k4, a4 = rate(h * k3, v + h * a3)
+    return (model.integrate(q, h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)),
+            v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4))</pre></div></details><details class="src"><summary>rbd/control.py</summary><div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Controllers written on top of the dynamics functions."""</i>
+import numpy as np
+from .contact import solve_contacts
+from .dynamics import aba, bias, rnea
+from .lie import exp3, hat, log3
+
+
+def computed_torque(model, q, v, qd, vd, ad_, Kp, Kd):
+    <i>"""Feedback linearisation: rnea evaluated at a corrected acceleration."""</i>
+    e = np.array(qd) - np.array(q)
+    return rnea(model, q, v, ad_ + Kd * (vd - v) + Kp * e)
+
+
+def gravity_pd(model, q, v, qd, Kp, Kd):
+    e = np.array(qd) - np.array(q)
+    return Kp * e - Kd * v + bias(model, q, np.zeros(model.nv))
+
+
+def attitude(R, w, Rd, I, kp, kw):
+    <i>"""Geometric PD on SO(3) for a set-point Rd. Body-frame torque."""</i>
+    e = log3(Rd.T @ R)
+    return -kp * e - kw * w + np.cross(w, I @ w)
+
+
+def distribute(points, wrench, mu, eps=1e-6, iters=2000):
+    <i>"""Contact forces in friction cones whose total (moment, force) is `wrench`.
+
+    points are relative to the moment centre, on flat ground (normal = z).
+    Least squares over cones: the same convex problem as the contact solver.
+    """</i>
+    W = np.vstack([np.hstack([hat(p) for p in points]),
+                   np.hstack([np.eye(3)] * len(points))])
+    A = W.T @ W + eps * np.eye(W.shape[1])
+    return solve_contacts(A, -W.T @ wrench, mu, "convex", iters).reshape(-1, 3)
+
+
+def linearise(model, q, v, tau, B, eps=1e-5):
+    <i>"""xdot = A x + B u around an equilibrium; x = (tangent offset, dv)."""</i>
+    n = model.nv
+    A = np.zeros((2 * n, 2 * n))
+    A[:n, n:] = np.eye(n)
+    for k in range(n):
+        d = np.zeros(n)
+        d[k] = eps
+        A[n:, k] = (aba(model, model.integrate(q, d), v, tau)
+                    - aba(model, model.integrate(q, -d), v, tau)) / (2 * eps)
+        A[n:, n + k] = (aba(model, q, v + d, tau) - aba(model, q, v - d, tau)) / (2 * eps)
+    base = aba(model, q, v, tau)
+    Bx = np.vstack([np.zeros_like(B),
+                    np.column_stack([aba(model, q, v, tau + b) - base for b in B.T])])
+    return A, Bx
+
+
+def dlqr(A, B, Q, R, h, iters=20000):
+    <i>"""Discrete LQR by Riccati iteration after a simple Euler discretisation."""</i>
+    Ad_, Bd = np.eye(len(A)) + h * A, h * B
+    P = Q.copy()
+    for _ in range(iters):
+        K = np.linalg.solve(R + Bd.T @ P @ Bd, Bd.T @ P @ Ad_)
+        Pn = Q + Ad_.T @ P @ (Ad_ - Bd @ K)
+        if np.abs(Pn - P).max() &lt; 1e-9 * np.abs(Pn).max():
+            break
+        P = Pn
+    return K</pre></div></details><details class="src"><summary>rbd/robots.py</summary><div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Ready-made models used in the lectures."""</i>
+import numpy as np
+from .lie import trans
+from .model import FREE, Body, Model, box_inertia, revolute, spatial_inertia
+
+
+def chain(n=2, l=1.0, m=1.0, axis=(0, 1, 0)):
+    <i>"""n uniform rods hanging along -z, hinged about y."""</i>
+    G = spatial_inertia(m, m * l**2 / 12 * np.diag([1, 1, 0]), (0, 0, -l / 2))
+    return Model([Body(i - 1, trans(0, 0, 0 if i == 0 else -l), revolute(axis), G)
+                  for i in range(n)])
+
+
+def arm3():
+    <i>"""Yaw, shoulder, elbow. Links 0.5 m and 0.4 m along x at q = 0."""</i>
+    return Model([
+        Body(-1, np.eye(4), revolute((0, 0, 1)),
+             spatial_inertia(2.0, np.diag([.02, .02, .01]), (0, 0, .2))),
+        Body(0, trans(0, 0, 0.4), revolute((0, -1, 0)),
+             spatial_inertia(1.5, box_inertia(1.5, .5, .06, .06), (.25, 0, 0))),
+        Body(1, trans(0.5, 0, 0), revolute((0, -1, 0)),
+             spatial_inertia(1.0, box_inertia(1.0, .4, .05, .05), (.2, 0, 0)))])
+
+
+def free_box(m=1.0, size=(0.4, 0.3, 0.2)):
+    model = Model([Body(-1, np.eye(4), FREE,
+                        spatial_inertia(m, box_inertia(m, *size)))])
+    s = np.array(size) / 2
+    corners = [(0, s * [x, y, z]) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+    return model, corners
+
+
+def quadruped():
+    <i>"""Floating torso with four 3-joint legs and point feet. 18 degrees of freedom."""</i>
+    bodies = [Body(-1, np.eye(4), FREE,
+                   spatial_inertia(8.0, box_inertia(8.0, .5, .25, .12)))]
+    feet, thigh, shank = [], 0.25, 0.25
+    for sx in (1, -1):
+        for sy in (1, -1):
+            k = len(bodies)
+            bodies += [
+                Body(0, trans(sx * .22, sy * .14, 0), revolute((1, 0, 0)),
+                     spatial_inertia(.4, np.eye(3) * 4e-4)),
+                Body(k, trans(0, sy * .05, 0), revolute((0, 1, 0)),
+                     spatial_inertia(.6, box_inertia(.6, .04, .04, thigh), (0, 0, -thigh / 2))),
+                Body(k + 1, trans(0, 0, -thigh), revolute((0, 1, 0)),
+                     spatial_inertia(.2, box_inertia(.2, .03, .03, shank), (0, 0, -shank / 2)))]
+            feet.append((k + 2, np.array([0, 0, -shank])))
+    return Model(bodies), feet</pre></div></details><details class="src"><summary>examples/quadruped_stand.py</summary><div class="code"><div class="cap"><span>examples/quadruped_stand.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Capstone: a quadruped torso follows a moving pose on frictional ground.
+
+Control:  SE(3) error -&gt; desired torso wrench -&gt; foot forces in cones -&gt; joint torques.
+Physics:  rnea + crba + projected Gauss-Seidel contacts + exp-map integration.
+"""</i>
+import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
+import numpy as np
+from rbd import control, dynamics as dyn, lie, robots
+from rbd.contact import Plane, contact_jacobian
+from rbd.simulate import step
+
+model, feet = robots.quadruped()
+bend, h = 0.7, 0.002
+q = [lie.trans(0, 0, 0.5 * np.cos(bend))] + [0.0, bend, -2 * bend] * 4
+v = np.zeros(model.nv)
+plane = Plane(np.array([0, 0, 1.0]), 0.0, mu=0.6)
+MU_CONTROL = 0.4                                  <i># plan inside the true cone</i>
+total = sum(b.G[5, 5] for b in model.bodies)
+
+
+def target(t):
+    <i>"""Sway sideways, bob and yaw."""</i>
+    s = np.sin(2 * np.pi * 0.5 * t) * min(1, t)
+    T = lie.trans(0, 0.04 * s, 0.36 + 0.02 * s)
+    T[:3, :3] = lie.exp3(np.array([0, 0.10 * s, 0.15 * s]))
+    return T
+
+
+def controller(q, v, Td):
+    R, p = q[0][:3, :3], q[0][:3, 3]
+    w, u = R @ v[:3], R @ v[3:6]                  <i># world-frame velocities</i>
+    I = R @ np.diag([.35, .55, .75]) @ R.T        <i># rough inertia, legs included</i>
+    force = total * (150 * (Td[:3, 3] - p) - 20 * u + [0, 0, 9.81])
+    moment = I @ (200 * lie.log3(Td[:3, :3] @ R.T) - 25 * w)
+    poses = dyn.fk(model, q)
+    com = sum(b.G[5, 5] * (T[:3, :3] @ np.array([b.G[2, 4], b.G[0, 5], b.G[1, 3]])
+              / b.G[5, 5] + T[:3, 3]) for b, T in zip(model.bodies, poses)) / total
+    arms = [poses[i][:3, :3] @ r + poses[i][:3, 3] - com for i, r in feet]
+    f = control.distribute(arms, np.r_[moment, force], MU_CONTROL, 1e-4, 60)
+    tau = -sum(contact_jacobian(model, q, i, r, np.eye(3), poses[i]).T @ fk
+               for (i, r), fk in zip(feet, f))
+    leg_gravity = dyn.bias(model, q, 0 * v)
+    tau = tau + leg_gravity
+    tau[:6] = 0                                   <i># nobody pushes the torso directly</i>
+    return tau
+
+
+if __name__ == "__main__":
+    foot0 = [T[:3, :3] @ r + T[:3, 3] for (i, r) in feet for T in [dyn.fk(model, q)[i]]]
+    worst = 0
+    for k in range(2000):
+        Td = target(k * h)
+        q, v, f = step(model, q, v, controller(q, v, Td), h, feet, plane, iters=50)
+        err = lie.log6(lie.inv(Td) @ q[0])
+        if k * h &gt; 1:
+            worst = np.maximum(worst, [np.linalg.norm(err[:3]), np.linalg.norm(err[3:])])
+        if k % 250 == 0:
+            print(f"t={k*h:4.1f}  height {q[0][2,3]:.3f}  contacts {len(f)//3}  "
+                  f"error {np.linalg.norm(err[:3]):.3f} rad {np.linalg.norm(err[3:]):.3f} m")
+    foot1 = [T[:3, :3] @ r + T[:3, 3] for (i, r) in feet for T in [dyn.fk(model, q)[i]]]
+    print("largest error after 1 s:", worst.round(4), "rad, m")
+    print("largest foot drift:", max(np.linalg.norm(a - b) for a, b in zip(foot0, foot1)).round(5), "m")</pre></div></details><details class="src"><summary>tests/test_rbd.py</summary><div class="code"><div class="cap"><span>tests/test_rbd.py</span><button type="button" class="copy">Copy</button></div><pre>import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
+import numpy as np
+from rbd import contact, control, dynamics as dyn, lie, robots, simulate
+from rbd.model import FREE, Body, Model, spatial_inertia
+rng = np.random.default_rng(0)
+close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
+
+
+def series(X, n=40):
+    out = term = np.eye(len(X))
+    for k in range(1, n):
+        term = term @ X / k
+        out = out + term
+    return out
+
+
+def random_state(model):
+    q = [lie.exp6(rng.normal(size=6)) if b.free else rng.normal() for b in model.bodies]
+    return q, rng.normal(size=model.nv)
+
+
+MODELS = [robots.chain(4), robots.arm3(), robots.free_box()[0], robots.quadruped()[0]]
+
+
+def test_exp_matches_series_and_log_inverts():
+    for scale in (1e-9, 1e-4, 1e-2, 1.0):
+        xi = rng.normal(size=6) * scale
+        X = np.zeros((4, 4)); X[:3, :3] = lie.hat(xi[:3]); X[:3, 3] = xi[3:]
+        close(lie.exp6(xi), series(X))
+        close(lie.log6(lie.exp6(xi)), xi)
+    for eps in (0, 1e-8, 1e-5, 1e-3, 1e-2):
+        w = np.array([1, -2, .5]); w *= (np.pi - eps) / np.linalg.norm(w)
+        close(lie.exp3(lie.log3(lie.exp3(w))), lie.exp3(w), 1e-7)
+
+
+def test_adjoint_identities():
+    a, b = rng.normal(size=6), rng.normal(size=6)
+    close(lie.Ad(lie.exp6(a)), series(lie.ad(a)))
+    close(lie.ad(a) @ b, -lie.ad(b) @ a)
+    T = lie.exp6(a)
+    close(T @ lie.exp6(b) @ lie.inv(T), lie.exp6(lie.Ad(T) @ b))
+
+
+def test_two_link_matches_textbook_lagrangian():
+    l, m, g = 1.0, 1.0, 9.81
+    model = robots.chain(2, l, m)
+    q1, q2, v1, v2 = .4, -1.1, .7, 1.3
+    c, Ic = l / 2, m * l**2 / 12
+    M = np.array([[2*Ic + m*c*c + m*(l*l + c*c + 2*l*c*np.cos(q2)), Ic + m*(c*c + l*c*np.cos(q2))],
+                  [Ic + m*(c*c + l*c*np.cos(q2)), Ic + m*c*c]])
+    s = m*l*c*np.sin(q2)
+    h = np.array([-s*(2*v1*v2 + v2*v2) + m*g*c*np.sin(q1) + m*g*(l*np.sin(q1) + c*np.sin(q1+q2)),
+                  s*v1*v1 + m*g*c*np.sin(q1+q2)])
+    close(dyn.crba(model, [q1, q2]), M)
+    close(dyn.bias(model, [q1, q2], np.array([v1, v2])), h)
+
+
+def test_algorithms_agree():
+    for model in MODELS:
+        q, v = random_state(model); a = rng.normal(size=model.nv)
+        fx = [rng.normal(size=6) for _ in model.bodies]
+        tau = dyn.rnea(model, q, v, a, fx)
+        close(dyn.aba(model, q, v, tau, fx), a, 1e-8)
+        close(dyn.crba(model, q) @ a + dyn.bias(model, q, v, fx), tau, 1e-8)
+        cols = [dyn.rnea(model, q, 0*v, e, gravity=False) for e in np.eye(model.nv)]
+        close(np.array(cols).T, dyn.crba(model, q), 1e-9)
+
+
+def test_jacobian_is_derivative_of_fk():
+    for model in MODELS:
+        q, v = random_state(model); i = len(model.bodies) - 1; e = 1e-6
+        a, b = [dyn.fk(model, model.integrate(q, s*e*v))[i] for s in (-1, 1)]
+        close(lie.log6(lie.inv(a) @ b) / (2*e), dyn.body_jacobian(model, q, i) @ v, 1e-6)
+
+
+def test_power_balance():
+    for model in MODELS:
+        q, v = random_state(model); tau = rng.normal(size=model.nv)
+        a, e = dyn.aba(model, q, v, tau), 1e-5
+        E = [dyn.energy(model, model.integrate(q, s*e*v), v + s*e*a) for s in (-1, 1)]
+        close((E[1] - E[0]) / (2*e), tau @ v, 1e-5)
+
+
+def rkmk_error(model, q, v, n, T=1.0):
+    for _ in range(n):
+        q, v = simulate.rkmk4(model, q, v, lambda q, v: np.zeros(model.nv), T/n)
+    return q, v
+
+
+def test_rkmk4_is_fourth_order():
+    G = spatial_inertia(1, np.diag([1, 2, 3.]), (.1, .2, 0))
+    model = Model([Body(-1, np.eye(4), FREE, G)])
+    v = np.array([1, 2, .5, .3, 0, -.2]); ref = rkmk_error(model, [np.eye(4)], v, 640)
+    err = [np.linalg.norm(lie.log6(lie.inv(ref[0][0]) @ rkmk_error(model, [np.eye(4)], v, n)[0][0]))
+           for n in (20, 40)]
+    assert 3.7 &lt; np.log2(err[0]/err[1]) &lt; 4.4, err
+
+
+def test_free_flight_conserves_momentum():
+    model = Model([Body(-1, np.eye(4), FREE, spatial_inertia(1, np.diag([1, 2, 3.]), (.1, .2, 0)))], np.zeros(3))
+    v = np.array([1, 2, .5, .3, 0, -.2]); G = model.bodies[0].G
+    p = lambda q, v: lie.Ad(lie.inv(q[0])).T @ G @ v
+    q1, v1 = rkmk_error(model, [np.eye(4)], v, 400, 4.0)
+    close(p(q1, v1), p([np.eye(4)], v), 1e-7)
+
+
+def slope(theta, mu, law, T=1.0, h=.005):
+    model, pts = robots.free_box()
+    R = lie.exp3(np.array([0, theta, 0]))      <i># tilts so that +x points downhill</i>
+    q = [np.eye(4)]; q[0][:3, :3] = R; q[0][:3, 3] = R @ [0, 0, .1]
+    plane = contact.Plane(R[:, 2], 0., mu); v = np.zeros(6)
+    for _ in range(int(T/h)):
+        q, v, f = simulate.step(model, q, v, np.zeros(6), h, pts, plane, law, 500)
+    return v, R.T @ q[0][:3, 3], f.reshape(-1, 3)
+
+
+def test_box_sticks_and_slides_on_slope():
+    g = 9.81
+    for law in ("coulomb", "convex"):
+        v, p, _ = slope(.4, .6, law)            <i># tan(.4) = .423 &lt; .6 sticks</i>
+        assert np.abs(v).max() &lt; 1e-6 and abs(p[0]) &lt; 1e-6
+    v, p, _ = slope(.6, .3, "coulomb")
+    close(v[3], g*(np.sin(.6) - .3*np.cos(.6)), 1e-4)
+    assert abs(p[2] - .1) &lt; 1e-4
+
+
+def test_convex_law_lifts_a_sliding_contact():
+    <i># one particle-like contact: A = I, sliding at 1 m/s, pressed by a gravity impulse</i>
+    b = np.array([1., 0, -.05])
+    f = contact.solve_contacts(np.eye(3), b, .5, "convex"); u = f + b
+    close(u[2], .5*np.linalg.norm(u[:2]), 1e-6)
+    f = contact.solve_contacts(np.eye(3), b, .5, "coulomb"); u = f + b
+    close(u[2], 0); close(np.linalg.norm(f[:2]), .5*f[2])
+
+
+def test_controllers():
+    model = robots.arm3(); q, v = [.1, .2, .3], np.zeros(3)
+    qd = np.array([.8, .9, -1.2]); h = .002
+    for _ in range(1500):
+        tau = control.computed_torque(model, q, v, qd, 0*v, 0*v, 100., 20.)
+        q, v, _ = simulate.step(model, q, v, tau, h)
+    close(np.array(q), qd, 1e-4)
+    I = np.diag([1, 2, 3.]); Rd = np.eye(3); R = lie.exp3(np.array([3., .2, 0])); w = np.array([1., -1, 2])
+    for _ in range(6000):
+        w = w + h*np.linalg.solve(I, control.attitude(R, w, Rd, I, 6, 6) - np.cross(w, I @ w))
+        R = R @ lie.exp3(h*w)
+    assert np.linalg.norm(lie.log3(R)) &lt; 1e-3
+
+
+def test_unknown_payload_gives_predicted_offset():
+    model, real = robots.arm3(), robots.arm3(); Kp, Kd, h = 60., 6., .002
+    real.bodies[2].G = real.bodies[2].G + spatial_inertia(1., np.zeros((3, 3)), (.4, 0, 0))
+    q, v, qd = [0., .5, -.4], np.zeros(3), np.array([0., .5, -.4])
+    for _ in range(3000):
+        q, v, _ = simulate.step(real, q, v, control.gravity_pd(model, q, v, qd, Kp, Kd), h)
+    missing = dyn.bias(real, q, 0*v) - dyn.bias(model, q, 0*v)
+    close(qd - np.array(q), missing / Kp, 1e-5)
+
+
+def test_force_distribution():
+    P = [np.array([x, y, -.3]) for x in (.2, -.2) for y in (.15, -.15)]
+    W = np.array([1., 2, .5, 15, 0, 100])
+    f = control.distribute(P, W, .5)
+    close(sum(np.cross(p, k) for p, k in zip(P, f)), W[:3], 1e-3); close(f.sum(0), W[3:], 1e-3)
+    assert (np.linalg.norm(f[:, :2], axis=1) &lt;= .5*f[:, 2] + 1e-9).all()
+
+
+def test_acrobot_lqr():
+    model = robots.chain(2); up = [np.pi, 0.]; h = .005
+    A, B = control.linearise(model, up, np.zeros(2), np.zeros(2), np.array([[0], [1.]]))
+    K = control.dlqr(A, B, np.diag([10, 10, 1, 1.]), np.eye(1), h)
+    q, v = [np.pi + .03, -.03], np.zeros(2)
+    for _ in range(3000):
+        x = np.r_[np.array(q) - up, v]
+        q, v, _ = simulate.step(model, q, v, np.r_[0, -K @ x], h)
+    assert np.abs(np.array(q) - up).max() &lt; 1e-3
+
+
+if __name__ == "__main__":
+    import time
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            t = time.time(); f(); print("ok  ", name, f"{time.time()-t:.1f}s")</pre></div></details></article></section>
+</main>
+<script src="katex/katex.min.js"></script>
+<script src="physics.js"></script><script src="demos.js"></script><script src="page.js"></script>
+</body></html>

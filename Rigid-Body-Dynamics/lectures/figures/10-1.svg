@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" color="#17150f" font-family="sans-serif" viewBox="0 0 360 200" role="img" aria-label="Two friction cones. The convex projection moves a point to the nearest cone surface, changing the normal force. The Coulomb projection moves it horizontally, keeping the normal force." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c4142b" stroke="none"/></marker></defs>
+<g id="cone1"><path d="M85 165L30 45M85 165L140 45"/><path d="M85 170V30" stroke-dasharray="4 4"/><ellipse cx="85" cy="45" rx="55" ry="10"/></g>
+<circle cx="158" cy="120" r="5" fill="currentColor" stroke="none"/><path d="M153 118L117 101" stroke="#c4142b" stroke-width="3" marker-end="url(#a2)"/>
+<path d="M265 165L210 45M265 165L320 45"/><path d="M265 170V30" stroke-dasharray="4 4"/><ellipse cx="265" cy="45" rx="55" ry="10"/>
+<circle cx="338" cy="120" r="5" fill="currentColor" stroke="none"/><path d="M332 120H289" stroke="#c4142b" stroke-width="3" marker-end="url(#a2)"/>
+<g fill="currentColor" stroke="none" text-anchor="middle"><text x="85" y="192">convex: nearest point</text><text x="265" y="192">Coulomb: keep fₙ</text><text x="85" y="22">fₙ</text><text x="265" y="22">fₙ</text></g>
+</svg>
