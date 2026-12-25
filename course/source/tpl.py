@@ -65,7 +65,7 @@ def build(num,slug,title,level,S,answers,checked):
         i=next(k for k,x in enumerate(S) if (isinstance(x,Paragraph) and x.text.startswith("5. ")) or (isinstance(x,KeepTogether) and any(isinstance(y,Paragraph) and y.text.startswith("5. ") for y in x._content)))
         while i and isinstance(S[i-1],CondPageBreak): i-=1
         S=S[:i]+ngbox(num,names,R,plots)+S[i:]
-        checked=checked+[f"<b>ngspice 42:</b> the `_ngspice.cir` files ran on Linux. The results were compared with LTspice."+(" The differences are described at the end of section 4." if num in ngs.NOTES else " The measured values agree within 2%.")+" The plot commands were tried without a screen, by writing the plots to files."]
+        checked=checked+[f"<b>ngspice 42:</b> the `_ngspice.cir` files ran on Linux. The results were compared with LTspice."+(" The differences are described at the end of section 4." if num in ngs.NOTES else " The measured values agree within 2%.")+" They also ran in ngspice 47 on Windows 11. The plot commands were tried without a screen, by writing the plots to files."]
     S=[P(title,h1),P(f"Lesson {num}. {level}",sm)]+S+[CondPageBreak(480),P("Answers",h2)]+steps(answers)+[P("How this lesson was checked",h2)]+[P(c) for c in checked]
     S=[y for x in S for y in (x if isinstance(x,list) else [x])]
     assert "@@" not in " ".join(answers)
@@ -76,5 +76,5 @@ def build(num,slug,title,level,S,answers,checked):
     print(fn); return fn
 def files(L): return tab([["LTspice","QSPICE","What it shows"]]+[[f"`{n}.asc`",f"`{n}.qsch`",d] for n,d in L],(.34,.34,.32))
 def outdir(num,slug): d=f"{T}/lesson-{num:02d}-{slug}/circuits"; os.makedirs(d,exist_ok=True); return d
-QS="<b>QSPICE:</b> the `.qsch` files have not been opened in QSPICE. They come from the same drawing as the LTspice files. If one does not open, drag the `.cir` file into QSPICE instead."
+QS="<b>QSPICE:</b> the `.qsch` files ran in QSPICE64 on a Windows 11 PC, in batch mode. The mouse steps were not tried. If a schematic does not open, drag the `.cir` file into QSPICE instead."
 def qs(sims): return "<b>LTspice 26.2.1 for Windows:</b> "+sims+" It ran in batch mode through Wine on Linux, so the mouse steps in section 4 were not tried."
