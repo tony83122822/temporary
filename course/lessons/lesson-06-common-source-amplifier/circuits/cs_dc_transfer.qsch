@@ -92,8 +92,8 @@
   «net (5000,-600) 1 14 0 "vdd"»
   «junction (3800,-2000)»
   «text (1200,-5000) 1.6 7 0 0x1000000 -1 -1 "ï»¿.dc VG 0 1.8 0.001"»
-  «text (1200,-5450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc vout FIND V(out) AT=0.7"»
-  «text (1200,-5750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc slope DERIV V(out) AT=0.7"»
+  «text (1200,-5450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc slope DERIV V(out) AT=0.7"»
+  «text (1200,-5750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc vout FIND V(out) AT=0.7"»
   «text (1200,-6200) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model N1 NMOS(Level=1 Vto=0.5 Kp=170u Lambda=0.1 Gamma=0.45 Phi=0.8 Tox=4n Cgso=0.3n Cgdo=0.3n Cj=1m Cjsw=0.2n)"»
   «text (1200,300) 1.6 7 1 0x1000000 -1 -1 "Common-source amplifier, DC transfer curve"»
 »

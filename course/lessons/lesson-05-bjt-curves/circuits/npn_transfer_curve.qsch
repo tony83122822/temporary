@@ -63,9 +63,9 @@
   «net (5600,-2600) 1 13 0 "GND"»
   «net (5600,-1000) 1 14 0 "c"»
   «text (1800,-3800) 1.6 7 0 0x1000000 -1 -1 "ï»¿.dc VBE 0.4 0.75 0.0001"»
-  «text (1800,-4250) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc ic1 FIND -I(VCE) AT=0.65"»
-  «text (1800,-4550) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc ic2 FIND -I(VCE) AT=0.71"»
-  «text (1800,-4850) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV -I(VCE) AT=0.65"»
+  «text (1800,-4250) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV -I(VCE) AT=0.65"»
+  «text (1800,-4550) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc ic1 FIND -I(VCE) AT=0.65"»
+  «text (1800,-4850) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc ic2 FIND -I(VCE) AT=0.71"»
   «text (1800,-5150) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc ib FIND -I(VBE) AT=0.65"»
   «text (1800,-5600) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)"»
   «text (1800,-100) 1.6 7 1 0x1000000 -1 -1 "NPN transfer curve"»

@@ -190,7 +190,7 @@
   «junction (2000,-5000)»
   «text (1200,-6000) 1.6 7 0 0x1000000 -1 -1 "ï»¿.step param R3 list 1.8k 2.2k 2.7k"»
   «text (1200,-6300) 1.6 7 0 0x1000000 -1 -1 "ï»¿.dc temp -40 125 1"»
-  «text (1200,-6600) 1.6 7 0 0x1000000 -1 -1 "ï»¿.nodeset V(vref)=1.2 V(a)=0.65 V(b)=0.65"»
+  «text (1200,-6600) 1.6 7 0 0x1000000 -1 -1 "ï»¿.nodeset V(vref)=1.2 V(a)=0.65 V(b)=0.65 V(c)=0.6 V(vdd)=1.8"»
   «text (1200,-7050) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model QP PNP(Is=1e-16 Bf=50 Vaf=50 Tf=5n Cje=0.5p Cjc=0.5p)"»
   «text (1200,500) 1.6 7 1 0x1000000 -1 -1 "Bandgap reference with three values of R3"»
 »

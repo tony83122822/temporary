@@ -189,8 +189,8 @@
   «junction (5200,-4000)»
   «junction (3400,-4000)»
   «text (600,-6000) 1.6 7 0 0x1000000 -1 -1 "ï»¿.dc VP 2 3 0.0005"»
-  «text (600,-6450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc i1 FIND I(R1) AT=2.5"»
-  «text (600,-6750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV I(R1) AT=2.5"»
+  «text (600,-6450) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc gm DERIV I(R1) AT=2.5"»
+  «text (600,-6750) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc i1 FIND I(R1) AT=2.5"»
   «text (600,-7050) 1.6 7 0 0x1000000 -1 -1 "ï»¿.meas dc v90 WHEN I(R1)=9*I(R2) RISE=1"»
   «text (600,-7500) 1.6 7 0 0x1000000 -1 -1 "ï»¿.model QN NPN(Is=1e-16 Bf=150 Vaf=80 Tf=0.3n Cje=0.5p Cjc=0.3p)"»
   «text (600,500) 1.6 7 1 0x1000000 -1 -1 "BJT differential pair, DC sweep"»

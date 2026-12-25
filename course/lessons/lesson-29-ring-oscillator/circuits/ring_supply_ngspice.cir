@@ -29,9 +29,13 @@ foreach val 1.2 1.5 1.8 2.0
   let t1 = ($val/2)
   let t2 = ($val/2)
   meas tran period TRIG v(n5) VAL=$&t1 RISE=3 TARG v(n5) VAL=$&t2 RISE=8
-  let y3 = -i(vdd)
-  meas tran iavg AVG y3 from=10n to=40n
-  echo VS = $val: period = $&period  iavg = $&iavg
+  let t3 = ($val/2)
+  meas tran t3 WHEN v(n5)=$&t3 RISE=3
+  let t4 = ($val/2)
+  meas tran t8 WHEN v(n5)=$&t4 RISE=8
+  let y5 = -i(vdd)
+  meas tran iavg AVG y5 from=$&t3 to=$&t8
+  echo VS = $val: period = $&period  t3 = $&t3  t8 = $&t8  iavg = $&iavg
 end
 if $?batchmode
   quit
