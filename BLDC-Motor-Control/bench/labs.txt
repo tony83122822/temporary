@@ -1,0 +1,139 @@
+電角度與時間基準|G474 · TIM1 / H723 · TIM1
+從 run.csv 取 rpm 欄，先用已知轉速計算一圈的電週數。功率板完全拔除，在軸上作記號，用差動探棒量未接線的 U−V，手轉一整圈數完整週期，重做三次取得極對數 p。
+將實測 p 寫入模型。在 MCU 記錄相鄰計時器更新的時間戳，確認每秒積分次數，再用下例核對電頻率。7 極對只是算例。
+三次週期數一致且電頻率除以 p 等於機械頻率。若時間差一倍，檢查中心對齊上下數是否各觸發一次。
+double hz(double rpm,int p){ return rpm*p/60.; }
+@assert(hz(1200,7)==140);
+三相反電動勢|XXD A / B / C · 電池斷開
+對照 motor.c 的梯形波。固定馬達，三線懸空，用兩支差動探棒同步量 U−V、V−W，手轉後擷取一個相對穩速的完整電週期，正反方向各一次。
+以同一上升過零為起點，依週期正規化時間。假設三相反電動勢和為零，由線電壓還原相對虛擬中性的 U 相。記錄峰值、平台長度及轉向。
+反轉時相序應反向。另量 W−U，三個線電壓之和應落在探棒誤差內。波形接近正弦時保留實測查表，勿強配梯形。
+double eu(double uv,double vw){return (2*uv+vw)/3;}
+@assert(eu(3,0)==2);
+六步橋臂狀態|G474 · 六路邏輯訊號
+對照 run.csv 的 sector。先只接邏輯分析儀，功率級斷開。依下表每次手動切一個扇區，記錄 U、V、W 三對輸出。P 為供電相、N 為回流相、Z 為兩管皆關。
+按驅動器真值表把 P 映射為受限 PWM、N 為低側導通。Z 要強制兩路關閉，互補 PWM 的零占空比可能使低側常開。扇區更新用同步載入。
+每步各有一個 P、N、Z。逐邊放大檢查上下管不重疊，量測兩個切換方向的死區。邏輯測試不能證明實際閘極無重疊。
+const char *step[]={"PNZ","PZN","ZPN","NPZ","NZP","ZNP"};
+@assert(step[5][1]=='N');
+離散核心執行時間|H723 / G474 / 兩張 LaunchPad
+以 run.csv 的同一段電流序列取代實際 ADC。將單步計算放在 ADC 完成中斷內，用自由運轉計數器讀取進出時間。先量空函式成本，再連續記錄一萬次。
+計時包含資料搬移、觀測器與更新暫存器。記錄最大值而非只看平均。下例以 20 kHz、觸發至載入剩 25 us、預留 5 us 作示範。
+最慢路徑加裕量必須小於實測可用時間。H723 比較冷快取與熱快取，C2000 另計 CLA 交接等待。超時先關記錄輸出再重測。
+int fits(double us,double margin,double slot){
+    return us+margin<slot;
+}
+@assert(fits(19,5,25) && !fits(20,5,25));
+三路電流零點與增益|G474 × DRV8302
+對照 run.csv 的 adcA、ia。先驗證 IOUT 電壓界限，再串接各路 RC。禁止閘極，確認感測器仍有偏壓，取每路 1024 點平均與標準差。
+用隔離限流校正治具在已知方向通過感測分流器，記錄正負參考電流及 ADC 碼。斜率 k 為碼差除以電流差。不能獨立注入時先用訊號源測 ADC，增益保留待驗。
+用第三個已知電流回算，記錄誤差與零點漂移。k 過小、削波或方向錯誤時禁止閉環。算例為碼值每安培 80，非指定板常數。
+double amps(double code,double zero,double k){
+    return fabs(k)>1e-9 ? (code-zero)/k : NAN;
+}
+@assert(amps(1968,2048,80)==-1 && isnan(amps(1,1,0)));
+由電流估算反電動勢|H723 × DRV8302 · 離線回放
+先用 run.csv 的 ua、ub 和 ia、ib 對齊時間。再取已通過啟動驗證的穩速紀錄，以實際占空比和已知固定母線重建線電壓。電流差與電壓要對應同一更新區間。
+下例在平衡、每相等效 R、L 假設下，x 為 ia−ib。分別以原始與濾波電流回放，對照獨立轉速計和 estimate。換相無效窗不更新。
+統計不同轉速的偏差與延遲。電池電壓未知時標記模型不確定度。低速殘差若與靜止雜訊相當，不准以此結果接管。
+double emf(double u,double r,double l,double x,
+           double prev,double dt){
+    return u-r*x-l*(x-prev)/dt;
+}
+@assert(fabs(emf(5,.2,.001,2,1,.001)-3.6)<1e-6);
+PI 飽和與解除|F28P55X · CPU / CLA
+功率板拔除。從 run.csv 讀入 target、estimate，先在 CPU 回放，再把同一誤差序列交給 CLA。輸出先只存 RAM，以人工小限幅製造飽和，再反轉誤差。
+下例示範條件積分，du 是含取樣時間的積分增量，v 是未限幅輸出。內環每拍更新、外環每 20 拍更新一次，分別記錄積分器與限幅輸出。
+飽和時同方向誤差不能繼續累積，反方向應立即解除凍結。兩平台對齊同一拍，先查資料交接再調增益。此例不含完整 PI 或使能。
+double integ(double i,double du,double v,double lim){
+    return (fabs(v)>=lim && du*v>0)?i:i+du;
+}
+@assert(integ(2,1,4,3)==2 && integ(2,-1,4,3)==1);
+三顆 XXD 的參數差異|A / B / C · 斷電量測
+對照 results.txt 的參數敏感度。馬達與模組完全分離，記錄環境溫度，四線式量 UV、VW、WU 的直流電阻。若用兩線法先短接量表線，保留不確定度。
+同一頻率與轉子角度量線電感。對稱星接等效每相電阻取線間平均的一半。將 A 的參數套入 B、C 回放，與各自參數所得估速比較。
+記錄三組線阻離散程度。若差異超過量測重複性，先檢查焊點及溫升。未知接法不可直接推論實際單繞組電阻。
+double rstar(double uv,double vw,double wu){
+    return (uv+vw+wu)/6;
+}
+@assert(fabs(rstar(.2,.2,.2)-.1)<1e-6);
+無感啟動狀態機|G474 × DRV8302 · 有條件通電
+先用 startup.csv 在 RAM 重播對齊、加速、接管和逾時。通過第 11、15、17 章後，拆槳固定，使用限流電源，設置獨立硬體跳脫與啟動總時限。
+從零命令緩升至已驗證的小電流界限，短暫對齊後逐步縮短換相週期。記錄每扇區電流、有效窗與估速。初試只觀察鎖定旗標，不自動切入閉環。
+下例只計連續合格次數。方向、相位、訊噪比及週期一致才給 ok。卡轉、超時、電流異常立即關斷並鎖存，不自動重試。
+unsigned streak(unsigned n,int ok){
+    return ok ? (n<6?n+1:6) : 0;
+}
+@assert(streak(5,1)==6 && streak(5,0)==0);
+浮相過零與電流法的界線|F28379D × DRV8305 · 外部驗證
+用 startup.csv 的 edge、period 重播理想過零。實驗只以差動探棒觀察浮相對虛擬中性的電壓，與扇區切換同步觸發。探棒資料不接回控制器。
+遮蔽換相尖峰後，找預期斜率的首次過零。近似等速時再等半個 60 度扇區才換相。下例輸入為過零時刻及完整扇區時間，單位 us。
+比較實測過零、預定換相與電流觀測器事件。無真正浮相、低速或漏邊時標記無效。只有電流 ADC 時不可宣稱直接量到浮相電壓。
+double next_us(double edge,double sector){
+    return edge+sector/2;
+}
+@assert(next_us(100,800)==500);
+獨立關斷與故障鎖存|四張 MCU · 必須先做
+先拔功率板，以符合腳位電壓的測試訊號模擬故障。STM32 配 TIM1 BKIN 並關閉自動重啟，TI 配 Input X-BAR 至 ePWM One-Shot Trip，所有相都要覆蓋。
+用示波器同時觸發故障腳和六路 PWM，分次量最慢一路。暫停控制 ISR 再測。核對輸出安全電平、EN 硬體下拉與獨立過流比較器，不以短路注入。
+移除故障仍保持關閉，只有人工確認才可復歸。記錄延遲並核對功率級容許時間。下例僅鏡像鎖存，不能代替硬體跳脫。
+int latch(int old,int fault,int manual){
+    return fault || (old && !manual);
+}
+@assert(latch(1,0,0) && latch(0,1,1) && !latch(1,0,1));
+失鎖與缺樣注入|F28P55X / H723 · 影子模式
+在功率板斷開時重播 startup.c 的正常及故障事件。以樣本序號偵測遺失，依序插入 ADC 飽和、反向事件、停更與重複時間戳，分別記錄首次異常拍。
+若序號停滯，需用獨立計時來源檢查最後有效資料年齡。下例 age、limit 同單位，輸出為停止要求。測試剛好到期與非有限資料。
+逐案確認停止要求、故障碼與第 11 章鎖存一致。ISR 本身停止時軟體無法自行檢查，另驗硬體看門狗及重設期間的安全電平。
+int stale(double age,double limit,int valid){
+    return !valid || !(age>=0 && age<limit);
+}
+@assert(stale(50,50,1) && stale(0,50,0) && stale(NAN,50,1));
+從雙全橋轉接三相橋|G474 / H723 × DRV8302
+將 f401.csv 和 f429.csv 的單路週期換成三對互補輸出。先量測 MCU pad，建立 TIM1 CH1/1N、2/2N、3/3N 到 UH/UL、VH/VL、WH/WL 的導通表。
+以實際 timer kernel clock 計算中心對齊 ARR。下例 prescaler 為暫存器值。用 25%、50%、75% 做純邏輯測試，確認三相同步載入與關閉狀態。
+不得把 VNH 的 INA、INB、PWM 命令搬到三相橋。若量到兩倍頻率，檢查 APB 時鐘倍頻、計數模式與更新頻率。
+double arr(double clk,int psc,double pwm){
+    return clk/(2*(psc+1)*pwm);
+}
+@assert(arr(170e6,0,20e3)==4250);
+驗證三相感測可見性|H723 × POWER_DRV8353HR_V1.02
+僅在確認供電與感測文件後使用。逐路核對 IOUTA/B/C、CAL、VREF3.3、FAULT 與類比地。先用訊號源驗證 RC，再依第 5 章校正，不套用 VNH 的 CS 比例。
+對照 f401.csv 的 indicated_A，標記每個 PWM 狀態下哪些分流器有電流路徑。若只有兩路有效，平衡三線負載可用下式推回第三路。
+三路真的同時有效時才檢查電流和。用兩路重建所得的和必為零，無法作獨立驗證。少於兩路有效時標記缺樣，禁止填零。
+double third(double a,double b,int both){
+    return both ? -a-b : NAN;
+}
+@assert(third(2,-3,1)==1 && isnan(third(2,0,0)));
+同步 ADC 與 RC 穩定時間|G474 × DRV8302 / F28379D × DRV8305
+用計時器比較事件或 ePWM SOCA 觸發，輸出同步標記至空閒測試腳。先用安全低壓階躍測 RC 輸出到達誤差帶的時間，再掃描觸發相位並記錄碼值散布。
+以有效導通窗起點為零。下例 t 為取樣開始，settle 含死區、放大器及 RC，acq 含最後一路取樣，end 已扣除尾端裕量。單位一致。
+確認每週期樣本數及觸發方向。取樣窗不夠時降低調變深度或丟棄該拍。ADC 轉換完成時間另計入第 4 章預算。
+int window(double t,double settle,double acq,double end){
+    return t>=settle && t+acq<=end;
+}
+@assert(window(3,2,1,5) && !window(1,2,1,5));
+三座獨立功率級|四張控制板 × 三顆 XXD
+對照 star.csv 的 board、channel。改用 A 站 G474 + DRV8302，B 站 F28379D + DRV8305，C 站 H723 + DRV8353HR。F28P55X 替換 B 站時先重新核線。
+每站只接自己的 U/V/W、故障線及電源。斷電查導通，先逐站驗證故障隔離，再以邏輯假負載同時記錄三站。檢查 USB 地線是否意外連接電池負端。
+不得並聯橋輸出或電池。下例以 0、1、2 表示各馬達編號，檢查三站互斥。任一板供電未確認時保留該站為回放。
+int unique(unsigned a,unsigned b,unsigned c){
+    return a<3 && b<3 && c<3 && a!=b && b!=c && a!=c;
+}
+@assert(unique(0,1,2) && !unique(0,1,1));
+高速六步事件預算|F28P55X / F28379D · ePWM
+從 star.csv 的 sector_us 改用實測極對數和轉速。用 1400 KV × 12.6 V 作空載估算點，在功率板斷開時用計時器產生對應事件，再以兩倍事件率做壓力測試。
+一圈有 6p 次換相。下例 7 極對、17640 rpm、20 kHz 每扇區僅約 1.62 拍。記錄事件至影子載入延遲、漏事件及最少有效樣本數。
+若估測需要更多樣本，先限制目標轉速，另評估硬體排程與提高 PWM 的損耗。不能只靠提高 CPU 時脈解決取樣不足。
+double samples(double fs,double rpm,int p){
+    return fs*10/(rpm*p);
+}
+@assert(fabs(samples(20000,17640,7)-1.62)<.01);
+跨平台盲測與驗收|四張 MCU · 三馬達交叉驗證
+先固定 A 馬達和同一功率板，斷電換控制器。若接線不相容，用相同 ADC 紀錄回放。再固定控制器換 B、C 馬達。每組至少三次並記錄溫度及電壓。
+將獨立光學轉速計時間對齊估速紀錄。分開報告起轉成功率、穩態 RMSE、最慢執行時間、缺樣率及故障次數。誤差平方和只累加有效成對樣本。
+先訂允許誤差與時間裕量，再盲測 B、C。任何保護失效都停止測試。沒有獨立轉速基準時只報回放一致性，不填實測精度。
+double rmse(double sumsq,unsigned n){
+    return n?sqrt(sumsq/n):NAN;
+}
+@assert(rmse(25,1)==5 && isnan(rmse(0,0)));
