@@ -1,10 +1,11 @@
 """Independent truth-table and timer budget checks. No hardware tests."""
 from pathlib import Path
+import os
 import subprocess as sp, tempfile,csv,math
 
 with tempfile.TemporaryDirectory() as tmp:
     exe=str(Path(tmp)/'multiboard')
-    sp.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-pedantic','multiboard.c',
+    sp.run([os.environ.get('CC', 'cc'),'-std=c11','-Wall','-Wextra','-Werror','-pedantic','multiboard.c',
             '-lm','-o',exe],check=True)
     for mode in ['star','isolated']:
         for speed in [250,500,1500,2200]:

@@ -1,9 +1,10 @@
 """C11 PWM/ADC regression tests. Run from C/."""
+import os
 import csv, math, subprocess, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory() as tmp:
     exe=str(Path(tmp)/'pad')
-    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic',
+    subprocess.run([os.environ.get('CC', 'cc'),'-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic',
                     'pad.c','-lm','-o',exe],check=True)
     print('rpm,tau_us,bus_V,mean_est_rpm,adcA_rmse_mA,ia_rms_A,min_before_sample_us')
     for rpm,tau,bus in [(0,.5,24),(1000,.5,24),(1000,5,24),(1000,.5,22),(1500,.5,24)]:

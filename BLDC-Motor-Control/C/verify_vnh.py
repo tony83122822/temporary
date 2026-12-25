@@ -1,9 +1,10 @@
 """Run in C/ with Python 3 and cc. No hardware required."""
+import os
 import csv, subprocess, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory() as work:
     exe=str(Path(work)/'vnh')
-    subprocess.run(['cc','-std=c11','-Wall','-Wextra','-pedantic','-Werror',
+    subprocess.run([os.environ.get('CC', 'cc'),'-std=c11','-Wall','-Wextra','-pedantic','-Werror',
                     'vnh.c','-lm','-o',exe],check=True)
     for model,top,skew in [('401',4200,4.5714),('429',9000,0)]:
         data=subprocess.check_output([exe,model],text=True)

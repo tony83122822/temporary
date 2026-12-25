@@ -1,9 +1,10 @@
 """Build and check event sequence, timing, noise rejection and fault latching."""
+import os
 import csv, subprocess, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory() as work:
     exe = str(Path(work) / 'events')
-    subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-pedantic',
+    subprocess.run([os.environ.get('CC', 'cc'),'-std=c11','-Wall','-Wextra','-Werror','-pedantic',
                     'startup.c','-o',exe],check=True)
     for mode,reason,tick in [('normal','OK',None),('noise','OK',None),
             ('lost','LOST',5050),('stall','START_TIMEOUT',8000),

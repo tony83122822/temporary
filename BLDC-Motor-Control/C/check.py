@@ -1,9 +1,10 @@
 """Run with python3 check.py. Only the standard library and a C11 compiler are needed."""
+import os
 import subprocess as sp, csv, math, tempfile, pathlib
 def run(sub,*args):
     with tempfile.TemporaryDirectory() as tmp:
         exe=str(pathlib.Path(tmp)/'sim')
-        sp.run(['cc','-std=c11','-O2','-Wall','-Wextra',f'-DSUB={sub}','motor.c','-lm','-o',exe],check=True)
+        sp.run([os.environ.get('CC', 'cc'),'-std=c11','-O2','-Wall','-Wextra',f'-DSUB={sub}','motor.c','-lm','-o',exe],check=True)
         rows=list(csv.reader(sp.check_output([exe,*args],text=True).splitlines()))
     data=[list(map(float,r)) for r in rows[1:]]
     assert len(data)==24000 and all(math.isfinite(x) for r in data for x in r)
