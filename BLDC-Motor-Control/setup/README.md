@@ -2,6 +2,23 @@
 
 使用完整 Git 工作目錄。檢查時不必接開發板、STLINK、馬達或電池。工具不安裝軟體、不燒錄、不上傳報告。從 repo 根目錄開啟終端機。
 
+## Windows 開發機現況（2026-12-26）
+
+**四款 MCU 所需的開發工具與函式庫都已找到。** 本次只核對本機檔案、命令與驅動紀錄，尚未執行七項主機測試、目標建置或實板除錯。
+
+| 平台 | 已確認 |
+| --- | --- |
+| 主機 | Git 2.56.1、Python 3.14.10、原生 Clang 23.1.8 |
+| TI C2000 | CCS 21.1.0、C28x/CLA 編譯器 25.11.1.LTS、SysConfig 1.29.1、C2000Ware 26.02.00.00。兩款 MCU 均有 DriverLib 標頭、函式庫與 CLA 範例。選配 MotorControl SDK 6.00.00.00 也已安裝。 |
+| STM32 | CubeIDE 2.2.0、Arm GNU 14.3、CubeMX 6.18.1、CubeProgrammer 2.23.0、CubeG4 1.6.3、CubeH7 1.13.0 |
+
+### 接下來的驗證順序
+
+1. **先排除路徑誤判。** 本機 SDK 在 D 槽。以 `TI_F28P55X`、`TI_F2837XD` 指向 C2000Ware 的 `device_support/<晶片系列>/common/include/driverlib.h`，以 `HAL_G4`、`HAL_H7` 指向各自的 HAL 主標頭。選配的 `TI_MOTOR` 可指向 SDK 的 `release_notes.html`，`STM_MX` 指向 `STM32CubeMX.exe`。
+2. **執行七項主機測試。** 本機摘要目錄缺少完整原始碼。請在完整的 Git 工作目錄依下方指令執行兩個 bench 範例與五項 C 回歸測試。
+3. **逐板建置與除錯。** 確認 CCS 選用的 C2000Ware 版本，分別建置 F28P55X、F28379D、G474 和 H723 範例。功率板保持分離，用 XDS110、XDS100v2 或 ST-LINK 驗證斷點、單步與 RAM 讀取。
+4. **驗證擷取。** 各板整合 [capture.c](../bench/capture.c)，核對觸發次數、通道順序與 128 筆資料，再進行保護測試。
+
 ## Windows 10 / 11 · PowerShell
 
 ```powershell
