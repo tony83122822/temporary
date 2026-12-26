@@ -115,6 +115,7 @@ Each step is tried only if the one before fails:
 | `games` | The two sample games |
 | `cloud/src`, `cloud/wasm` | The Worker: lobby, connection setup, relay limit, matches |
 | `cloud/public` | The browser pages |
+| `godot` | Godot 4.8 client and ENet dedicated server for the real-time mode; see its [README](godot/README.md) |
 
 ## Tests
 

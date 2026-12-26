@@ -75,6 +75,9 @@ godot-cpp uses all logical processors but one, which pins the CPU.
 - Change it for one build: `scons -j6`.
 - Other SCons builds, including `native/godot-cpp` on its own:
   `$env:SCONSFLAGS = "-j10"`.
+- A CPU throttling tool is not required. One such as BES can still slow a
+  compiler down, but it limits each matching process separately and only finds
+  new ones about twice a second (from reading its source; not tested).
 
 ## Play
 
