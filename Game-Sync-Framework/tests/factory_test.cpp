@@ -80,7 +80,12 @@ static void result_is_identical_on_every_platform() {
   for (uint64_t t = 1; t <= 3000; ++t) {
     const int x = static_cast<int>(rng() % 128), y = static_cast<int>(rng() % 128);
     if (rng() % 8 == 0) f.apply(1, Factory::remove(x, y));
-    else f.apply(1, Factory::build(x, y, static_cast<Kind>(1 + rng() % 4), static_cast<Dir>(rng() % 4)));
+    else {
+      // Separate statements: compilers order function arguments differently.
+      const auto kind = static_cast<Kind>(1 + rng() % 4);
+      const auto dir = static_cast<Dir>(rng() % 4);
+      f.apply(1, Factory::build(x, y, kind, dir));
+    }
     f.step(t);
   }
   gsf::Writer w;

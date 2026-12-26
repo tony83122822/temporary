@@ -1,0 +1,91 @@
+#!/usr/bin/env python
+"""Builds the dedicated server, the GDExtension client and the core tests.
+
+    scons               (inside the venv that has SCons; llvm-mingw on PATH)
+    scons use_mingw=no  (Visual Studio 2022 instead)
+
+The sync core and the factory game are compiled straight from
+the framework folder two levels up.
+"""
+
+import os
+import shutil
+
+ARGUMENTS.setdefault("platform", "windows")
+ARGUMENTS.setdefault("target", "template_debug")
+ARGUMENTS.setdefault("api_version", "4.8")
+
+# LLVM-Clang (llvm-mingw) unless told otherwise; "scons use_mingw=no" is MSVC.
+ARGUMENTS.setdefault("use_mingw", "yes")
+ARGUMENTS.setdefault("use_llvm", ARGUMENTS["use_mingw"])
+if ARGUMENTS["use_llvm"] == "yes" and not ARGUMENTS.get("mingw_prefix"):
+    compiler = shutil.which("x86_64-w64-mingw32-clang++")
+    prefix = os.environ.get("MINGW_PREFIX") or (compiler and os.path.dirname(os.path.dirname(compiler)))
+    if not prefix:
+        # Without a prefix godot-cpp would silently pick some other compiler.
+        print("llvm-mingw not found. Put its bin folder on PATH, set MINGW_PREFIX, or use use_mingw=no.")
+        Exit(1)
+    ARGUMENTS["mingw_prefix"] = prefix
+
+env = SConscript("godot-cpp/SConstruct")
+
+# godot-cpp compiles on all logical processors but one, which pins the CPU at
+# 100%. Use half instead. -j on the command line or in SCONSFLAGS still wins.
+SetOption("num_jobs", max(1, (os.cpu_count() or 2) // 2))
+print("Build jobs: %d" % GetOption("num_jobs"))
+
+# godot-cpp asks for C++17; the framework needs C++20 (std::span).
+env = env.Clone()
+env["CXXFLAGS"] = [f for f in env["CXXFLAGS"] if str(f) not in ("/std:c++17", "-std=c++17")]
+env.Append(CXXFLAGS=["/std:c++20" if env.get("is_msvc", False) else "-std=c++20"])
+
+FRAMEWORK = "../.."
+env.Append(CPPPATH=[
+    FRAMEWORK + "/include",
+    FRAMEWORK + "/games/factory",
+    FRAMEWORK + "/apps",
+    "enet/include",
+    "extension",
+])
+
+# Keep object files out of the source folders.
+env.VariantDir("build/framework", FRAMEWORK, duplicate=False)
+env.VariantDir("build/enet", "enet", duplicate=False)
+env.VariantDir("build/server", "server", duplicate=False)
+env.VariantDir("build/extension", "extension", duplicate=False)
+
+
+def objects(*sources):
+    return [env.SharedObject(source) for source in sources]
+
+
+host = objects("build/framework/src/host.cpp")
+client = objects("build/framework/src/client.cpp")
+factory = objects("build/framework/games/factory/factory.cpp")
+
+# Client side: loaded by Godot.
+extension = env.SharedLibrary(
+    "../framework-testing/bin/gsf{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
+    client + factory + objects("build/extension/gsf_client.cpp", "build/extension/register_types.cpp"),
+)
+
+# Server side: a plain program, with no Godot dependency.
+program_env = env.Clone()
+program_env["LIBS"] = ["ws2_32", "winmm"]
+enet = objects(*["build/enet/" + name + ".c" for name in
+                 ("callbacks", "compress", "host", "list", "packet", "peer", "protocol", "win32")])
+server = program_env.Program(
+    "../framework-testing/bin/gsf_server",
+    host + factory + enet + objects("build/server/gsf_server.cpp"),
+)
+
+# The prototype's own tests of the sync core, built with this compiler.
+tests = [
+    program_env.Program(
+        "build/tests/" + name,
+        host + client + factory + objects("build/framework/tests/" + name + ".cpp"),
+    )
+    for name in ("factory_test", "sync_test")
+]
+
+Default(extension, server, tests)

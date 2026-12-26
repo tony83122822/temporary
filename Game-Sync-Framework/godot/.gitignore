@@ -1,0 +1,17 @@
+# Fetched dependencies (see README.md)
+native/godot-cpp/
+native/enet/
+
+# Build output
+native/build/
+native/.sconsign.dblite
+*.obj
+*.o
+*.os
+*.a
+*.lib
+*.exp
+*.pdb
+*.dll
+*.exe
+*.pck
