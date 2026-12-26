@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STM32Cube firmware library maps</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #182823;
+      background: #f0f4f1;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    main { max-width: 1200px; margin: auto; padding: clamp(24px, 5vw, 64px); }
+    header { margin-bottom: 30px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.7rem); letter-spacing: -.05em; line-height: 1.05; }
+    header p { margin-top: 13px; color: #40554b; max-width: 48ch; }
+    .families { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    article { --accent: #14634e; --tint: #e9f4ee; min-width: 0; padding: clamp(20px, 3vw, 32px);
+      background: #fff; border: 1px solid #cedad1; border-top: 4px solid var(--accent); border-radius: 15px; }
+    article:nth-child(even) { --accent: #244f8b; --tint: #ebf1fa; }
+    .family-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+    h2 { font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.04em; line-height: 1.2; }
+    .version { color: var(--accent); font-size: .875rem; font-weight: 700; }
+    .scope { margin-top: 12px; padding: 11px 14px; border-radius: 8px;
+      background: var(--tint); color: var(--accent); font-weight: 650; }
+    nav { display: flex; flex-wrap: wrap; gap: 7px 16px; margin: 16px 0 20px; align-items: center; }
+    nav a { color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
+    nav a:first-child { padding: 6px 11px; color: #fff; background: var(--accent);
+      border-radius: 6px; text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    dl { margin: 0; }
+    dl div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 2px 10px;
+      padding: 11px 0; border-top: 1px solid #e0e7e2; }
+    dt { font-weight: 700; }
+    dd { margin: 0; color: #394b43; }
+    code { overflow-wrap: anywhere; }
+    @media (max-width: 790px) { .families { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 440px) { dl div { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>STM32Cube firmware library maps</h1>
+      <p>Explore the F1 and F4 reference libraries and the G4 and H7 drivers for the BLDC bench. <a href="../BLDC-Motor-Control/setup/bldc-setup-checklist.html">Lab setup checklist</a></p>
+    </header>
+    <div class="families">
+      <article aria-labelledby="f1-title">
+        <div class="family-title">
+          <h2 id="f1-title">STM32Cube F1</h2>
+          <span class="version">V1.8.7</span>
+        </div>
+        <p class="scope">Cortex-M3 · STM32F103C8T6 device focus</p>
+        <nav aria-label="STM32Cube F1 files">
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F1_V1.8.7/graphify-out/graph.html">Open graph</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F1_V1.8.7/graphify-out/GRAPH_REPORT.md">Report</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F1_V1.8.7/graphify-out/graph.json">Graph JSON</a>
+        </nav>
+        <dl>
+          <div><dt>HAL / LL</dt><dd>Family-wide drivers. The STM32F103C8T6 has USB FS device, CAN, ADC, timers, DMA, USART, SPI and I²C. SDIO and FSMC drivers apply to other F1 devices.</dd></div>
+          <div><dt>CMSIS</dt><dd>Cortex-M3 core headers, <code>STM32F103xB</code> device declarations, Arm/GCC/IAR startup and <code>SystemInit</code>.</dd></div>
+          <div><dt>USB Device</dt><dd>Core plus Audio, CDC, Custom HID, DFU, HID and MSC classes.</dd></div>
+          <div><dt>FatFs</dt><dd>Filesystem core, disk I/O, configuration and adapters that call application or board hooks.</dd></div>
+          <div><dt>Utilities</dt><dd>CPU load measurement, bitmap fonts and LCD logging.</dd></div>
+          <div><dt>DSP</dt><dd>Cube CMSIS-DSP source and X-CUBE-ALGOBUILD 1.5.0 FFT, FIR and IIR templates, math-header generator and Cortex-M3 archive inventory.</dd></div>
+        </dl>
+      </article>
+      <article aria-labelledby="f4-title">
+        <div class="family-title">
+          <h2 id="f4-title">STM32Cube F4</h2>
+          <span class="version">V1.28.3</span>
+        </div>
+        <p class="scope">Cortex-M4 · Family-wide device coverage</p>
+        <nav aria-label="STM32Cube F4 files">
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/graphify-out/graph.html">Open graph</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/graphify-out/GRAPH_REPORT.md">Report</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/graphify-out/graph.json">Graph JSON</a>
+        </nav>
+        <dl>
+          <div><dt>HAL / LL</dt><dd>Family-wide drivers. USB OTG FS/HS, Ethernet, CAN, SDIO, FMC, camera and display peripherals depend on the part.</dd></div>
+          <div><dt>CMSIS</dt><dd>Cortex-M4 core headers, F4 device selection, Arm/GCC/IAR startup and <code>SystemInit</code>.</dd></div>
+          <div><dt>USB Device</dt><dd>Core plus Audio, CDC, Custom HID, DFU, HID, MSC, MTP, CDC ECM/RNDIS, Billboard, CCID, Printer, Video and composite support.</dd></div>
+          <div><dt>USB Host</dt><dd>Core plus Audio, CDC, HID, MSC and MTP classes. Host operation depends on the controller and board.</dd></div>
+          <div><dt>FatFs</dt><dd>Filesystem core, disk I/O, configuration and adapters that call application or board hooks.</dd></div>
+          <div><dt>Utilities</dt><dd>CPU load measurement, bitmap fonts and LCD logging.</dd></div>
+          <div><dt>DSP</dt><dd>Cube CMSIS-DSP source and X-CUBE-ALGOBUILD 1.5.0 FFT, FIR and IIR templates, math-header generator and Cortex-M4 archive inventory.</dd></div>
+        </dl>
+      </article>
+      <article aria-labelledby="g4-title">
+        <div class="family-title">
+          <h2 id="g4-title">STM32Cube G4</h2>
+          <span class="version">V1.6.3</span>
+        </div>
+        <p class="scope">Station A · STM32G474VET6 · DRV8302</p>
+        <nav aria-label="STM32Cube G4 files">
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_G4_V1.6.3/graphify-out/graph.html">Open graph</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_G4_V1.6.3/graphify-out/GRAPH_REPORT.md">Report</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_G4_V1.6.3/graphify-out/graph.json">Graph JSON</a>
+        </nav>
+        <dl>
+          <div><dt>HAL / LL</dt><dd>Family drivers including TIM1 PWM, TIM2 timestamps, injected ADC acquisition, CORDIC and FMAC on the G474.</dd></div>
+          <div><dt>CMSIS</dt><dd>Cortex-M4 and G4 device headers, <code>STM32G474xx</code> startup and <code>SystemInit</code>.</dd></div>
+          <div><dt>USB Device</dt><dd>Audio, Billboard, CDC, ECM, RNDIS, Custom HID, DFU, HID, MSC and Video.</dd></div>
+          <div><dt>FatFs</dt><dd>Filesystem and disk adapters. USB disk templates need a separate host stack.</dd></div>
+          <div><dt>Utilities</dt><dd>Bitmap fonts and USART or LPUART tracing with application configuration.</dd></div>
+          <div><dt>DSP</dt><dd>Cube CMSIS-DSP source, Cortex-M4 archives and X-CUBE-ALGOBUILD 1.5.0 FFT, FIR, IIR and math-header templates.</dd></div>
+        </dl>
+      </article>
+      <article aria-labelledby="h7-title">
+        <div class="family-title">
+          <h2 id="h7-title">STM32Cube H7</h2>
+          <span class="version">V1.13.0</span>
+        </div>
+        <p class="scope">Station C · STM32H723ZGT6 · DRV8353HR</p>
+        <nav aria-label="STM32Cube H7 files">
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_H7_V1.13.0/graphify-out/graph.html">Open graph</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_H7_V1.13.0/graphify-out/GRAPH_REPORT.md">Report</a>
+          <a href="../../../MCU/STM32Cube/Repository/STM32Cube_FW_H7_V1.13.0/graphify-out/graph.json">Graph JSON</a>
+        </nav>
+        <dl>
+          <div><dt>HAL / LL</dt><dd>Family drivers including TIM1 PWM, TIM2 timestamps and injected ADC acquisition. Check memory placement and cache coherency for DMA.</dd></div>
+          <div><dt>CMSIS</dt><dd>Cortex-M7 core, MPU and cache headers. The H723 uses single-core startup. Other H7 parts also have dual-core templates.</dd></div>
+          <div><dt>USB Device</dt><dd>Audio, Billboard, CCID, CDC, ECM, RNDIS, Custom HID, DFU, HID, MSC, MTP, Printer, Video and composite support.</dd></div>
+          <div><dt>USB Host</dt><dd>Core plus Audio, CDC, HID, MSC and MTP. Controller and board wiring determine host availability.</dd></div>
+          <div><dt>FatFs</dt><dd>Filesystem core, disk I/O and adapters for board or application storage drivers.</dd></div>
+          <div><dt>Utilities</dt><dd>CPU load measurement, fonts and LCD tracing.</dd></div>
+          <div><dt>DSP</dt><dd>Cube CMSIS-DSP source and X-CUBE-ALGOBUILD 1.5.0 FFT and filter templates. The pack lacks an M7 archive and M7 math-header selection.</dd></div>
+        </dl>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

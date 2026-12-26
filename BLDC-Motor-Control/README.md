@@ -2,6 +2,8 @@
 
 [本機軟體需求與環境檢查（Windows / Linux / macOS）](setup/README.md) · [Windows 檢查入口](setup/check.cmd)
 
+[離線環境清單](setup/bldc-setup-checklist.html) · [STM32Cube 原始碼索引與晶片資料表](../STM32Cube/README.md)
+
 [硬體實驗入口與上電順序](bench/README.md) · [18 章實驗手冊](bench/bench.pdf) · [C 範例](bench/examples.c) · [ADC 擷取](bench/capture.c)
 
 各章末頁新增四款 MCU 與三座三相橋的實驗。先讀安全順序，再依章節實作。以下 Pololu 限制適用於原有雙全橋案例。

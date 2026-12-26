@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLDC lab · Windows setup checklist</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f6;color:#162d42;font:16px/1.5 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:clamp(16px,5vw,48px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.9rem,5vw,3rem);letter-spacing:-.04em;line-height:1.1;margin:10px 0 14px}
+h2{margin:28px 0 10px;font-size:1.22rem}
+small{font-weight:700;letter-spacing:.08em;color:#405872}
+header p{max-width:75ch}
+ul{list-style:none;margin:0;padding:0;background:white;border:1px solid #d4dfe6;border-radius:10px}
+li{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:6px 14px;padding:15px 18px;align-items:start;break-inside:avoid}
+li+li{border-top:1px solid #e0e7ec}
+span{font-weight:700;font-size:.83rem;padding:4px 9px;border-radius:5px;width:fit-content;color:#81420b;background:#fff0d8}
+.found span{color:#105947;background:#e2f5ed}
+.paths span{color:#244b80;background:#e9f0fc}
+strong{display:block}
+code{font: .89em/1.55 Consolas,monospace;overflow-wrap:anywhere}
+.paths code{display:block}
+.paths span code{font-size:1em}
+footer{font-size:.9rem;color:#45596b;margin-top:25px}
+a{color:#075789;text-underline-offset:3px}
+@media(max-width:640px){li{grid-template-columns:1fr}}
+@media print{body{background:white}main{padding:0}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>WINDOWS · LOCAL INVENTORY · 26 DEC 2026</small>
+<h1>BLDC lab setup checklist</h1>
+<p><b>All seven host tests passed.</b> The GitHub checker can miss four required headers and two optional components. The remaining work is to confirm project builds, debug connections and capture behavior.</p>
+</header>
+<section class="paths">
+<h2>Files the setup checker can miss</h2>
+<p>The checker searches standard Windows locations and expects a different DriverLib folder layout. Each name below is a checker override. Each path points to an existing file.</p>
+<br>
+<ul>
+<li><span><code>TI_F28P55X</code></span><div><strong>LAUNCHXL-F28P55X · DriverLib</strong><code>D:\MCU\ti\c2000\C2000Ware_26_02_00_00\device_support\f28p55x\common\include\driverlib.h</code></div></li>
+<li><span><code>TI_F2837XD</code></span><div><strong>LAUNCHXL-F28379D · DriverLib</strong><code>D:\MCU\ti\c2000\C2000Ware_26_02_00_00\device_support\f2837xd\common\include\driverlib.h</code></div></li>
+<li><span><code>HAL_G4</code></span><div><strong>Station A · STM32G474VET6</strong><code>D:\MCU\STM32Cube\Repository\STM32Cube_FW_G4_V1.6.3\Drivers\STM32G4xx_HAL_Driver\Inc\stm32g4xx_hal.h</code></div></li>
+<li><span><code>HAL_H7</code></span><div><strong>Station C · STM32H723ZGT6</strong><code>D:\MCU\STM32Cube\Repository\STM32Cube_FW_H7_V1.13.0\Drivers\STM32H7xx_HAL_Driver\Inc\stm32h7xx_hal.h</code></div></li>
+<li><span><code>TI_MOTOR</code></span><div><strong>Optional · MotorControl SDK 6.00.00.00</strong><code>D:\MCU\ti\c2000\C2000Ware_MotorControl_SDK_6_00_00_00\release_notes.html</code>The optional check looks for README files. This release provides release notes, a manifest and solution directories.</div></li>
+<li><span><code>STM_MX</code></span><div><strong>Optional · standalone CubeMX 6.18.1</strong><code>D:\MCU\STM32CubeMX\STM32CubeMX.exe</code></div></li>
+</ul>
+<p style="margin-top:12px">These overrides affect file detection only. The six paths were set only for the test process. For project builds, pair each device header with its matching DriverLib include directory and library from the same SDK.</p>
+</section>
+<section>
+<h2>What still needs verification</h2>
+<ul>
+<li><span>TI · Both targets</span><div><strong>CCS product discovery and example builds</strong>Confirm that CCS selects the standalone C2000Ware 26.02.00.00 installation rather than the SDK’s bundled copy. Check SysConfig compatibility with each imported example and record the compiler and build log.</div></li>
+<li><span>F28P55X</span><div><strong>Board selection, CLA and XDS110</strong>Match the exact chip to the board, build a DriverLib and CLA example, then verify the onboard probe, breakpoint at main, stepping and RAM reads.</div></li>
+<li><span>F28379D</span><div><strong>CPU1, CPU2, CLA and XDS100v2</strong>Verify CPU1 first, then CPU2, CLA and shared memory separately. Probe firmware and actual USB binding require a connected board.</div></li>
+<li><span>STM32</span><div><strong>Target builds and ST-LINK checks</strong>G474 needs TIM1, injected ADC, CORDIC and FMAC checks. H723 needs oscillator, startup, memory and DMA cache checks. Confirm target identification, probe firmware, breakpoints and RAM access on each board.</div></li>
+<li><span>Capture</span><div><strong>Four target projects and a 128-sample trace</strong>The repository provides portable examples. Each board needs project integration of bench/capture.c with STM_CAPTURE or TI_CAPTURE. Verify trigger count, channel order, timestamps and all 128 samples before protection testing.</div></li>
+<li><span>Power stages</span><div><strong>Board-specific checks</strong>Keep power stages disconnected during debug checks. Verify DRV8302 hardware settings and current scaling, the BOOSTXL-DRV8305EVM replica’s pinout and SPI settings, and the actual DRV8353HR variant and feedback circuitry. Software inventory alone cannot establish readiness to energize a motor.</div></li>
+</ul>
+</section>
+<section class="found">
+<h2>Verified on this PC</h2>
+<ul>
+<li><span>Host tests</span><div><strong>Seven of seven passed</strong>Both bench programs compiled and ran. The capture simulation produced a header and 128 samples. All five regression scripts passed in temporary storage. The next check is a build for each target.</div></li>
+<li><span>TI · IDE</span><div><strong>Code Composer Studio 21.1.0.1199</strong>Found ccstudio.exe under <code>C:\ti\ccs2110\ccs\theia</code>, F28379D and F28P55x target definitions, and XDS100v2 and XDS110 connection files.</div></li>
+<li><span>TI · Toolchain</span><div><strong>C2000 CGT 25.11.1.LTS and SysConfig 1.29.1</strong>Found cl2000.exe, asm2000.exe, lnk2000.exe and sysconfig_cli.bat under the CCS installation.</div></li>
+<li><span>TI · Libraries</span><div><strong>C2000Ware 26.02.00.00 LTS</strong>Both families have DriverLib headers, debug and release libraries, CLA sources and SysConfig examples. MotorControl SDK 6.00.00.00 is also present.</div></li>
+<li><span>Debug drivers</span><div><strong>Windows driver store</strong>Found XDS110 debug, ports and CMSIS packages, TI FTDI debug and port packages, and ST-LINK debug, bridge and virtual COM packages. Driver records establish availability on disk.</div></li>
+<li><span>STM32</span><div><strong>CubeIDE 2.2.0, Arm GNU 14.3, CubeMX 6.18.1 and CubeProgrammer 2.23.0</strong>CubeG4 V1.6.3 and CubeH7 V1.13.0 include the target HAL headers. CubeProgrammer CLI is present.</div></li>
+<li><span>Host</span><div><strong>Python 3.14.10, Git 2.56.1 and Clang 23.1.8</strong>The Windows launcher finds Python 3.14. The native cc command targets x86-64 Windows. Keep the desktop compiler separate from cl2000 and Arm GCC.</div></li>
+</ul>
+</section>
+<footer>
+<p>Windows inventory and host checks from 26 December 2026. Target builds, flashing, probe connections and real ADC capture remain pending. The checklist opens offline. The source links below require a connection.</p>
+<p><a href="https://github.com/tony83122822/temporary/blob/main/BLDC-Motor-Control/setup/README.md">Setup guide</a> · <a href="https://github.com/tony83122822/temporary/blob/main/BLDC-Motor-Control/setup/check.py">Checker rules</a> · <a href="https://github.com/tony83122822/temporary/blob/main/BLDC-Motor-Control/bench/README.md">Bench requirements</a></p>
+</footer>
+</main>
+</body>
+</html>
