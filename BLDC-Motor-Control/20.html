@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 20 章｜煞車時，能量回到哪裡？</title>
+<style>
+*{box-sizing:border-box;overflow-wrap:anywhere}
+:root{color-scheme:light;background:#eff4f4;color:#193244;font:17px/1.72 system-ui,"Microsoft JhengHei",sans-serif}
+body,h1,h2,h3,p,ul,ol{margin:0}
+main{width:min(1020px,100% - 28px);margin:auto;padding:22px 0}
+nav,.actions{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:16px}
+section{background:#fff;margin:0 0 18px;padding:clamp(16px,4vw,42px);border:1px solid #d0dce0;border-radius:9px}
+small{font-weight:700;color:#00655e;letter-spacing:.085em}
+h1,h2{font-size:clamp(1.5rem,3.6vw,2.05rem);letter-spacing:-.03em;line-height:1.32;margin:.3em 0 .7em}
+h3{color:#095760;margin:1.06em 0 .4em;font-size:1.14rem}
+p,table,aside,ul,ol,.eq{margin-bottom:.82em}
+section>:last-child{margin-bottom:0}
+li{margin:.36em 0}
+ul,ol{padding-left:1.42em}
+a{color:#005b7a;text-underline-offset:3px}
+aside{background:#fff2de;color:#6e3809;padding:12px 16px;border-left:4px solid #be5a1e}
+table{border-collapse:collapse;width:100%;font-size:.94em}
+th,td{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #cfdbdf}
+th{background:#153e55;color:#fff}
+tr:nth-child(even){background:#f2f6f7}
+.eq{white-space:pre-wrap;background:#e8f4f0;color:#103f3c;padding:12px 14px;font:1em/1.6 Consolas,monospace}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;margin-bottom:20px}
+button,input{background:#fff;color:#143b51;border:1px solid #829ca9;font:inherit;padding:5px 9px;border-radius:5px}
+input{display:block;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+button{cursor:pointer;font-weight:600}
+button:hover{background:#e6f3f4}
+.result{background:#e7f4f0;color:#12493f;padding:9px 13px;font-size:.92em}
+output{display:block;font-weight:700;font-size:1.32em;font-variant-numeric:tabular-nums}
+.worksheet td{height:2.6em}
+@media screen and (max-width:670px){:root{font-size:16px}.grid{grid-template-columns:1fr 1fr}th,td{padding:6px 4px}table{font-size:14px}nav{gap:6px 14px}.grid{gap:8px}.result{padding:8px}.result output{font-size:1.1em}}
+@media print{
+@page{size:A4;margin:15mm;@bottom-left{content:"BLDC    /    20     •     BRAKING & ENERGY";font:9pt system-ui;color:#375568}@bottom-right{content:counter(page) " / " counter(pages);font:9pt system-ui;color:#375568}}
+:root{background:white;font-size:11pt;line-height:1.55}
+*{print-color-adjust:exact}
+main,section{border:0;margin:0;padding:0;width:100%}
+section+section{break-before:page}nav,.actions,.web{display:none}
+h1,h2{font-size:19pt}h3{font-size:12pt}th,td{padding:7px 8px}
+tr,aside,.eq,.grid{break-inside:avoid}.grid{gap:7px;margin-bottom:12px}input{padding:3px}.result{padding:7px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#choice">停車選擇</a><a href="#boards">硬體判讀</a><a href="#model">回生試算</a><a href="#pack">電池與過壓</a><a href="#counter">替代方案</a><a href="#lab">驗收紀錄</a><button type="button" onclick="window.print()">列印</button></nav>
+<section id="choice">
+<small>第 20 章　／　接續第 11、17、19 章</small>
+<h1>煞車時，能量回到哪裡？</h1>
+<p>同一顆馬達從相同轉速停下，可以讓空氣和軸承慢慢耗能，也能讓繞組、逆變器、直流電容或電池在很短的時間內吸收能量。選煞車方式之前，先說出哪一個元件要承受這一筆能量。</p>
+<aside><b>這套器材的起點：</b>先斷電拆下三具 GWS8040HD 槳和可能甩出的槳座。現有槳速資料有衝突，保持無槳。先在電腦試算，再做不接功率級的波形與保護驗證。以一顆 XXD A2212 1400 KV 和單一供電路徑為討論單位。</aside>
+<h3>先決定目標是「平順減速」還是「限定時間停車」</h3>
+<table><thead><tr><th>手法</th><th>煞車電流走哪裡</th><th>現有器材的處置</th></tr></thead><tbody>
+<tr><td>緩降油門／限制減速度</td><td>若負載足以消耗動能，仍可保持正轉且小正轉矩。速度命令太快下降時，速度 PI 可能變成負轉矩。</td><td>日常首選。先沿用自然滑行減速曲線。只限制命令斜率仍須觀察實際電流。</td></tr>
+<tr><td>滑行 Coast</td><td>所有閘極關閉後，原有相電流會經體二極體續流。若外力拖動使線間反電動勢夠高，仍可能整流回灌。</td><td>主動煞車關閉，容許較長滑行。仍需處理短暫過壓，不能靠滑行保證在指定時間停住。</td></tr>
+<tr><td>三相短接制動</td><td>理想三低側導通時，三線電流在馬達及功率管內循環。母線平均電流可能近零，但相電流可能很高。</td><td>先模擬。高速直接短接會增加銅損、管損與衝擊，低速時制動力會減弱。</td></tr>
+<tr><td>受控回生</td><td>正轉給負轉矩，橋將能量送回直流鏈。去向取決於電容、可吸收電源、卸能器與電池狀態。</td><td>先離線。若沒有確認的吸收路徑，回充電流預算設為 0 A。軟體設定不能隔絕二極體路徑。</td></tr>
+<tr><td>反打或飛轉中反向</td><td>反電動勢和反向命令可一起推高電流。此時電源仍可能供電，熱負荷反而增加。</td><td>排除。先降命令、確認軸已停且電流消退，再改方向。換向失敗時禁止重複強啟。</td></tr>
+</tbody></table>
+<p><b>方向約定：</b>ω 為機械角速度，Tₑ 為電磁轉矩，Ibridge 從母線流入三相橋為正，Ipack 從電池流向母線為正。Tₑω &lt; 0 表示電磁制動；平均 Vbus Ibridge &lt; 0 表示橋正在回送；Ipack &lt; 0 才代表電池正在接受電流。三個判斷要用各自的量測點。</p><h3>不要用 1400 KV 猜煞車電流</h3><p>以空載比例估算，10,000 rpm / 1400 KV 約為 7.14 V 的等效速度電壓。這不等於實測線間峰值。即使這個量級低於電池電壓，主動調變仍能利用電感，把電流送回母線。短接時，應用繞組電阻、電感、電角頻率和初始電流求解；僅有 KV 和 ESC 標示無法給出峰值。</p>
+</section>
+
+<section id="boards">
+<small>20.1　／　逐件風險評估</small>
+<h2>哪一個額定值會先碰到？</h2>
+<p>馬達、驅動板、電池各自有一套限制。站 A、B、C 都要另外核對實際 MOSFET、電容、銅箔、連接器、穩壓器與保護電路。表內電壓是驅動 IC 或原廠參考板資料，沒有代表復刻板的保證值。</p>
+<table><thead><tr><th>硬體</th><th>容易漏掉的風險</th><th>課程處置</th></tr></thead><tbody>
+<tr><td>XXD A2212 1400 KV</td><td>短接或負轉矩使相電流升高。繞組 I²R 發熱、磁鐵過熱或退磁、槳座鬆動與反扭矩都可能先發生。</td><td>缺相電阻、電感、慣量、允許電流與溫升曲線。先合成資料。原配槳 11 V、12.6 A 是驅動測點，不能代作煞車額定或回充電流。</td></tr>
+<tr><td>SkyWalker 20A<br>HW-BQ8006</td><td>油門輸入只有命令。20 A 標示沒有給出可回充電流。BEC 與邏輯若受母線異常影響，接收器或 MCU 可能重設。</td><td>核對手上版本的手冊與設定，選 Brake Off／Disabled，避免反推、校正與急降測試。無法確認就停在拔掉 ESC 的訊號課。不能由 V2 手冊推定舊版行為。</td></tr>
+<tr><td>A · G474<br>DRV8302</td><td>8–60 V 晶片。GVDD_OV 監視閘極電源。只有兩組晶片內部分流放大器，板上的第三路要另查。</td><td>核對板上電流回授、硬體限流與 TIM1 Break。另設母線保護。檢查 3S 放電壓降是否低於整板要求。</td></tr>
+<tr><td>B · F28379D 或 F28P55X<br>DRV8305</td><td>原廠 EVM 為 4.4–45 V、15 A RMS／20 A 峰值。DRV8305 的 PVDD_OVFL 上升警告規格為 32.5–35 V，遠超 3S 範圍。</td><td>查復刻板容量、分流與增益。nFAULT 進 Trip Zone。PVDD 另走快速硬體監視，七路量測接法見第 19 章。</td></tr>
+<tr><td>C · H723<br>DRV8353HR</td><td>晶片 9–75 V。3S 電量低且帶載壓降可能造成欠壓。模式接錯時，預期的關斷可能變成煞車。</td><td>核對 HEXMOVR V1.02 實板。INLC 作 nBRAKE 的說明限 1× PWM 模式。6PWM 時按完整真值表確認所有輸出與故障態。</td></tr>
+<tr><td>TANKPOWER 3S<br>850 mAh</td><td>單節可能先過壓，回灌時接頭鬆脫又會使母線失去吸收端。</td><td>三包分別編號、獨立使用。未證實允許的脈衝回充條件前，不安排用它們吸收煞車能量。</td></tr>
+</tbody></table>
+<aside>共用限制：電變和實驗三相橋擇一接同一顆馬達。每顆外轉子需要獨立的驅動及保護。小型 3S 電池的滿電電壓，與功率板標示的最高輸入電壓，分屬不同的限制。</aside>
+</section>
+
+<section id="model">
+<small>20.2　／　單顆馬達離線試算</small>
+<h2>同樣的轉速降幅，縮短時間會提高多少回灌電流？</h2>
+<p>假設等減速、初始轉速高於終速、軸無外部持續輸入。η 表示原本轉動能中淨回到直流鏈的比例，包含風阻及損失的效果。以下數字為教學假設，沒有接任何硬體。慣量含轉子、固定在軸上的零件與負載。預設值並非 A2212 的量測結果。</p>
+<div class="grid">
+<label>起始轉速 rpm<input id="start" value="10000" type="number" min="0" max="100000" step="any"></label>
+<label>結束轉速 rpm<input id="end" value="0" type="number" min="0" max="100000" step="any"></label>
+<label>總慣量 g·cm²<input id="inertia" value="50" type="number" min="0.001" max="100000" step="any"></label>
+<label>減速時間 ms<input id="duration" value="100" type="number" min="0.01" max="60000" step="any"></label>
+<label>回到母線比例 %<input id="eta" value="50" type="number" min="0" max="100" step="any"></label>
+<label>初始母線 V<input id="bus" value="12" type="number" min="0.1" max="60" step="any"></label>
+<label>有效母線電容 µF<input id="cap" value="660" type="number" min="1" max="1000000" step="any"></label>
+<label>假設的電壓界線 V<input id="edge" value="12.6" type="number" min="0.1" max="60" step="any"></label>
+</div>
+<div class="actions"><button type="button" id="reset">回到算例</button><button type="button" id="fast">比較 20 ms</button><button type="button" id="full">比較滿電 12.6 V</button></div>
+<div class="grid" aria-live="polite">
+<div class="result">釋出機械能<output id="kin">2.742 J</output></div>
+<div class="result">回到直流鏈<output id="back">1.371 J</output></div>
+<div class="result">固定電壓平均回流<output id="mean">1.142 A</output></div>
+<div class="result">等減速起點回流<output id="peak">2.285 A</output></div>
+<div class="result">只靠電容可收<output id="room">4.871 mJ</output></div>
+<div class="result">其餘待吸收能量<output id="need">1.366 J</output></div>
+</div>
+<p id="message" role="status">若母線由外部穩壓，平均與起點電流依上表。若電源無法吸收，電容可用能量遠小於這次回送量。</p>
+<noscript>以上為預設算例。離線 HTML 需開啟 JavaScript 才能修改數值。</noscript>
+<div class="eq">J = 慣量讀值 × 10⁻⁷ kg·m²，ω = rpm × 2π / 60
+E回 = η J (ω₀² − ω₁²) / 2
+I均 = E回 / (V₀ t)　　I初 = η J ω₀ (ω₀ − ω₁) / (V₀ t)
+E窗 = max[0, C (V界² − V₀²) / 2]</div>
+<p>兩種邊界分開算。恆壓吸收端用來估電流；電容獨自接收時電壓會變。起點值未含繞組儲能、開關尖峰、電流環飽和和命令延遲，不能拿來當硬體峰值上限。若轉動一直受外力拖動，還要計入持續的機械輸入。</p>
+<p>把 100 ms 改成 20 ms，平均回流變 5.71 A，起點約 11.42 A，能量仍約 1.37 J。減速拉長能降低功率；吸收端仍要承擔能量。實際 η 會隨時間、負載及速度改變。</p>
+</section>
+<section id="pack">
+<small>20.3　／　回灌時的三條邊界</small>
+<h2>同一筆回灌能量，電池與母線分開看</h2>
+<h3>情境一：電池仍在線，單節先碰到上限</h3>
+<p>按既有標籤，若 30C 為連續放電，0.85 Ah × 30 = 25.5 A。5C max charge 換算為 4.25 A，是受規定充電條件限制的上限。1C 等於 0.85 A。三個數字都無法證實這一包在目前荷電狀態、溫度與老化程度下，允許接受多少回生電流。</p>
+<p>假設三節靜置電壓為 4.18、4.15、4.12 V，每節等效內阻 30 mΩ。若有 1 A 回流，最簡單的模型給出：</p>
+<div class="eq">Vcell ≈ Voc + I回 × Rcell
+4.21 + 4.18 + 4.15 = 12.54 V</div>
+<p>整包看起來低於 12.6 V，但第一節已超過一般 LiPo 每節 4.20 V 上限。這是失效算例。即使單節電壓總和正常，仍須分別核對每節、電池溫度與可接受的電流。平衡接頭只有量測接線，除非另有電路，不能自行平衡或中止回灌。</p>
+<p>儀表題：電池側量到 2 A 回流、端電壓 12 V、持續 50 ms，電池收到約 1.2 J，僅 0.028 mAh。容量表幾乎沒動，瞬時單節電壓依然可能超限。額定 9.44 Wh 講的是儲能容量，不能用來判斷這一瞬間能否充入。</p><h3>情境二：電源只供不吸，或電池回路突然中斷</h3>
+<p>依原廠 SLVUAI8A 圖 13，C18、C19 各 330 µF 並聯，先取 660 µF。假設從 12.0 V 升至 12.6 V，電容僅能再收 4.871 mJ。若恆定淨回流 5 A，Δt = CΔV/I 約為 <b>79.2 µs</b>。20 kHz PWM 下不到兩個週期。此處 12.6 V 為比較界線，尚未決定實體保護電壓。</p>
+<p>若只有電容吸收淨能量 0.010 J，V₂ = √(12² + 2 × 0.010 / 0.000660) ≈ 13.20 V。這個算式假設電池已退出回路。接著電池時還要計入電芯、接點、電流分配與線阻；母線電壓和電池端電壓可能不同。</p>
+<h3>情境三：電池接著，但功率板端先受尖峰</h3>
+<p>以電池流向板為正，Vbus = Vpack − R線 Ipack − L線 dIpack/dt。電流由放電迅速轉成回充時，板端會抬升。另有電容 ESR、ESL 及迴路振鈴。第 19 章原廠 VSEN_PVDD 的 RC 時間常數約 462 µs，比上述 79.2 µs 長，單靠該路 ADC 可能漏掉峰值。</p>
+<aside>板上增加電容可減緩短暫電壓上升，也會增加啟動湧流。串聯二極體能隔開反向電流，卻可能把能量留在橋側。保險絲、限流旋鈕、單一 TVS 和軟體告警各有用途，無法單獨吸收反覆煞車的全部能量。</aside>
+</section>
+
+<section id="counter">
+<small>20.4　／　如何避免損壞</small>
+<h2>先按硬體選擇可以實作的停車方案</h2>
+<h3>手上只有 SkyWalker 和三包 3S 時</h3>
+<ol>
+<li>把「收油」和「急停」分開。正常停車使用已核對的關閉煞車設定，逐步降低油門，允許自然滑行。復位、掉訊號或欠壓時的策略由該顆 ESC 韌體決定，先查實品說明書。一般油門線無法直接設定相電流、回充電流或煞車電阻。</li>
+<li>新的練習先不接 ESC，只用示波器核對油門訊號。即使無槳，轉子仍有動能。若設備必須在短距離內停止，先暫停該需求，改用有明確停機規格和吸能路徑的驅動系統。</li>
+</ol>
+<p>在關閉功率的模型中，令母線向橋供應的電流為負 2 A、電池電流為 0，卸能支路吸收 2 A。此時煞車能量全部留在卸能器。若斬波器故障開路，保護能否在電壓達到界線前動作？</p><h3>能控制六路閘極的 A、B、C 站</h3>
+<table><thead><tr><th>可選方案</th><th>解決什麼問題</th><th>要先證實什麼</th></tr></thead>
+<tbody>
+<tr><td>減速斜坡、轉矩限制、積分防飽和</td><td>避免突然給出很大的負轉矩。用速度方向判定制動象限，兩個轉向都要測。</td><td>若電池不能吸收，回灌預算設零。用實際母線電壓與有方向的電流監視。不可只限 iq 而忽略二極體整流。</td></tr>
+<tr><td>可吸收能量的雙向直流電源</td><td>把電池移出驗證迴路，讓受控電源維持母線。</td><td>核對吸收功率、電流、反應時間與過壓時的動作。市售限流電源常只能限制供出的電流，須查 sink 規格。</td></tr>
+<tr><td>母線煞車斬波器＋耗能電阻</td><td>多餘能量在獨立電阻轉熱。可在主橋故障時保有卸能路徑。</td><td>驗算 P開 = V²/R、脈衝焦耳、重複平均瓦數、熱保護、開關安全工作區和失效。電池直連時，電阻啟動前電芯就可能先過壓。需能分別限制回充及母線電壓。</td></tr>
+<tr><td>限流短接或混合制動</td><td>以局部循環減少回灌，代價是相電流和發熱。</td><td>驗證切換瞬間續流、互鎖、過流延遲及分流器有效窗。母線零電流仍可能燒繞組。禁止用繼電器或手動短接線試驗。</td></tr>
+</tbody></table>
+<p><b>軟體練習：</b>寫四態狀態機。一般運轉 → 減速 → 滑行 → 停妥。另以獨立的故障鎖存覆蓋各態。若吸收端失效，控制器撤回回生要求並停止積分。硬體過流切斷、母線卸能及急停各有獨立驗收項目。低速無感估角失鎖時，禁止強迫對齊和直接反轉。</p>
+<p>保護時間預算：把分壓器、比較器、邏輯、開關動作及吸收器達到額定電流的總時間加總。驗算 V啟動 + I淨 × t延遲 / C有效 + 尖峰和量測裕量，須低於最弱元件的允許上限。另依單節回充模型驗算最高單節。若正常滿電已沒有合適工作區間，直接取消電池回充。</p><p>六步或 FOC 都能制動，SVPWM 只決定導通時間，Silent HFI 只幫助估角。無論改用哪種方法，第一個決策仍是能量能否安全離開直流鏈。</p>
+</section>
+<section id="lab">
+<small>20.5　／　驗收表與來源</small>
+<h2>用離線記錄判斷該停在哪一步</h2>
+<p>先跑第 19 章的 <code>C/drive_lab.c</code>。第 3 列回送約 0.556 A，第 4 列繞組末電流約 −6.378 A 而母線平均電流為零。把第 4 列的短接和第 5 列的電流尚未換向分開討論。此模型沒有 ESC 內部控制、電池支路和實際負載，無法用它宣稱實機已通過。</p>
+<ol>
+<li>回放三組假資料：正轉減速、反轉減速、單節電壓過高但總壓未超限。第四組模擬取樣停滯或吸收端消失。用軟體模擬斷路，實機不要拔帶電的負載接頭。</li>
+<li>保留同步時間、相電流、橋側直流電流、電池側雙向電流、各節與板端電壓、轉速、溫度、故障與 PWM 狀態。以雙向感測器分別積分回橋與入包的能量。記錄取樣窗與不同步誤差。</li>
+<li>對照原章的電流估速時，新增訊號只進獨立保護及驗證紀錄，控制演算法的比較仍取相同資料。換接安全核准的實驗設備後，先做功率級禁止下的模擬故障，量測保護延遲。相端與高側使用合適差動量測。</li>
+</ol>
+<table class="worksheet"><thead><tr><th>缺一項就暫停對應功率實驗</th><th>來源或結果</th></tr></thead><tbody>
+<tr><td>軸慣量、極對數、冷熱電阻、額定相電流與散熱限制</td><td>________________</td></tr>
+<tr><td>板號、驅動模式、電容實值與耐壓、MOSFET、穩壓器及接頭規格</td><td>________________</td></tr>
+<tr><td>逐節狀態、廠商允許的回充包絡、電源是否具吸收能力</td><td>________________</td></tr>
+<tr><td>獨立過流、過壓、急停、斷路、感測失效及重啟鎖存驗收</td><td>________________</td></tr>
+</tbody></table>
+<aside><b>何時要停止？</b>若任一節異常、電池膨脹或發熱、電源進入保護、母線上衝、驅動器重開或轉子振動，依核准的停機程序讓設備安全斷能，保持隔離並等待放電，禁止反覆重試。疑似受損的電池停用，依製造商及當地規範處理。</aside><h3>資料對照</h3>
+<p>電池和馬達依器材標籤與原課程資料。沒有找到這批 TANKPOWER 電芯的脈衝回充規範，SkyWalker 的實品韌體也待確認。數值皆為銘牌換算、文件讀值或合成算例。</p>
+<ul>
+<li>TI：<a href="https://www.ti.com/lit/an/slvaf66/slvaf66.pdf">SLVAF66 馬達停止與母線抬升</a>、<a href="https://www.ti.com/lit/ug/slvuai8a/slvuai8a.pdf">SLVUAI8A §2、圖 13</a>、<a href="https://www.ti.com/lit/ds/symlink/drv8302.pdf">DRV8302 §7.3.4.4</a>、<a href="https://www.ti.com/lit/ds/symlink/drv8305.pdf">DRV8305 pp.11、28</a>、<a href="https://www.ti.com/lit/ds/symlink/drv8353r.pdf">DRV8353R §8.3.1.1.3</a>。</li>
+<li><a href="https://www.hobbywing.com/en/products/skywalker-series22.html">Hobbywing 系列規格</a>、<a href="https://www.hobbywingdirect.com/products/skywalker-esc-20a">V2 版本對照</a>、<a href="https://gensace.de/pages/lipo-battery-guide">一般 LiPo 單節電壓限制</a>、<a href="https://docs.odriverobotics.com/v/latest/hardware/regen-clamp-datasheet.html">ODrive 卸能器架構</a>。後兩者用於說明原理，未驗證適配這套設備。</li>
+</ul>
+<p class="web"><a href="19.html#energy">第 19 章能量方程</a> · <a href="bench/motor-lab.html#stock">配槳表與拆槳限制</a> · <a href="bench/README.md">原實驗順序</a></p>
+</section></main>
+<script>
+const byId=id=>document.getElementById(id);
+const fields=[...document.querySelectorAll('input')];
+const keys=['kin','back','mean','peak','room','need'];
+function calc(){
+  const [n0,n1,j,ms,pct,v,c,limit]=fields.map(el=>el.valueAsNumber);
+  if(fields.some(el=>!el.validity.valid || !Number.isFinite(el.valueAsNumber)) || n1>n0){
+    keys.forEach(k=>byId(k).textContent='—');
+    byId('message').textContent='請在欄位範圍內填入數字。終速不能高於初速，亦不能跨過零速換向。';
+    return;
+  }
+  const w=n=>n*Math.PI/30;
+  const inertia=j*1e-7;
+  const energy=inertia*(w(n0)**2-w(n1)**2)/2;
+  const returned=energy*pct/100;
+  const windowJ=Math.max(0,c*1e-6*(limit**2-v**2)/2);
+  const first=inertia*w(n0)*(w(n0)-w(n1))*pct/100/(v*ms/1000);
+  const results=[energy,returned,returned/(v*ms/1000),first,1000*windowJ,Math.max(0,returned-windowJ)];
+  const units=['J','J','A','A','mJ','J'];
+  keys.forEach((k,i)=>byId(k).textContent=(results[i]!==0 && results[i]<.001?results[i].toExponential(2):results[i].toFixed(3))+' '+units[i]);
+  byId('message').textContent=v>=limit?'已達或超過設定界線。電容沒有可用的上升空間。':
+    returned===0?'本模型沒有淨回送。仍須檢查相電流、銅損和切換瞬態。':
+    returned>windowJ?'若只有電容承接，回送能量超過界線。額外能量必須另有去處。':'算例的能量落在理想電容窗口內。另查峰值、耐壓與各節電壓。';
+}
+fields.forEach(el=>el.addEventListener('input',calc));
+byId('reset').onclick=()=>{fields.forEach(el=>el.value=el.defaultValue);calc()};
+byId('fast').onclick=()=>{byId('duration').value='20';calc()};
+byId('full').onclick=()=>{byId('bus').value='12.6';calc()};
+calc();
+</script>
+</body></html>
