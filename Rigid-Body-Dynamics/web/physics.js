@@ -1,7 +1,7 @@
 // The same algorithms as the Python package rbd/, in plain JavaScript.
 // Vectors are arrays, matrices are arrays of rows. Twists are (omega, v).
 const RBD = (() => {
-  const zeros = (r, c) => Array.from({ length: r }, () => new Array(c).fill(0));
+  const zeros = (r, c) => { const A = []; for (let i = 0; i < r; i++) { const a = []; for (let j = 0; j < c; j++) a.push(0); A.push(a); } return A; };
   const eye = n => { const A = zeros(n, n); for (let i = 0; i < n; i++) A[i][i] = 1; return A; };
   const T_ = A => A[0].map((_, j) => A.map(r => r[j]));
   const mul = (A, B) => {
@@ -94,8 +94,9 @@ const RBD = (() => {
     for (let k = i; k >= 0; k = m.bodies[k].parent) { const b = m.bodies[k]; b.S.forEach((s, j) => { J[b.at + j] = mv(X, s); }); X = mul(X, Ad(inv(T[k]))); }
     return J;
   }
-  function rnea(m, q, v, a) {
-    const X = jointT(m, q).map(T => Ad(inv(T))), V = [], A = [], F = [], A0 = [0, 0, 0, ...scale(m.g, -1)], z = [0, 0, 0, 0, 0, 0];
+  const moves = (m, q) => jointT(m, q).map(T => Ad(inv(T)));
+  function rnea(m, q, v, a, X = moves(m, q)) {
+    const V = [], A = [], F = [], A0 = [0, 0, 0, ...scale(m.g, -1)], z = [0, 0, 0, 0, 0, 0];
     m.bodies.forEach((b, i) => {
       const vJ = sv(b, v), p = b.parent;
       V[i] = add(mv(X[i], p < 0 ? z : V[p]), vJ);
@@ -106,9 +107,9 @@ const RBD = (() => {
     for (let i = m.bodies.length - 1; i >= 0; i--) { const b = m.bodies[i]; b.S.forEach((s, k) => { tau[b.at + k] = dot(s, F[i]); }); if (b.parent >= 0) F[b.parent] = add(F[b.parent], tmv(X[i], F[i])); }
     return tau;
   }
-  const bias = (m, q, v) => rnea(m, q, v, new Array(m.nv).fill(0));
-  function crba(m, q) {
-    const X = jointT(m, q).map(T => Ad(inv(T))), G = m.bodies.map(b => b.G), M = zeros(m.nv, m.nv);
+  const bias = (m, q, v, X) => rnea(m, q, v, new Array(m.nv).fill(0), X);
+  function crba(m, q, X = moves(m, q)) {
+    const G = m.bodies.map(b => b.G), M = zeros(m.nv, m.nv);
     for (let i = m.bodies.length - 1; i >= 0; i--) {
       const b = m.bodies[i]; if (b.parent >= 0) G[b.parent] = madd(G[b.parent], mul(T_(X[i]), mul(G[i], X[i])));
       b.S.forEach((s, c) => { let F = mv(G[i], s); b.S.forEach((r, k) => { M[b.at + k][b.at + c] = dot(r, F); });
@@ -116,7 +117,7 @@ const RBD = (() => {
     }
     return M;
   }
-  const accel = (m, q, v, tau) => cholSolve(crba(m, q), [add(tau, bias(m, q, v), -1)])[0];
+  const accel = (m, q, v, tau) => { const X = moves(m, q); return cholSolve(crba(m, q, X), [add(tau, bias(m, q, v, X), -1)])[0]; };
   function energy(m, q, v) {
     const T = fk(m, q); let E = .5 * dot(v, mv(crba(m, q), v));
     m.bodies.forEach((b, i) => { const M = b.G[5][5], c = [b.G[2][4] / M, b.G[0][5] / M, b.G[1][3] / M]; E -= M * dot(m.g, act(T[i], c)); });

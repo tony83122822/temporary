@@ -2,25 +2,39 @@
 import json, subprocess, sys, pathlib
 root = pathlib.Path(__file__).parents[1]; sys.path.insert(0, str(root))
 import numpy as np
-from rbd import dynamics as dyn, lie, robots, contact, simulate
+from rbd import derivatives, dynamics as dyn, lie, robots, contact, simulate, trajopt
+from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(1)
 cases = {"chain": robots.chain(4), "arm": robots.arm3(), "quad": robots.quadruped()[0]}
 data = {}
 for k, m in cases.items():
     q = [lie.exp6(rng.normal(size=6)) if b.free else rng.normal() for b in m.bodies]
     data[k] = dict(q=[x.tolist() if hasattr(x, "tolist") else x for x in q], v=rng.normal(size=m.nv).tolist(), tau=rng.normal(size=m.nv).tolist())
-js = (root/"web/physics.js").read_text() + """
+js = (root/"web/physics.js").read_text() + (root/"web/trajopt.js").read_text() + """
 const D=JSON.parse(require('fs').readFileSync(0)),R=RBD,m={chain:R.chain(4),arm:R.arm3(),quad:R.quadruped().m},o={};
 for(const k in D){const d=D[k];o[k]={a:R.accel(m[k],d.q,d.v,d.tau),M:R.crba(m[k],d.q),b:R.bias(m[k],d.q,d.v),E:R.energy(m[k],d.q,d.v),rk:R.rk4(m[k],d.q,d.v,.01,d.tau)[1]}}
 const run=(law)=>{const {m,pts}=R.freeBox();const Q=R.exp3([0,.6,0]);let s={q:[R.pose(Q,R.mv(Q,[0,0,.3]))],v:[.5,1,0,0,.2,0]};
 for(let i=0;i<200;i++)s=R.step(m,s.q,s.v,[0,0,0,0,0,0],.005,pts,{n:Q.map(r=>r[2]),d:0,mu:.3},{law,iters:500});return s.v};
-o.box=[run('coulomb'),run('convex')];console.log(JSON.stringify(o))"""
+o.box=[run('coulomb'),run('convex')];
+for(const k in D){const d=D[k],x=m[k];o[k].D=R.rneaDerivatives(x,d.q,d.v,d.tau).flat();o[k].S=R.stepDerivatives(x,d.q,d.v,d.tau,.02,[0,x.nv-1]).flat()}
+{const x=R.model([{parent:-1,M:R.eye(4),S:R.FREE,G:R.inertia(1,[.0139,.0139,.0267])}]),task={m:x,motors:[0,1,2,5],goal:i=>({q:[R.trans(0,0,.1*i)],v:[0,0,0,0,0,1],u:[0,0,0,9.81]}),running:Array(12).fill(1),final:Array(12).fill(20),effort:[1,1,1,.02],low:[-.5,-.5,-.1,0],high:[.5,.5,.1,25],h:.03};
+const s=R.ilqr(task,[R.exp6([2,.3,0,0,0,0])],[0,0,1,0,0,0],Array.from({length:10},()=>[0,0,0,9.81]),4);o.plan={u:s.u,K:R.gains(task,s)}}
+console.log(JSON.stringify(o))"""
 out = json.loads(subprocess.run(["node", "-e", js], input=json.dumps(data), capture_output=True, text=True, check=True).stdout)
 for k, m in cases.items():
     q = [np.array(x) if isinstance(x, list) else x for x in data[k]["q"]]; v, tau = map(np.array, (data[k]["v"], data[k]["tau"]))
     for name, val in dict(a=dyn.aba(m, q, v, tau), M=dyn.crba(m, q), b=dyn.bias(m, q, v), E=dyn.energy(m, q, v),
                           rk=simulate.rkmk4(m, q, v, lambda *_: tau, .01)[1]).items():
         np.testing.assert_allclose(out[k][name], val, rtol=1e-7, atol=1e-8, err_msg=f"{k} {name}")
+    np.testing.assert_allclose(out[k]["D"], np.vstack(derivatives.rnea_derivatives(m, q, v, tau)), atol=1e-8, err_msg=k)
+    A, B = derivatives.step_derivatives(m, q, v, tau, .02)
+    np.testing.assert_allclose(np.array(out[k]["S"][:2 * m.nv]), A, rtol=1e-7, atol=1e-8, err_msg=k)
+    np.testing.assert_allclose(np.array(out[k]["S"][2 * m.nv:]), B[:, [0, m.nv - 1]], rtol=1e-7, atol=1e-8, err_msg=k)
+def goal(i): T = np.eye(4); T[2, 3] = .1 * i; return [T], np.array([0, 0, 0, 0, 0, 1.]), np.array([0, 0, 0, 9.81])
+m = Model([Body(-1, np.eye(4), FREE, spatial_inertia(1, np.diag([.0139, .0139, .0267])))])
+task = trajopt.Task([0, 1, 2, 5], goal, np.ones(12), np.full(12, 20.), np.array([1, 1, 1, .02]), np.array([-.5, -.5, -.1, 0]), np.array([.5, .5, .1, 25]), .03)
+(_, _, us), K, _ = trajopt.ilqr(m, task, [lie.exp6(np.array([2, .3, 0, 0, 0, 0]))], np.array([0, 0, 1., 0, 0, 0]), np.tile(goal(0)[2], (10, 1)), 4)
+np.testing.assert_allclose(out["plan"]["u"], us, atol=1e-6); np.testing.assert_allclose(out["plan"]["K"], K, atol=1e-5)
 for law, jsv in zip(("coulomb", "convex"), out["box"]):
     m, pts = robots.free_box(); Q = lie.exp3(np.array([0, .6, 0])); q = [np.eye(4)]; q[0][:3, :3] = Q; q[0][:3, 3] = Q @ [0, 0, .3]; v = np.array([.5, 1, 0, 0, .2, 0])
     for _ in range(200): q, v, _f = simulate.step(m, q, v, np.zeros(6), .005, pts, contact.Plane(Q[:, 2], 0., .3), law, 500)

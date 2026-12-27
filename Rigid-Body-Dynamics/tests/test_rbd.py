@@ -1,7 +1,7 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, dynamics as dyn, lie, robots, simulate
+from rbd import contact, control, derivatives, dynamics as dyn, lie, robots, simulate, trajopt
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -175,6 +175,68 @@ def test_acrobot_lqr():
         x = np.r_[np.array(q) - up, v]
         q, v, _ = simulate.step(model, q, v, np.r_[0, -K @ x], h)
     assert np.abs(np.array(q) - up).max() < 1e-3
+
+
+def differences(f, n, e=1e-6):
+    return np.array([(f(e * d) - f(-e * d)) / (2 * e) for d in np.eye(n)]).T
+
+
+def test_derivatives_match_differences():
+    for model in MODELS:
+        q, v = random_state(model); a, tau = rng.normal(size=(2, model.nv)); n = model.nv; h = .02
+        dq, dv = derivatives.rnea_derivatives(model, q, v, a)
+        close(dq, differences(lambda d: dyn.rnea(model, model.integrate(q, d), v, a), n), 1e-6)
+        close(dv, differences(lambda d: dyn.rnea(model, q, v + d, a), n), 1e-6)
+        _, aq, av, at = derivatives.aba_derivatives(model, q, v, tau)
+        close(aq, differences(lambda d: dyn.aba(model, model.integrate(q, d), v, tau), n), 1e-5)
+        close(av, differences(lambda d: dyn.aba(model, q, v + d, tau), n), 1e-5)
+        close(at, differences(lambda d: dyn.aba(model, q, v, tau + d), n), 1e-5)
+
+        def after(d):
+            return simulate.rkmk4(model, model.integrate(q, d[:n]), v + d[n:2*n], lambda *_: tau + d[2*n:], h)
+        q1, v1 = after(np.zeros(3*n))
+        close(np.hstack(derivatives.step_derivatives(model, q, v, tau, h)),
+              differences(lambda d: trajopt.state_error(model, *after(d), q1, v1)[0], 3*n), 1e-6)
+
+
+def test_box_qp_meets_the_optimality_conditions():
+    for _ in range(50):
+        X = rng.normal(size=(4, 4)); H, g = X @ X.T + .1*np.eye(4), 3*rng.normal(size=4)
+        x, _ = trajopt.box_qp(H, g, -np.ones(4), np.ones(4)); slope = H @ x + g
+        # zero slope inside; at a bound the slope pushes outward
+        close(np.clip(x - slope, -1, 1), x, 1e-7)
+
+
+def test_ilqr_swings_up_within_the_limit_and_its_gains_help():
+    model, h, N = robots.chain(1), .05, 60          # holding this rod level takes 4.9 N m
+    task = trajopt.Task([0], lambda i: ([np.pi], np.zeros(1), np.zeros(1)), np.array([.1, .1]),
+                        np.array([500., 50]), np.array([.1]), np.array([-2.]), np.array([2.]), h)
+    (qs, vs, us), K, cost = trajopt.ilqr(model, task, [0.], np.zeros(1), np.zeros((N, 1)), 60)
+    assert np.abs(us).max() <= 2 and abs(qs[-1][0] - np.pi) < .02, qs[-1]
+    assert (np.diff(cost) < 0).all()
+
+    def miss(feedback):
+        q, v = [.05], np.zeros(1)
+        for i in range(N):
+            u = us[i] + feedback * K[i] @ trajopt.state_error(model, q, v, qs[i], vs[i])[0]
+            q, v = simulate.rkmk4(model, q, v, lambda *_: np.clip(u, -3, 3), h)
+        return abs(q[0] - np.pi)
+    assert miss(1) < .1 * miss(0), (miss(1), miss(0))
+
+
+def test_mpc_rights_a_flying_robot():
+    G = spatial_inertia(1, np.diag([.0139, .0139, .0267])); model = Model([Body(-1, np.eye(4), FREE, G)])
+    hover = np.array([0, 0, 0, 9.81]); goal = np.eye(4)
+    task = trajopt.Task([0, 1, 2, 5], lambda i: ([goal], np.zeros(6), hover),
+                        np.r_[1, 1, .3, 10, 10, 10, .1, .1, .1, 1, 1, 1],
+                        np.r_[5, 5, 1.5, 25, 25, 25, .5, .5, .5, 2.5, 2.5, 2.5], np.array([1, 1, 1, .02]),
+                        np.array([-.5, -.5, -.1, 0]), np.array([.5, .5, .1, 25]), 1/30)
+    q, v, plan = [lie.exp6(np.array([3., 0, 0, 0, 0, 0]))], np.zeros(6), np.tile(hover, (8, 1))
+    for _ in range(75):
+        u, plan = trajopt.mpc(model, task, q, v, plan)
+        assert (u >= task.low).all() and (u <= task.high).all()
+        tau = task.torque(model, u); q, v = simulate.rkmk4(model, q, v, lambda *_: tau, task.h)
+    assert np.abs(lie.log6(q[0])).max() < .05, lie.log6(q[0])
 
 
 if __name__ == "__main__":

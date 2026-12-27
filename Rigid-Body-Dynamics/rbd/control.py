@@ -1,7 +1,8 @@
 """Controllers written on top of the dynamics functions."""
 import numpy as np
 from .contact import solve_contacts
-from .dynamics import aba, bias, rnea
+from .derivatives import aba_derivatives
+from .dynamics import bias, rnea
 from .lie import exp3, hat, log3
 
 
@@ -34,21 +35,12 @@ def distribute(points, wrench, mu, eps=1e-6, iters=2000):
     return solve_contacts(A, -W.T @ wrench, mu, "convex", iters).reshape(-1, 3)
 
 
-def linearise(model, q, v, tau, B, eps=1e-5):
+def linearise(model, q, v, tau, B):
     """xdot = A x + B u around an equilibrium; x = (tangent offset, dv)."""
     n = model.nv
-    A = np.zeros((2 * n, 2 * n))
-    A[:n, n:] = np.eye(n)
-    for k in range(n):
-        d = np.zeros(n)
-        d[k] = eps
-        A[n:, k] = (aba(model, model.integrate(q, d), v, tau)
-                    - aba(model, model.integrate(q, -d), v, tau)) / (2 * eps)
-        A[n:, n + k] = (aba(model, q, v + d, tau) - aba(model, q, v - d, tau)) / (2 * eps)
-    base = aba(model, q, v, tau)
-    Bx = np.vstack([np.zeros_like(B),
-                    np.column_stack([aba(model, q, v, tau + b) - base for b in B.T])])
-    return A, Bx
+    _, aq, av, at = aba_derivatives(model, q, v, tau)
+    A = np.block([[np.zeros((n, n)), np.eye(n)], [aq, av]])
+    return A, np.vstack([np.zeros_like(B), at @ B])
 
 
 def dlqr(A, B, Q, R, h, iters=20000):

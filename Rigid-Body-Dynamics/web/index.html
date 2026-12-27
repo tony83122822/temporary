@@ -1183,22 +1183,95 @@ def gravity_pd(model, q, v, qd, Kp, Kd):
 <p>Let the state be <span class="m">(q,\dot q)</span> where <span class="m">q</span> may contain poses. A small deviation is a vector <span class="m">\delta=(\delta_q,\delta_v)</span> with</p>
 <div class="mm">q=\bar q\oplus\delta_q,\qquad T=\bar T\,e^{\hat\delta_q}\ \text{ for poses}.</div>
 <p>Then <span class="m">\dot\delta=A\delta+B\,\delta\tau</span> is an ordinary linear system of size <span class="nw"><span class="m">2n_v</span>.</span> For 18 degrees of freedom it is <span class="nw"><span class="m">36\times36</span>.</span> The pose contributes 6 numbers, never 16 or 7. (For a pose with <span class="nw"><span class="m">\bar V\ne0</span>,</span> lecture 3 adds a term: <span class="m">\dot\delta_q=\delta_v-\operatorname{ad}_{\bar V}\delta_q</span>.)</p>
-<p>Finite differences are the easy way to get <span class="m">A</span> and <span class="nw"><span class="m">B</span>.</span> <a href="https://hal.laas.fr/hal-01790971v1">Analytical derivatives of RNEA and ABA</a>, as implemented in Pinocchio, give the same matrices at a cost of microseconds.</p>
-<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def linearise(model, q, v, tau, B, eps=1e-5):
+<p>Finite differences would give <span class="m">A</span> and <span class="nw"><span class="m">B</span>,</span> at two calls of ABA per column and with some digits lost. The next section gets them exactly, for a few times the price of one call.</p>
+<h2>Exact derivatives of the dynamics</h2>
+<p>Differentiate inverse dynamics first. Write everything in the world frame: joint screws <span class="nw"><span class="m">S_j</span>,</span> twists <span class="nw"><span class="m">V_i</span>,</span> accelerations <span class="m">A_i</span> (with <span class="nw"><span class="m">A_0=-g</span>),</span> and inertias <span class="nw"><span class="m">I_i</span>.</span> Let <span class="m">p</span> be the parent of body <span class="nw"><span class="m">j</span>.</span> Now move joint <span class="m">j</span> a little and ask what the bodies beyond it notice. They all move together as one rigid piece, so nothing changes between them. What changes is their view of the parent, whose motion now looks different by</p>
+<div class="mm">\dot\psi_j=V_p\times S_j,\qquad \ddot\psi_j=A_p\times S_j+V_p\times\dot\psi_j,</div>
+<p>where <span class="m">\times</span> is the bracket <span class="m">\operatorname{ad}</span> of lecture 3. A change of <span class="m">\dot q_j</span> works the same way, with <span class="m">S_j</span> and <span class="m">c_j=\dot\psi_j+V_j\times S_j</span> in place of <span class="m">\dot\psi_j</span> and <span class="nw"><span class="m">\ddot\psi_j</span>.</span> A body answers a change of twist <span class="m">x</span> and of acceleration <span class="m">y</span> with the wrench <span class="nw"><span class="m">I_iy+B_ix</span>,</span> where</p>
+<div class="mm">B_ix=-\operatorname{ad}_x^\top(I_iV_i)-\operatorname{ad}_{V_i}^\top I_ix-I_i\operatorname{ad}_{V_i}x.</div>
+<p>Both <span class="m">I_i</span> and <span class="m">B_i</span> add up over a subtree, as the inertias of CRBA did. With <span class="nw"><span class="m">I</span>,</span> <span class="nw"><span class="m">B</span>,</span> <span class="m">F</span> now the sums over a body and everything beyond it:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Torque at joint <span class="m">k</span></th>
+<th><span class="m">\partial\tau_k/\partial q_j</span></th>
+<th><span class="m">\partial\tau_k/\partial\dot q_j</span></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><span class="m">k</span> at or beyond <span class="m">j</span></td>
+<td><span class="m">S_k^\top(I_k\ddot\psi_j+B_k\dot\psi_j)</span></td>
+<td><span class="m">S_k^\top(I_kc_j+B_kS_j)</span></td>
+</tr>
+<tr>
+<td><span class="m">k</span> between the base and <span class="m">j</span></td>
+<td><span class="m">S_k^\top(I_j\ddot\psi_j+B_j\dot\psi_j-\operatorname{ad}_{S_j}^\top F_j)</span></td>
+<td><span class="m">S_k^\top(I_jc_j+B_jS_j)</span></td>
+</tr>
+<tr>
+<td>on another branch</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody></table></div>
+<p>The extra term in the second row is the wrench <span class="m">F_j</span> itself, turned by the joint: the joints near the base see it turn, the ones beyond move along with it. One sweep out, one sweep in:</p>
+<div class="code"><div class="cap"><span>rbd/derivatives.py</span><button type="button" class="copy">Copy</button></div><pre>def rnea_derivatives(model, q, v, a):
+    <i>"""d tau/dq and d tau/dv of tau = rnea(q, v, a). d tau/da is the mass matrix."""</i>
+    n, nv = len(model.bodies), model.nv
+    T = fk(model, q)
+    S, dS, ddS, C = (np.zeros((6, nv)) for _ in range(4))
+    V, A, I, B, F = [None] * n, [None] * n, [None] * n, [None] * n, [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity]
+    for i, b in enumerate(model.bodies):                     <i># outward</i>
+        k = model.idx[i]
+        Vp, Ap = (V[b.parent], A[b.parent]) if b.parent &gt;= 0 else (np.zeros(6), A0)
+        S[:, k] = Ad(T[i]) @ b.S
+        vJ = S[:, k] @ v[k]
+        V[i] = Vp + vJ
+        A[i] = Ap + S[:, k] @ a[k] + ad(V[i]) @ vJ
+        dS[:, k] = ad(Vp) @ S[:, k]                          <i># the screw's rate, moved by the parent</i>
+        ddS[:, k] = ad(Ap) @ S[:, k] + ad(Vp) @ dS[:, k]
+        C[:, k] = dS[:, k] + ad(V[i]) @ S[:, k]
+        X = Ad(inv(T[i]))
+        I[i] = X.T @ b.G @ X
+        h = I[i] @ V[i]
+        F[i] = I[i] @ A[i] - ad(V[i]).T @ h
+        B[i] = dual_bracket(h) - ad(V[i]).T @ I[i] - I[i] @ ad(V[i])
+    dq, dv = np.zeros((nv, nv)), np.zeros((nv, nv))
+    for i in reversed(range(n)):                             <i># inward: I, B, F of whole subtrees</i>
+        k = model.idx[i]
+        Fq = I[i] @ ddS[:, k] + B[i] @ dS[:, k]              <i># wrench change when joint i moves</i>
+        Fv = I[i] @ C[:, k] + B[i] @ S[:, k]
+        Fq_above = Fq + dual_bracket(F[i]) @ S[:, k]         <i># ancestors also see F[i] turn</i>
+        dq[k, k], dv[k, k] = S[:, k].T @ Fq, S[:, k].T @ Fv
+        SI, SB = S[:, k].T @ I[i], S[:, k].T @ B[i]
+        p = model.bodies[i].parent
+        while p &gt;= 0:
+            j = model.idx[p]
+            dq[j, k], dv[j, k] = S[:, j].T @ Fq_above, S[:, j].T @ Fv
+            dq[k, j] = SI @ ddS[:, j] + SB @ dS[:, j]
+            dv[k, j] = SI @ C[:, j] + SB @ S[:, j]
+            p = model.bodies[p].parent
+        p = model.bodies[i].parent
+        if p &gt;= 0:
+            I[p], B[p], F[p] = I[p] + I[i], B[p] + B[i], F[p] + F[i]
+    return dq, dv</pre></div>
+<p>Forward dynamics needs no second derivation. Differentiate <span class="m">\tau=\mathrm{ID}(q,\dot q,\ddot q)</span> at constant <span class="nw"><span class="m">\tau</span>.</span> Since <span class="nw"><span class="m">\partial\mathrm{ID}/\partial\ddot q=M</span>,</span></p>
+<div class="mm">\frac{\partial\ddot q}{\partial q}=-M^{-1}\frac{\partial\,\mathrm{ID}}{\partial q},\qquad\frac{\partial\ddot q}{\partial\dot q}=-M^{-1}\frac{\partial\,\mathrm{ID}}{\partial\dot q},\qquad\frac{\partial\ddot q}{\partial\tau}=M^{-1}.</div>
+<div class="code"><div class="cap"><span>rbd/derivatives.py</span><button type="button" class="copy">Copy</button></div><pre>def aba_derivatives(model, q, v, tau):
+    <i>"""a = aba(q, v, tau) with da/dq, da/dv and da/dtau."""</i>
+    a = aba(model, q, v, tau)
+    dq, dv = rnea_derivatives(model, q, v, a)
+    Minv = np.linalg.inv(crba(model, q))
+    return a, -Minv @ dq, -Minv @ dv, Minv</pre></div>
+<p>For the 18 velocities of the quadruped, a C++ version of <code>rnea_derivatives</code> takes 12 µs where RNEA takes 4 µs. Central differences would need 72 calls of RNEA. <a href="https://hal.laas.fr/hal-01790971v1">Carpentier and Mansard</a> published the first derivatives of this kind, as used in Pinocchio, and <a href="https://arxiv.org/abs/2105.05102">Singh, Russell and Wensing</a> a form close to the one here.</p>
+<p>At an equilibrium, <span class="m">A</span> and <span class="m">B</span> follow directly:</p>
+<div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre>def linearise(model, q, v, tau, B):
     <i>"""xdot = A x + B u around an equilibrium; x = (tangent offset, dv)."""</i>
     n = model.nv
-    A = np.zeros((2 * n, 2 * n))
-    A[:n, n:] = np.eye(n)
-    for k in range(n):
-        d = np.zeros(n)
-        d[k] = eps
-        A[n:, k] = (aba(model, model.integrate(q, d), v, tau)
-                    - aba(model, model.integrate(q, -d), v, tau)) / (2 * eps)
-        A[n:, n + k] = (aba(model, q, v + d, tau) - aba(model, q, v - d, tau)) / (2 * eps)
-    base = aba(model, q, v, tau)
-    Bx = np.vstack([np.zeros_like(B),
-                    np.column_stack([aba(model, q, v, tau + b) - base for b in B.T])])
-    return A, Bx
+    _, aq, av, at = aba_derivatives(model, q, v, tau)
+    A = np.block([[np.zeros((n, n)), np.eye(n)], [aq, av]])
+    return A, np.vstack([np.zeros_like(B), at @ B])
 
 def dlqr(A, B, Q, R, h, iters=20000):
     <i>"""Discrete LQR by Riccati iteration after a simple Euler discretisation."""</i>
@@ -1217,9 +1290,149 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <p>It is open-loop unstable but controllable, so LQR applies. With <span class="nw"><span class="m">Q=\operatorname{diag}(10,10,1,1)</span>,</span> <span class="m">R=1</span> and <span class="m">h=5</span> ms:</p>
 <div class="mm">\tau_2=-Kx,\qquad K=[-295,\,-74.7,\,-108,\,-32.0].</div>
 <figure class="demo" data-demo="acrobot" data-label="A two-link robot balancing upright with a motor at the elbow"><figcaption>Raise the starting tilt until it falls: 1.7° recovers, 2° does not. Then return to 1.5° and lower the torque limit. Below about 4 N·m it can no longer save itself.</figcaption></figure>
-<p>The result shows both the power and the limit of linear control. In the Python run, a tilt of 0.03 rad recovers fully, while 0.05 rad diverges even with unlimited torque. The linear model is valid only near the point where you built it. To swing up from hanging, or to widen the region, you need a nonlinear method.</p>
-<h2>Trajectory optimisation</h2>
-<p>Iterative LQR (iLQR/DDP) extends the same idea. Simulate a trajectory, linearise along it, solve the time-varying Riccati recursion backward, and update the controls forward. Repeat until converged. On a manifold, only three operations change, namely the three habits of lecture 3: the update uses <span class="nw"><span class="m">\oplus</span>,</span> the state error uses <span class="nw"><span class="m">\log</span>,</span> and derivatives live in the tangent space. Model predictive control runs this loop online over a short horizon.</p>
+<p>The result shows both the power and the limit of linear control. In the Python run, a tilt of 0.03 rad recovers fully, while 0.05 rad diverges even with unlimited torque. The linear model is valid only near the point where you built it. To swing up from hanging, you need a nonlinear method.</p>
+<h2>Whole motions: iterative LQR</h2>
+<p>Let a plan be a list of torques <span class="nw"><span class="m">u_0,\dots,u_{N-1}</span>,</span> one per time step, limited to <span class="nw"><span class="m">\underline u\le u_i\le\overline u</span>.</span> Give it a cost:</p>
+<div class="mm">J=\tfrac12\,e_N^\top W_Ne_N+\sum_{i&lt;N}\tfrac h2\left(e_i^\top We_i+(u_i-u_i^*)^\top R\,(u_i-u_i^*)\right),\qquad e_i=x_i\ominus x_i^*.</div>
+<p>Iterative LQR (iLQR) improves any first guess, even zero torque, by repeating three moves:</p>
+<ol>
+<li><strong>Simulate</strong> the plan and linearise every step: <span class="m">\delta_{i+1}=A_i\delta_i+B_i\,\delta u_i</span>.</li>
+<li><strong>Backward:</strong> solve the LQR problem along the motion, from the last step to the first. With <span class="m">P,p</span> the cost to go after step <span class="nw"><span class="m">i</span>,</span></li>
+</ol>
+<div class="mm">Q_{uu}=hR+B^\top PB,\qquad Q_{ux}=B^\top PA,\qquad Q_u=hR(u-u^*)+B^\top p,</div>
+<div class="mm">\delta u=k+K\delta,\qquad k=-Q_{uu}^{-1}Q_u,\qquad K=-Q_{uu}^{-1}Q_{ux}.</div>
+<ol start="3">
+<li><strong>Forward:</strong> simulate <span class="m">u_i+t\,k_i+K_i\delta_i</span> with <span class="m">t=1,\tfrac12,\tfrac14,\dots</span> until the cost drops. If it never does, add damping to <span class="m">Q_{uu}</span> and go back to 2.</li>
+</ol>
+<p>On the manifold only the three habits of lecture 3 are new: the update uses <span class="nw"><span class="m">\oplus</span>,</span> the error uses <span class="nw"><span class="m">\log</span>,</span> and derivatives live in the tangent space.</p>
+<div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre>def backward(model, task, now, matrices, damping):
+    <i>"""Riccati along the motion `now`: the best change k and feedback K of every control."""</i>
+    qs, vs, us = now
+    N, m, h = len(us), len(task.motors), task.h
+    k, K = np.zeros((N, m)), np.zeros((N, m, 2 * model.nv))
+    e, J = state_error(model, qs[N], vs[N], *task.goal(N)[:2])
+    P, p = J.T * task.final @ J, J.T @ (task.final * e)      <i># cost to go: dx'P dx/2 + p'dx</i>
+    for i in reversed(range(N)):
+        A, B = matrices[i]
+        q_goal, v_goal, u_goal = task.goal(i)
+        e, J = state_error(model, qs[i], vs[i], q_goal, v_goal)
+        Qx = h * J.T @ (task.running * e) + A.T @ p
+        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p
+        Qxx = h * J.T * task.running @ J + A.T @ P @ A
+        Qux = B.T @ P @ A
+        Quu = h * np.diag(task.effort) + B.T @ P @ B
+        H = Quu + damping * np.eye(m)
+        k[i], free = box_qp(H, Qu, task.low - us[i], task.high - us[i])
+        if free.any():                                       <i># a motor at its limit gets no feedback</i>
+            K[i][free] = -np.linalg.solve(H[np.ix_(free, free)], Qux[free])
+        p = Qx + K[i].T @ (Quu @ k[i] + Qu) + Qux.T @ k[i]
+        P = Qxx + K[i].T @ Quu @ K[i] + K[i].T @ Qux + Qux.T @ K[i]
+        P = (P + P.T) / 2
+    return k, K</pre></div>
+<p><strong>Torque limits</strong> belong inside the backward pass. Clipping <span class="m">k</span> afterwards spoils the plan, because the other motors do not know that one of them stopped helping. <a href="https://diego.ucsd.edu/node/44">Tassa, Mansard and Todorov</a> solve a small quadratic program with bounds at each step instead. A motor that sits at its limit then also gets no feedback, since it cannot follow.</p>
+<div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre>def box_qp(H, g, low, high):
+    <i>"""min x'Hx/2 + g'x with low &lt;= x &lt;= high, by projected Newton. Returns x and which entries are free."""</i>
+    x = np.clip(np.zeros(len(g)), low, high)
+    value = lambda x: x @ H @ x / 2 + g @ x
+    for _ in range(50):
+        slope = H @ x + g
+        free = ~(((x &lt;= low) &amp; (slope &gt; 0)) | ((x &gt;= high) &amp; (slope &lt; 0)))
+        if not free.any() or np.abs(slope[free]).max() &lt; 1e-10 * max(1, np.abs(g).max()):
+            break
+        d = np.zeros(len(g))
+        d[free] = -np.linalg.solve(H[np.ix_(free, free)], slope[free])
+        for t in 0.5 ** np.arange(27):
+            y = np.clip(x + t * d, low, high)
+            if value(y) &lt;= value(x) + 0.1 * slope @ (y - x):
+                break
+        else:
+            break
+        x = y
+    return x, free</pre></div>
+<p><strong>Differentiate the step you simulate.</strong> The matrices <span class="m">A_i,B_i</span> must belong to the integrator that moves the robot, here all four stages of the Runge–Kutta step of lecture 8. We first planned with semi-implicit Euler steps of 20 ms and ran the plan on a robot simulated with Runge–Kutta. The two motions drifted so far apart that feedback could not save the swing.</p>
+<div class="code"><div class="cap"><span>rbd/derivatives.py</span><button type="button" class="copy">Copy</button></div><pre>def step_derivatives(model, q, v, tau, h):
+    <i>"""The matrices of one simulate.rkmk4 step under constant tau: dx' = A dx + B dtau.
+
+    The step, differentiated line by line. Each table has columns for (dq, dv, dtau).
+    """</i>
+    n = model.nv
+    dq0, dv0 = np.eye(n, 3 * n), np.eye(n, 3 * n, n)
+    free = [s for b, s in zip(model.bodies, model.idx) if b.free]
+
+    def shifted(theta, dtheta):
+        <i>"""Tangent change of integrate(q, theta) when q and theta change."""</i>
+        out = dq0 + dtheta
+        for s in free:
+            out[s] = Ad(exp6(-theta[s])) @ dq0[s] + right_jacobian(theta[s]) @ dtheta[s]
+        return out
+
+    def rate(theta, dtheta, w, dw):
+        <i>"""The function `rate` of rkmk4, with its derivatives."""</i>
+        a, aq, av, at = aba_derivatives(model, model.integrate(q, theta), w, tau)
+        da = aq @ shifted(theta, dtheta) + av @ dw
+        da[:, 2 * n:] += at
+        d, dd = w.copy(), dw.copy()
+        for s in free:
+            K, X = ad(theta[s]), ad(w[s])
+            d[s] = w[s] + K @ w[s] / 2 + K @ K @ w[s] / 12
+            dd[s] = ((np.eye(6) + K / 2 + K @ K / 12) @ dw[s]
+                     - (X / 2 + (ad(K @ w[s]) + K @ X) / 12) @ dtheta[s])
+        return d, dd, a, da
+
+    theta, dtheta, w, dw = np.zeros(n), np.zeros((n, 3 * n)), v, dv0
+    move, dmove, dv1 = np.zeros(n), np.zeros((n, 3 * n)), dv0.copy()
+    for ahead, share in ((h / 2, h / 6), (h / 2, h / 3), (h, h / 3), (0, h / 6)):
+        d, dd, a, da = rate(theta, dtheta, w, dw)
+        move, dmove, dv1 = move + share * d, dmove + share * dd, dv1 + share * da
+        theta, dtheta, w, dw = ahead * d, ahead * dd, v + ahead * a, dv0 + ahead * da
+    both = np.vstack([shifted(move, dmove), dv1])
+    return both[:, :2 * n], both[:, 2 * n:]</pre></div>
+<figure class="demo" data-demo="swingup" data-label="A hanging two-link robot plans a swing up to upright and performs it"><figcaption>The red curve is the plan for the tip, improving with every iteration. Then the robot starts a few degrees off. With the gains off it falls, even from 0°, because the robot takes finer time steps than the plan. With the gains on, starts from −8° to 4° stand; 5° falls.</figcaption></figure>
+<p>The gains are not a by-product. A plan alone is open-loop, and the last part of this one runs along an unstable balance, where any small difference grows. The same backward pass that finds the plan also gives the best feedback around it: apply <span class="nw"><span class="m">u_i+K_i\,(x\ominus x_i)</span>.</span> Compute <span class="m">K</span> once more around the final motion, without damping, before you use it.</p>
+<p>Two warnings. iLQR finds a <strong>local</strong> optimum, so another first guess may give another swing. And the end weight <span class="m">W_N</span> is yours to choose: too small, and the cheapest plan stays near the bottom.</p>
+<h2>Model predictive control</h2>
+<p>A plan ages: the robot gets knocked, the target moves. Model predictive control (MPC) plans again at every tick. It looks only <span class="m">N</span> steps ahead, applies the first control, and shifts the rest by one step as the first guess for the next tick. Because that guess is nearly right, one or two iterations are enough.</p>
+<div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre>def mpc(model, task, q, v, plan, iters=1):
+    <i>"""Improves the plan from the state now. Returns the control to apply and the plan for the next tick."""</i>
+    (_, _, u), _, _ = ilqr(model, task, q, v, plan, iters, want_gains=False)
+    return u[0], np.vstack([u[1:], u[-1:]])</pre></div>
+<figure class="demo" data-demo="mpc" data-label="A flying robot rights itself from upside down and follows a point on a circle"><figcaption>The robot can turn about each axis and push along its own up axis only, never down. The dashed line is what it plans to do. Knock it. Then try a horizon of 5 steps, 3 steps and 16 steps, and a thrust limit of 1.3 times its weight.</figcaption></figure>
+<p>The robot starts almost upside down with no recovery programmed. It cuts its thrust, turns over and climbs, because that is what the cost asks for within the limits. The horizon decides how well this works:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Horizon (1/30 s each)</th>
+<th>Lowest height, from 1.5 m</th>
+<th>Distance to the target on the circle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3 steps</td>
+<td>falls and does not return</td>
+<td></td>
+</tr>
+<tr>
+<td>5 steps</td>
+<td>0.58 m</td>
+<td>0.13 m</td>
+</tr>
+<tr>
+<td>8 steps</td>
+<td>0.80 m</td>
+<td>0.004 m</td>
+</tr>
+<tr>
+<td>12 steps</td>
+<td>0.69 m</td>
+<td>0.013 m</td>
+</tr>
+<tr>
+<td>16 steps</td>
+<td>−0.16 m</td>
+<td>0.007 m</td>
+</tr>
+</tbody></table></div>
+<p>Too short, and the controller cannot see that turning over pays off. Too long, and one iteration per tick no longer improves the whole plan in time, or the plan settles in a worse optimum. This one then dives through the floor, which the model does not contain. A longer horizon is not automatically better.</p>
 <h2>Balance as a force problem</h2>
 <p>A legged robot has no motor on its torso. Only the ground can push it. For feet at positions <span class="m">p_i</span> relative to the centre of mass, the total wrench on the robot is</p>
 <div class="mm">W=\sum_i\begin{bmatrix}p_i\times f_i\\f_i\end{bmatrix}=\mathcal G f.</div>
@@ -1264,6 +1477,20 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <li>Why plan with a smaller <span class="m">\mu</span> than you believe the floor has?</li>
 </ol>
 <details><summary>Solution</summary><p>A force on the edge of the cone leaves no margin: any disturbance or model error starts a slip, and the available force then no longer matches the plan. The capstone controller assumes 0.4 on a floor of 0.6.</p>
+</details><ol start="4">
+<li>Show that iLQR without limits solves a linear system with quadratic cost in one iteration.</li>
+</ol>
+<details><summary>Solution</summary><p>The linearisation is then exact for steps of any size, and so is the quadratic model of the cost. The backward pass returns the exact minimiser, and the full step <span class="m">t=1</span> reaches it. The second iteration finds <span class="m">Q_u=0</span> everywhere. All later iterations in a nonlinear problem exist only to repair the linearisation.</p>
+</details><ol start="5">
+<li>In the first row of the derivative table, take one pendulum of mass <span class="m">m</span> with its centre at distance <span class="m">c</span> from the pivot, at rest. Recover <span class="nw"><span class="m">\partial\tau/\partial q=mgc\cos q</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p>The parent is the world, so <span class="m">V_p=0</span> and <span class="nw"><span class="m">\dot\psi=0</span>.</span> What remains is <span class="m">S^\top I\ddot\psi</span> with <span class="nw"><span class="m">\ddot\psi=A_0\times S</span>,</span> <span class="m">A_0=(0,-g)</span> and <span class="nw"><span class="m">S=(\omega,0)</span>,</span> taking the pivot as origin. The bracket gives <span class="nw"><span class="m">\ddot\psi=(0,\,\omega\times g)</span>,</span> a pure linear acceleration. For the centre at <span class="nw"><span class="m">r</span>,</span> its moment about the pivot along <span class="m">\omega</span> is</p>
+<div class="mm">m\,\omega\cdot\big(r\times(\omega\times g)\big)=m\,\omega\cdot\big(\omega\,(r\cdot g)-g\,(r\cdot\omega)\big)=m\,r\cdot g=mgc\cos q,</div>
+<p>because <span class="m">\omega</span> is a unit vector and <span class="nw"><span class="m">r\cdot\omega=0</span>.</span></p>
+</details><ol start="6">
+<li>The robot in the MPC demo can thrust with 1.3 times its weight. From upside down, it falls below the floor. Why does a larger limit help so much?</li>
+</ol>
+<details><summary>Solution</summary><p>While it turns over it falls freely for a time <span class="m">t</span> and gains the speed <span class="nw"><span class="m">gt</span>.</span> To stop, it has only the thrust above its weight: a deceleration of <span class="nw"><span class="m">0.3g</span>,</span> which takes a distance <span class="nw"><span class="m">\frac{(gt)^2}{2\cdot0.3g}</span>.</span> At 2.5 times its weight the deceleration is <span class="m">1.5g</span> and the distance five times shorter.</p>
 </details>
 
 </article>
@@ -1360,7 +1587,7 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <li>Add joint limits. They are one-dimensional contacts: a gap, a Jacobian row of zeros and a one, and <span class="nw"><span class="m">f\ge0</span>.</span></li>
 <li>Add implicit joint damping by replacing <span class="m">M</span> with <span class="m">M+hD</span> (lecture 8).</li>
 <li>Warm-start the contact solver with the previous step&#39;s impulses and measure the sweeps saved.</li>
-<li>Swing up the acrobot by pumping energy, then hand over to the LQR.</li>
+<li>Swing up the acrobot by pumping energy, then hand over to the LQR. Compare the torque it needs with the iLQR plan of lecture 12.</li>
 <li>Replace projected Gauss–Seidel with a Newton method on the regularised convex problem, and compare on a tall stack.</li>
 <li>Make the quadruped trot: alternate diagonal foot pairs and plan the swing feet.</li>
 </ol>
@@ -1664,7 +1891,121 @@ def energy(model, q, v):
         com = np.array([b.G[2, 4], b.G[0, 5], b.G[1, 3]]) / m   <i># from m*hat(c)</i>
         E += 0.5 * Vi @ b.G @ Vi
         E -= m * model.gravity @ (T[i][:3, :3] @ com + T[i][:3, 3])
-    return E</pre></div></details><details class="src"><summary>rbd/contact.py</summary><div class="code"><div class="cap"><span>rbd/contact.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Contact points against planes, and one solver for two friction laws."""</i>
+    return E</pre></div></details><details class="src"><summary>rbd/derivatives.py</summary><div class="code"><div class="cap"><span>rbd/derivatives.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Partial derivatives of the dynamics, exact and without finite differences.
+
+Everything is written in the world frame, where a joint screw s_k moves only with its own body.
+A change of q is a tangent vector: dq adds to an angle, and a free body's pose becomes T exp(dq).
+"""</i>
+import numpy as np
+from .dynamics import aba, crba, fk
+from .lie import Ad, ad, exp6, hat, inv
+
+
+def dual_bracket(h):
+    <i>"""The matrix with dual_bracket(h) @ x == -ad(x).T @ h: how a wrench h turns with a twist x."""</i>
+    m, f = hat(h[:3]), hat(h[3:])
+    return -np.block([[m, f], [f, np.zeros((3, 3))]])
+
+
+def rnea_derivatives(model, q, v, a):
+    <i>"""d tau/dq and d tau/dv of tau = rnea(q, v, a). d tau/da is the mass matrix."""</i>
+    n, nv = len(model.bodies), model.nv
+    T = fk(model, q)
+    S, dS, ddS, C = (np.zeros((6, nv)) for _ in range(4))
+    V, A, I, B, F = [None] * n, [None] * n, [None] * n, [None] * n, [None] * n
+    A0 = np.r_[np.zeros(3), -model.gravity]
+    for i, b in enumerate(model.bodies):                     <i># outward</i>
+        k = model.idx[i]
+        Vp, Ap = (V[b.parent], A[b.parent]) if b.parent &gt;= 0 else (np.zeros(6), A0)
+        S[:, k] = Ad(T[i]) @ b.S
+        vJ = S[:, k] @ v[k]
+        V[i] = Vp + vJ
+        A[i] = Ap + S[:, k] @ a[k] + ad(V[i]) @ vJ
+        dS[:, k] = ad(Vp) @ S[:, k]                          <i># the screw's rate, moved by the parent</i>
+        ddS[:, k] = ad(Ap) @ S[:, k] + ad(Vp) @ dS[:, k]
+        C[:, k] = dS[:, k] + ad(V[i]) @ S[:, k]
+        X = Ad(inv(T[i]))
+        I[i] = X.T @ b.G @ X
+        h = I[i] @ V[i]
+        F[i] = I[i] @ A[i] - ad(V[i]).T @ h
+        B[i] = dual_bracket(h) - ad(V[i]).T @ I[i] - I[i] @ ad(V[i])
+    dq, dv = np.zeros((nv, nv)), np.zeros((nv, nv))
+    for i in reversed(range(n)):                             <i># inward: I, B, F of whole subtrees</i>
+        k = model.idx[i]
+        Fq = I[i] @ ddS[:, k] + B[i] @ dS[:, k]              <i># wrench change when joint i moves</i>
+        Fv = I[i] @ C[:, k] + B[i] @ S[:, k]
+        Fq_above = Fq + dual_bracket(F[i]) @ S[:, k]         <i># ancestors also see F[i] turn</i>
+        dq[k, k], dv[k, k] = S[:, k].T @ Fq, S[:, k].T @ Fv
+        SI, SB = S[:, k].T @ I[i], S[:, k].T @ B[i]
+        p = model.bodies[i].parent
+        while p &gt;= 0:
+            j = model.idx[p]
+            dq[j, k], dv[j, k] = S[:, j].T @ Fq_above, S[:, j].T @ Fv
+            dq[k, j] = SI @ ddS[:, j] + SB @ dS[:, j]
+            dv[k, j] = SI @ C[:, j] + SB @ S[:, j]
+            p = model.bodies[p].parent
+        p = model.bodies[i].parent
+        if p &gt;= 0:
+            I[p], B[p], F[p] = I[p] + I[i], B[p] + B[i], F[p] + F[i]
+    return dq, dv
+
+
+def aba_derivatives(model, q, v, tau):
+    <i>"""a = aba(q, v, tau) with da/dq, da/dv and da/dtau."""</i>
+    a = aba(model, q, v, tau)
+    dq, dv = rnea_derivatives(model, q, v, a)
+    Minv = np.linalg.inv(crba(model, q))
+    return a, -Minv @ dq, -Minv @ dv, Minv
+
+
+def right_jacobian(xi):
+    <i>"""exp(xi + d) = exp(xi) exp(right_jacobian(xi) @ d) to first order; the series of lecture 3."""</i>
+    out, term = np.eye(6), np.eye(6)
+    for k in range(2, 40):
+        term = -term @ ad(xi) / k
+        out = out + term
+        if np.abs(term).max() &lt; 1e-16:
+            break
+    return out
+
+
+def step_derivatives(model, q, v, tau, h):
+    <i>"""The matrices of one simulate.rkmk4 step under constant tau: dx' = A dx + B dtau.
+
+    The step, differentiated line by line. Each table has columns for (dq, dv, dtau).
+    """</i>
+    n = model.nv
+    dq0, dv0 = np.eye(n, 3 * n), np.eye(n, 3 * n, n)
+    free = [s for b, s in zip(model.bodies, model.idx) if b.free]
+
+    def shifted(theta, dtheta):
+        <i>"""Tangent change of integrate(q, theta) when q and theta change."""</i>
+        out = dq0 + dtheta
+        for s in free:
+            out[s] = Ad(exp6(-theta[s])) @ dq0[s] + right_jacobian(theta[s]) @ dtheta[s]
+        return out
+
+    def rate(theta, dtheta, w, dw):
+        <i>"""The function `rate` of rkmk4, with its derivatives."""</i>
+        a, aq, av, at = aba_derivatives(model, model.integrate(q, theta), w, tau)
+        da = aq @ shifted(theta, dtheta) + av @ dw
+        da[:, 2 * n:] += at
+        d, dd = w.copy(), dw.copy()
+        for s in free:
+            K, X = ad(theta[s]), ad(w[s])
+            d[s] = w[s] + K @ w[s] / 2 + K @ K @ w[s] / 12
+            dd[s] = ((np.eye(6) + K / 2 + K @ K / 12) @ dw[s]
+                     - (X / 2 + (ad(K @ w[s]) + K @ X) / 12) @ dtheta[s])
+        return d, dd, a, da
+
+    theta, dtheta, w, dw = np.zeros(n), np.zeros((n, 3 * n)), v, dv0
+    move, dmove, dv1 = np.zeros(n), np.zeros((n, 3 * n)), dv0.copy()
+    for ahead, share in ((h / 2, h / 6), (h / 2, h / 3), (h, h / 3), (0, h / 6)):
+        d, dd, a, da = rate(theta, dtheta, w, dw)
+        move, dmove, dv1 = move + share * d, dmove + share * dd, dv1 + share * da
+        theta, dtheta, w, dw = ahead * d, ahead * dd, v + ahead * a, dv0 + ahead * da
+    both = np.vstack([shifted(move, dmove), dv1])
+    return both[:, :2 * n], both[:, 2 * n:]</pre></div></details><details class="src"><summary>rbd/contact.py</summary><div class="code"><div class="cap"><span>rbd/contact.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Contact points against planes, and one solver for two friction laws."""</i>
 from dataclasses import dataclass
 import numpy as np
 from .dynamics import body_jacobian, fk
@@ -1787,7 +2128,8 @@ def rkmk4(model, q, v, tau_fn, h):
             v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4))</pre></div></details><details class="src"><summary>rbd/control.py</summary><div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Controllers written on top of the dynamics functions."""</i>
 import numpy as np
 from .contact import solve_contacts
-from .dynamics import aba, bias, rnea
+from .derivatives import aba_derivatives
+from .dynamics import bias, rnea
 from .lie import exp3, hat, log3
 
 
@@ -1820,21 +2162,12 @@ def distribute(points, wrench, mu, eps=1e-6, iters=2000):
     return solve_contacts(A, -W.T @ wrench, mu, "convex", iters).reshape(-1, 3)
 
 
-def linearise(model, q, v, tau, B, eps=1e-5):
+def linearise(model, q, v, tau, B):
     <i>"""xdot = A x + B u around an equilibrium; x = (tangent offset, dv)."""</i>
     n = model.nv
-    A = np.zeros((2 * n, 2 * n))
-    A[:n, n:] = np.eye(n)
-    for k in range(n):
-        d = np.zeros(n)
-        d[k] = eps
-        A[n:, k] = (aba(model, model.integrate(q, d), v, tau)
-                    - aba(model, model.integrate(q, -d), v, tau)) / (2 * eps)
-        A[n:, n + k] = (aba(model, q, v + d, tau) - aba(model, q, v - d, tau)) / (2 * eps)
-    base = aba(model, q, v, tau)
-    Bx = np.vstack([np.zeros_like(B),
-                    np.column_stack([aba(model, q, v, tau + b) - base for b in B.T])])
-    return A, Bx
+    _, aq, av, at = aba_derivatives(model, q, v, tau)
+    A = np.block([[np.zeros((n, n)), np.eye(n)], [aq, av]])
+    return A, np.vstack([np.zeros_like(B), at @ B])
 
 
 def dlqr(A, B, Q, R, h, iters=20000):
@@ -1847,7 +2180,156 @@ def dlqr(A, B, Q, R, h, iters=20000):
         if np.abs(Pn - P).max() &lt; 1e-9 * np.abs(Pn).max():
             break
         P = Pn
-    return K</pre></div></details><details class="src"><summary>rbd/robots.py</summary><div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Ready-made models used in the lectures."""</i>
+    return K</pre></div></details><details class="src"><summary>rbd/trajopt.py</summary><div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Iterative LQR with control limits, and model predictive control on top of it."""</i>
+from dataclasses import dataclass
+import numpy as np
+from .derivatives import right_jacobian, step_derivatives
+from .lie import inv, log6
+from .simulate import rkmk4
+
+
+@dataclass
+class Task:
+    <i>"""Least-squares cost over a horizon of steps of h seconds.
+
+    State weights are 2 nv numbers: position part, then velocity.
+    """</i>
+    motors: list             <i># the velocity indices that the controls drive</i>
+    goal: object             <i># goal(i) gives the wanted (q, v, u) of step i</i>
+    running: np.ndarray      <i># state weights, per second</i>
+    final: np.ndarray        <i># state weights at the last step</i>
+    effort: np.ndarray       <i># control weights, per second</i>
+    low: np.ndarray
+    high: np.ndarray
+    h: float
+
+    def torque(self, model, u):
+        tau = np.zeros(model.nv)
+        tau[self.motors] = u
+        return tau
+
+
+def state_error(model, q, v, q_goal, v_goal):
+    <i>"""x minus goal in the tangent space, and its derivative in x."""</i>
+    n = model.nv
+    e, J = np.r_[np.zeros(n), v - v_goal], np.eye(2 * n)
+    for b, s, qi, gi in zip(model.bodies, model.idx, q, q_goal):
+        if b.free:
+            e[s] = log6(inv(gi) @ qi)
+            J[s, s] = np.linalg.inv(right_jacobian(e[s]))
+        else:
+            e[s] = qi - gi
+    return e, J
+
+
+def box_qp(H, g, low, high):
+    <i>"""min x'Hx/2 + g'x with low &lt;= x &lt;= high, by projected Newton. Returns x and which entries are free."""</i>
+    x = np.clip(np.zeros(len(g)), low, high)
+    value = lambda x: x @ H @ x / 2 + g @ x
+    for _ in range(50):
+        slope = H @ x + g
+        free = ~(((x &lt;= low) &amp; (slope &gt; 0)) | ((x &gt;= high) &amp; (slope &lt; 0)))
+        if not free.any() or np.abs(slope[free]).max() &lt; 1e-10 * max(1, np.abs(g).max()):
+            break
+        d = np.zeros(len(g))
+        d[free] = -np.linalg.solve(H[np.ix_(free, free)], slope[free])
+        for t in 0.5 ** np.arange(27):
+            y = np.clip(x + t * d, low, high)
+            if value(y) &lt;= value(x) + 0.1 * slope @ (y - x):
+                break
+        else:
+            break
+        x = y
+    return x, free
+
+
+def rollout(model, task, old, k=None, K=None, t=0.0):
+    <i>"""Simulates the controls u + t k + K dx around the old motion. Returns (qs, vs, us) and the cost."""</i>
+    qs, vs, us, cost = [old[0][0]], [old[1][0]], [], 0.0
+    for i in range(len(old[2]) + 1):
+        q_goal, v_goal, u_goal = task.goal(i)
+        e, _ = state_error(model, qs[i], vs[i], q_goal, v_goal)
+        if i == len(old[2]):
+            return (qs, vs, np.array(us)), cost + task.final @ e**2 / 2
+        u = old[2][i]
+        if k is not None:
+            u = u + t * k[i] + K[i] @ state_error(model, qs[i], vs[i], old[0][i], old[1][i])[0]
+        us.append(np.clip(u, task.low, task.high))
+        cost += task.h / 2 * (task.running @ e**2 + task.effort @ (us[i] - u_goal)**2)
+        tau = task.torque(model, us[i])
+        q, v = rkmk4(model, qs[i], vs[i], lambda *_: tau, task.h)
+        if not np.abs(v).max() &lt; 1e9:                        <i># it blew up: refused by its cost</i>
+            return None, np.inf
+        qs.append(q)
+        vs.append(v)
+
+
+def backward(model, task, now, matrices, damping):
+    <i>"""Riccati along the motion `now`: the best change k and feedback K of every control."""</i>
+    qs, vs, us = now
+    N, m, h = len(us), len(task.motors), task.h
+    k, K = np.zeros((N, m)), np.zeros((N, m, 2 * model.nv))
+    e, J = state_error(model, qs[N], vs[N], *task.goal(N)[:2])
+    P, p = J.T * task.final @ J, J.T @ (task.final * e)      <i># cost to go: dx'P dx/2 + p'dx</i>
+    for i in reversed(range(N)):
+        A, B = matrices[i]
+        q_goal, v_goal, u_goal = task.goal(i)
+        e, J = state_error(model, qs[i], vs[i], q_goal, v_goal)
+        Qx = h * J.T @ (task.running * e) + A.T @ p
+        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p
+        Qxx = h * J.T * task.running @ J + A.T @ P @ A
+        Qux = B.T @ P @ A
+        Quu = h * np.diag(task.effort) + B.T @ P @ B
+        H = Quu + damping * np.eye(m)
+        k[i], free = box_qp(H, Qu, task.low - us[i], task.high - us[i])
+        if free.any():                                       <i># a motor at its limit gets no feedback</i>
+            K[i][free] = -np.linalg.solve(H[np.ix_(free, free)], Qux[free])
+        p = Qx + K[i].T @ (Quu @ k[i] + Qu) + Qux.T @ k[i]
+        P = Qxx + K[i].T @ Quu @ K[i] + K[i].T @ Qux + Qux.T @ K[i]
+        P = (P + P.T) / 2
+    return k, K
+
+
+def ilqr(model, task, q, v, u, iters=100, want_gains=True):
+    <i>"""Improves the controls u (steps x motors). Returns (qs, vs, us), the gains K and the costs.
+
+    The best feedback around the result is us[i] + K[i] @ state_error(x, x[i]).
+    """</i>
+    def linearised(now):
+        pairs = [step_derivatives(model, qi, vi, task.torque(model, ui), task.h)
+                 for qi, vi, ui in zip(*now)]
+        return [(A, B[:, task.motors]) for A, B in pairs]
+
+    now, cost = rollout(model, task, ([q], [v], np.asarray(u, float)))
+    history, damping = [cost], 0.0
+    for _ in range(iters):
+        matrices, better = linearised(now), False
+        while not better and damping &lt; 1e6:
+            k, K = backward(model, task, now, matrices, damping)
+            for t in 0.5 ** np.arange(14):                   <i># the first step that helps</i>
+                new, cost = rollout(model, task, now, k, K, t)
+                better = cost &lt; history[-1]
+                if better:
+                    break
+            if better:
+                damping = damping / 10 if damping &gt; 1e-6 else 0.0
+            else:
+                damping = max(10 * damping, 1e-6)
+        if not better:                                       <i># nothing helps: this is the minimum</i>
+            break
+        now = new
+        history.append(cost)
+        if history[-2] - cost &lt; 1e-7 * history[-2]:
+            break
+    <i># The last gains belong to the motion before the last one, and may be damped: compute them again.</i>
+    K = backward(model, task, now, linearised(now), 0.0)[1] if want_gains else None
+    return now, K, history
+
+
+def mpc(model, task, q, v, plan, iters=1):
+    <i>"""Improves the plan from the state now. Returns the control to apply and the plan for the next tick."""</i>
+    (_, _, u), _, _ = ilqr(model, task, q, v, plan, iters, want_gains=False)
+    return u[0], np.vstack([u[1:], u[-1:]])</pre></div></details><details class="src"><summary>rbd/robots.py</summary><div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Ready-made models used in the lectures."""</i>
 import numpy as np
 from .lie import trans
 from .model import FREE, Body, Model, box_inertia, revolute, spatial_inertia
@@ -1960,7 +2442,7 @@ if __name__ == "__main__":
     print("largest foot drift:", max(np.linalg.norm(a - b) for a, b in zip(foot0, foot1)).round(5), "m")</pre></div></details><details class="src"><summary>tests/test_rbd.py</summary><div class="code"><div class="cap"><span>tests/test_rbd.py</span><button type="button" class="copy">Copy</button></div><pre>import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, dynamics as dyn, lie, robots, simulate
+from rbd import contact, control, derivatives, dynamics as dyn, lie, robots, simulate, trajopt
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -2136,6 +2618,68 @@ def test_acrobot_lqr():
     assert np.abs(np.array(q) - up).max() &lt; 1e-3
 
 
+def differences(f, n, e=1e-6):
+    return np.array([(f(e * d) - f(-e * d)) / (2 * e) for d in np.eye(n)]).T
+
+
+def test_derivatives_match_differences():
+    for model in MODELS:
+        q, v = random_state(model); a, tau = rng.normal(size=(2, model.nv)); n = model.nv; h = .02
+        dq, dv = derivatives.rnea_derivatives(model, q, v, a)
+        close(dq, differences(lambda d: dyn.rnea(model, model.integrate(q, d), v, a), n), 1e-6)
+        close(dv, differences(lambda d: dyn.rnea(model, q, v + d, a), n), 1e-6)
+        _, aq, av, at = derivatives.aba_derivatives(model, q, v, tau)
+        close(aq, differences(lambda d: dyn.aba(model, model.integrate(q, d), v, tau), n), 1e-5)
+        close(av, differences(lambda d: dyn.aba(model, q, v + d, tau), n), 1e-5)
+        close(at, differences(lambda d: dyn.aba(model, q, v, tau + d), n), 1e-5)
+
+        def after(d):
+            return simulate.rkmk4(model, model.integrate(q, d[:n]), v + d[n:2*n], lambda *_: tau + d[2*n:], h)
+        q1, v1 = after(np.zeros(3*n))
+        close(np.hstack(derivatives.step_derivatives(model, q, v, tau, h)),
+              differences(lambda d: trajopt.state_error(model, *after(d), q1, v1)[0], 3*n), 1e-6)
+
+
+def test_box_qp_meets_the_optimality_conditions():
+    for _ in range(50):
+        X = rng.normal(size=(4, 4)); H, g = X @ X.T + .1*np.eye(4), 3*rng.normal(size=4)
+        x, _ = trajopt.box_qp(H, g, -np.ones(4), np.ones(4)); slope = H @ x + g
+        <i># zero slope inside; at a bound the slope pushes outward</i>
+        close(np.clip(x - slope, -1, 1), x, 1e-7)
+
+
+def test_ilqr_swings_up_within_the_limit_and_its_gains_help():
+    model, h, N = robots.chain(1), .05, 60          <i># holding this rod level takes 4.9 N m</i>
+    task = trajopt.Task([0], lambda i: ([np.pi], np.zeros(1), np.zeros(1)), np.array([.1, .1]),
+                        np.array([500., 50]), np.array([.1]), np.array([-2.]), np.array([2.]), h)
+    (qs, vs, us), K, cost = trajopt.ilqr(model, task, [0.], np.zeros(1), np.zeros((N, 1)), 60)
+    assert np.abs(us).max() &lt;= 2 and abs(qs[-1][0] - np.pi) &lt; .02, qs[-1]
+    assert (np.diff(cost) &lt; 0).all()
+
+    def miss(feedback):
+        q, v = [.05], np.zeros(1)
+        for i in range(N):
+            u = us[i] + feedback * K[i] @ trajopt.state_error(model, q, v, qs[i], vs[i])[0]
+            q, v = simulate.rkmk4(model, q, v, lambda *_: np.clip(u, -3, 3), h)
+        return abs(q[0] - np.pi)
+    assert miss(1) &lt; .1 * miss(0), (miss(1), miss(0))
+
+
+def test_mpc_rights_a_flying_robot():
+    G = spatial_inertia(1, np.diag([.0139, .0139, .0267])); model = Model([Body(-1, np.eye(4), FREE, G)])
+    hover = np.array([0, 0, 0, 9.81]); goal = np.eye(4)
+    task = trajopt.Task([0, 1, 2, 5], lambda i: ([goal], np.zeros(6), hover),
+                        np.r_[1, 1, .3, 10, 10, 10, .1, .1, .1, 1, 1, 1],
+                        np.r_[5, 5, 1.5, 25, 25, 25, .5, .5, .5, 2.5, 2.5, 2.5], np.array([1, 1, 1, .02]),
+                        np.array([-.5, -.5, -.1, 0]), np.array([.5, .5, .1, 25]), 1/30)
+    q, v, plan = [lie.exp6(np.array([3., 0, 0, 0, 0, 0]))], np.zeros(6), np.tile(hover, (8, 1))
+    for _ in range(75):
+        u, plan = trajopt.mpc(model, task, q, v, plan)
+        assert (u &gt;= task.low).all() and (u &lt;= task.high).all()
+        tau = task.torque(model, u); q, v = simulate.rkmk4(model, q, v, lambda *_: tau, task.h)
+    assert np.abs(lie.log6(q[0])).max() &lt; .05, lie.log6(q[0])
+
+
 if __name__ == "__main__":
     import time
     for name, f in list(globals().items()):
@@ -2143,5 +2687,5 @@ if __name__ == "__main__":
             t = time.time(); f(); print("ok  ", name, f"{time.time()-t:.1f}s")</pre></div></details></article></section>
 </main>
 <script src="katex/katex.min.js"></script>
-<script src="physics.js"></script><script src="demos.js"></script><script src="page.js"></script>
+<script src="physics.js"></script><script src="trajopt.js"></script><script src="demos.js"></script><script src="page.js"></script>
 </body></html>
