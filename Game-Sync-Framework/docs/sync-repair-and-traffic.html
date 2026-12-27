@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game sync framework: repairing state and saving traffic</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d2126; --dim:#5d6570; --line:#d8d4ca; --panel:#fff; --code:#f1eee6; --a:#0f6d63; --b:#9a4d12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15181c; --fg:#e4e6e9; --dim:#9aa3ae; --line:#343a42; --panel:#1c2025; --code:#22272e; --a:#5cc8ba; --b:#e59a5c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,Segoe UI,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:24px 20px 64px; }
+  nav { display:flex; flex-wrap:wrap; gap:16px; font-size:14px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  a { color:var(--a); }
+  h1 { font-size:30px; line-height:1.25; margin:24px 0 8px; }
+  h2 { font-size:22px; margin:40px 0 10px; border-bottom:2px solid var(--a); padding-bottom:4px; }
+  h3 { font-size:17px; margin:24px 0 6px; }
+  p.lead { color:var(--dim); margin-top:0; }
+  .wide { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--code); }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  code { background:var(--code); border-radius:3px; padding:1px 4px; font-size:.9em; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:12px; overflow-x:auto; font-size:13.5px; line-height:1.45; }
+  pre code { background:none; padding:0; }
+  svg { display:block; max-width:100%; height:auto; margin:14px 0; }
+  svg text { fill:var(--fg); font:13px system-ui,Segoe UI,sans-serif; }
+  svg .dim { fill:var(--dim); font-size:12px; }
+  svg rect { fill:var(--panel); stroke:var(--line); }
+  svg rect.bad { fill:var(--b); stroke:var(--b); }
+  svg rect.bar { fill:var(--a); stroke:none; }
+  svg line, svg path { stroke:var(--a); stroke-width:1.6; fill:none; }
+  svg .life { stroke:var(--line); }
+  .note { border-left:4px solid var(--b); background:var(--panel); padding:10px 14px; margin:14px 0; }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <a href="how-it-works.html">1. How it works</a>
+  <strong>2. Repair and traffic</strong>
+  <a href="local-test-setup.html">3. Local test setup</a>
+</nav>
+
+<h1>Repairing corrupted state and reducing traffic</h1>
+<p class="lead">What can go wrong, the algorithms that fix it, what they cost in bytes, and what could be better. Sections marked <em>proposal</em> are not implemented.</p>
+
+<h2 id="faults">1. What can go wrong</h2>
+<div class="wide"><table>
+<tr><th>Fault</th><th>Answer</th></tr>
+<tr><td>A packet is lost or reordered</td><td>Reliable channel for anything that matters; numbers on unreliable positions</td></tr>
+<tr><td>The link breaks</td><td>Session token, then replay or snapshot (section 3)</td></tr>
+<tr><td>A command is sent twice</td><td>Sequence numbers: it runs once</td></tr>
+<tr><td>A client's world differs from the host's (bug, non-determinism, memory damage)</td><td>Region hashes, targeted repair, snapshot as last resort (section 2)</td></tr>
+<tr><td>A turn view is damaged or missed</td><td>Views are whole and versioned (section 4)</td></tr>
+<tr><td>A malformed message</td><td>Rejected. A client that receives one ends its session; this is <em>not</em> repaired automatically</td></tr>
+</table></div>
+
+<h2 id="repair">2. Real-time desync repair</h2>
+<h3>2.1 Detect: one hash per region</h3>
+<p>The world is cut into regions (factory: 64 of 16&times;16 tiles). Each region's hash is computed from its saved form, so what is compared is exactly what can be resent.</p>
+<pre><code>// FNV-1a, 64 bit, folded to 32
+h = 14695981039346656037
+for b in writeRegion(i): h = (h ^ b) * 1099511628211
+hash[i] = low32(h ^ (h &gt;&gt; 32))</code></pre>
+<p>Every 40 ticks (2 s) the host sends all hashes <em>in the same ordered stream as the ticks</em>. The client therefore compares its world at exactly the tick the host hashed. No clock matching is needed.</p>
+
+<h3>2.2 Repair: resend only what differs</h3>
+<svg viewBox="0 0 700 190" role="img" aria-label="Of 64 region hashes one differs, and only that region is sent again">
+  <text x="10" y="18">Client's 64 regions: one hash differs</text>
+  <g>
+    <rect x="10" y="30" width="18" height="18"/><rect x="30" y="30" width="18" height="18"/><rect x="50" y="30" width="18" height="18"/><rect x="70" y="30" width="18" height="18"/>
+    <rect x="10" y="50" width="18" height="18"/><rect class="bad" x="30" y="50" width="18" height="18"/><rect x="50" y="50" width="18" height="18"/><rect x="70" y="50" width="18" height="18"/>
+    <rect x="10" y="70" width="18" height="18"/><rect x="30" y="70" width="18" height="18"/><rect x="50" y="70" width="18" height="18"/><rect x="70" y="70" width="18" height="18"/>
+    <text class="dim" x="10" y="108">(8&#215;8 in the game)</text>
+  </g>
+  <path d="M230 40 L660 70 M646 64 L660 70 L645 74"/><text x="250" y="36">RegionRequest [9]</text>
+  <text class="dim" x="690" y="94" style="text-anchor:end">host: flush(), then write region 9</text>
+  <path d="M660 115 L230 145 M244 139 L230 145 L245 149"/><text x="420" y="150">Ticks up to now, then Regions(9, bytes)</text>
+  <text class="dim" x="10" y="180">The client applies them in that order, so the region lands on the matching tick.</text>
+</svg>
+<pre><code>on Hashes (run at the matching tick):
+    wrong = [i for i in regions if hash(i) != host[i]]
+    badChecks = wrong.empty ? 0 : badChecks + 1
+    if badChecks &gt; 3:            send SnapshotRequest      // repairs are not keeping up
+    else:                        send RegionRequest(wrong not already on the way)</code></pre>
+
+<h3>2.3 Why it converges</h3>
+<ul>
+  <li>A damaged region can spoil its neighbours, for example through a belt crossing the border. The next check finds those too.</li>
+  <li>If checks keep failing four times in a row, patching is losing the race, so the whole world is replaced.</li>
+  <li>While a region is already requested it is not requested again.</li>
+  <li><code>readRegion()</code> validates everything and changes nothing if the data is bad.</li>
+</ul>
+
+<h3>2.4 Cost, measured</h3>
+<div class="wide"><table>
+<tr><th>Case (one damaged tile)</th><th>Repair data</th><th>Ticks until fixed</th></tr>
+<tr><td>In an empty region</td><td class="n">5 B</td><td class="n">13 (0.65 s)</td></tr>
+<tr><td>In a busy factory region</td><td class="n">317 B</td><td class="n">40 (2 s)</td></tr>
+<tr><td>Full snapshot, for comparison (760 built tiles)</td><td class="n">2,834 B</td><td class="n">&ndash;</td></tr>
+</table></div>
+<p>The time is mostly the wait for the next check: up to 2 s plus one round trip. The fixed price of detection is 257 B every 2 s per client. Hashing costs both sides time proportional to the world size.</p>
+<div class="note">
+<strong>What this cannot do.</strong> State not written by <code>writeRegion()</code> is invisible. The host is the truth, so damage in the host's world is copied to everyone. Two different regions could share a 32-bit hash (about 1 chance in 4 billion for a random difference). A hash is no defence against a player who cheats.
+</div>
+<p>See it: in the Godot demo press <code>C</code> to damage the tile under the mouse and watch <em>desynced</em> and <em>repaired</em> rise. The tests are <code>damage_is_repaired_by_region</code> and <code>constant_damage_falls_back_to_a_snapshot</code>.</p>
+
+<h2 id="reconnect">3. Catching up after a break</h2>
+<p>The host keeps five minutes of commands. A returning player with its world intact gets only the missing commands (<em>replay</em>) and runs them quickly; otherwise it gets a <em>snapshot</em>.</p>
+<div class="wide"><table>
+<tr><th>Time away (4 commands per second)</th><th>Replay sent</th><th>Snapshot would be</th></tr>
+<tr><td>5 s</td><td class="n">205 B</td><td class="n">3,654 B</td></tr>
+<tr><td>30 s</td><td class="n">1,299 B</td><td class="n">3,898 B</td></tr>
+<tr><td>120 s</td><td class="n">5,259 B</td><td class="n">5,190 B</td></tr>
+</table></div>
+<p>Replay grows with time away, a snapshot grows with world size. In this run they crossed at about two minutes, and the host still chose replay: it does not compare the two (proposal 6.4).</p>
+
+<h2 id="turns">4. Turn-based state repair</h2>
+<p>Views are small, so the simplest method wins: always send the whole view.</p>
+<div class="wide"><table>
+<tr><th></th><th>Cloud referee (<code>cloud/</code>)</th><th>Rooms (<code>rooms/</code>)</th></tr>
+<tr><td>Damage check</td><td>Hash of the view text; on mismatch the page sends <code>{t:"view"}</code> and gets it again</td><td>None; the transport is TCP with TLS online</td></tr>
+<tr><td>Reconnect</td><td>Client says which version it <code>have</code>s; if current, the reply is only <code>same</code></td><td>Watching again delivers the current value</td></tr>
+<tr><td>Old data</td><td>Version number</td><td>A view with a lower <code>v</code> is ignored</td></tr>
+<tr><td>Repeated move</td><td>Rules refuse it if no longer legal</td><td>Move numbers: handled once</td></tr>
+<tr><td>Failed write</td><td>&ndash;</td><td>Host retries views every 2 s. A joiner's failed move is not retried: the table reports it</td></tr>
+</table></div>
+
+<h2 id="traffic">5. Reducing traffic</h2>
+<h3>Measured, real-time mode</h3>
+<p>Per client, per second: five players all moving, four commands per second in total, 760 built tiles. Message bytes only; packet headers of UDP, ENet or WebRTC are <em>not</em> counted, and at 30 messages a second they are significant.</p>
+<svg viewBox="0 0 700 120" role="img" aria-label="Positions 540 bytes per second, hashes 129, ticks 86">
+  <text x="10" y="30">Positions</text><rect class="bar" x="100" y="17" width="432" height="18"/><text x="540" y="31">540 B/s (72%)</text>
+  <text x="10" y="62">Hashes</text><rect class="bar" x="100" y="49" width="103" height="18"/><text x="212" y="63">129 B/s</text>
+  <text x="10" y="94">Ticks</text><rect class="bar" x="100" y="81" width="69" height="18"/><text x="178" y="95">86 B/s</text>
+</svg>
+<p>Total about 754 B/s. The 10-minute soak test, with breaks and reconnects, reports 675 B/s.</p>
+
+<h3>Already done</h3>
+<div class="wide"><table>
+<tr><th>Technique</th><th>Effect</th></tr>
+<tr><td>Send commands, not state (lockstep)</td><td>Sending the 2,834 B world 10 times a second would be about 28 KB/s, some 37 times more</td></tr>
+<tr><td>Batch 2 ticks into one message</td><td>10 messages a second instead of 20</td></tr>
+<tr><td>Variable-length integers</td><td>A tick message with no commands is about 5 B</td></tr>
+<tr><td>Sparse region format</td><td>An empty 128&times;128 world is 128 B</td></tr>
+<tr><td>Positions unreliable, never queued</td><td>No resending of stale data</td></tr>
+<tr><td>Hashes only every 2 s; repair by region</td><td>Full downloads only as last resort</td></tr>
+<tr><td>Replay after short breaks</td><td>205 B instead of 3.6 KB after 5 s</td></tr>
+<tr><td>Cloud only introduces players</td><td>Game data does not use the Worker</td></tr>
+<tr><td>Keep-alive answered without waking the object</td><td>Idle rooms cost no compute</td></tr>
+<tr><td>Turn views per seat, one stream per player</td><td>Views stayed within 123 B (Crazy Eights, 5) and 237 B (Goofspiel, 3); saved state 81 and 67 B</td></tr>
+<tr><td><code>WITHOUT ROWID</code> table in the rooms Worker</td><td>1 row written per entry instead of 2 (measured), which is the free plan's tightest limit</td></tr>
+</table></div>
+
+<h2 id="proposals">6. Proposals, not implemented</h2>
+<p>Ordered by likely value. Savings are calculated from the measurements above, not tested.</p>
+
+<h3>6.1 Send positions less often, or only when they change</h3>
+<p>Halving to 10 a second saves about 270 B/s per client; the receiver already blends between updates. Sending only changed positions saves more when players stand still. Because the channel is unreliable, repeat every position at least once a second.</p>
+
+<h3>6.2 Check one hash first, then drill down</h3>
+<pre><code>host every 40 ticks:   send hash(all region hashes)              // 5 B, not 257 B
+client, on mismatch:   send HashListRequest
+host:                  flush(); send all region hashes           // ordered, so ticks match
+client:                compare and request regions as today</code></pre>
+<p>Saves about 126 B/s per client while healthy, at the price of one extra round trip when a repair is needed. With very large worlds use groups (a tree of hashes) so only the failing branch is listed.</p>
+
+<h3>6.3 Compress snapshots</h3>
+<p>The 2,834 B test world became 110 B with deflate. That world is rows of identical production lines, so a hand-built one will shrink less. It needs a compression library in both the native and WebAssembly builds.</p>
+
+<h3>6.4 Send whichever is smaller: replay or snapshot</h3>
+<p>The host can size both before choosing. It costs a few lines in <code>Host::onHello</code> and helps most with small worlds and long breaks.</p>
+
+<h3>6.5 Rate limit repair requests</h3>
+<p>Not a saving for honest players, but it stops a hostile client from making the host upload snapshots without end.</p>
+
+<h3>6.6 Rooms: send only the changed inbox entry</h3>
+<p>The Cloudflare Worker sends the host the whole inbox on each move. Firebase already sends only the changed part.</p>
+
+<h3>Considered and not advised</h3>
+<ul>
+  <li><strong>Fewer tick messages when idle.</strong> A client only runs confirmed ticks, so this would make movement stutter to save under 86 B/s.</li>
+  <li><strong>Differences between turn views.</strong> Views are under 250 B; a lost difference would need its own repair.</li>
+</ul>
+
+<h2 id="measure">7. How these numbers were made</h2>
+<p>A temporary program linked the sync core and games with the simulated network from <code>tests/sim_net.hpp</code> (2 ticks delay, no loss), counted message sizes by type over 60 s, damaged tiles, and cut one link for 5, 30 and 120 s. Compression used Node's <code>zlib</code> on the saved regions. The program is not part of the repository; numbers will differ for other worlds and play styles. The soak figure comes from <code>tests/sync_test.cpp</code>, which prints it.</p>
+</main>
+</body>
+</html>

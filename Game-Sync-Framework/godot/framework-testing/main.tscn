@@ -40,3 +40,7 @@ text = "Host: start server here and join"
 [node name="Join" type="Button" parent="UI/Menu"]
 layout_mode = 2
 text = "Join server at address"
+
+[node name="Rooms" type="Button" parent="UI/Menu"]
+layout_mode = 2
+text = "Card rooms (turn based, Firebase / Cloudflare)"

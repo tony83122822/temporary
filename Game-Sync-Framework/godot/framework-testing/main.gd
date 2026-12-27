@@ -34,6 +34,8 @@ var _send_timer := 0.0
 func _ready() -> void:
 	$UI/Menu/Host.pressed.connect(func() -> void: _start(true))
 	$UI/Menu/Join.pressed.connect(func() -> void: _start(false))
+	$UI/Menu/Rooms.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://rooms/cards.tscn"))
 	var options := {}
 	for argument in OS.get_cmdline_user_args():
 		var parts := argument.trim_prefix("--").split("=")

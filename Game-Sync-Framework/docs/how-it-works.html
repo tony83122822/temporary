@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game sync framework: how it works</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d2126; --dim:#5d6570; --line:#d8d4ca; --panel:#fff; --code:#f1eee6; --a:#0f6d63; --b:#9a4d12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15181c; --fg:#e4e6e9; --dim:#9aa3ae; --line:#343a42; --panel:#1c2025; --code:#22272e; --a:#5cc8ba; --b:#e59a5c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,Segoe UI,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:24px 20px 64px; }
+  nav { display:flex; flex-wrap:wrap; gap:16px; font-size:14px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  a { color:var(--a); }
+  h1 { font-size:30px; line-height:1.25; margin:24px 0 8px; }
+  h2 { font-size:22px; margin:40px 0 10px; border-bottom:2px solid var(--a); padding-bottom:4px; }
+  h3 { font-size:17px; margin:24px 0 6px; }
+  p.lead { color:var(--dim); margin-top:0; }
+  .wide { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--code); }
+  code { background:var(--code); border-radius:3px; padding:1px 4px; font-size:.9em; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:12px; overflow-x:auto; font-size:13.5px; line-height:1.45; }
+  pre code { background:none; padding:0; }
+  svg { display:block; max-width:100%; height:auto; margin:14px 0; }
+  svg text { fill:var(--fg); font:13px system-ui,Segoe UI,sans-serif; }
+  svg .dim { fill:var(--dim); font-size:12px; }
+  svg rect { fill:var(--panel); stroke:var(--line); }
+  svg line, svg path { stroke:var(--a); stroke-width:1.6; fill:none; }
+  svg .life { stroke:var(--line); stroke-dasharray:4 4; }
+  .note { border-left:4px solid var(--b); background:var(--panel); padding:10px 14px; margin:14px 0; }
+  ol.toc { columns:2; font-size:15px; }
+  @media (max-width:600px) { ol.toc { columns:1; } }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <strong>1. How it works</strong>
+  <a href="sync-repair-and-traffic.html">2. Repair and traffic</a>
+  <a href="local-test-setup.html">3. Local test setup</a>
+</nav>
+
+<h1>How the framework works</h1>
+<p class="lead">A C++20 framework that keeps a game in step between about five players. It has a real-time mode hosted by a player and a turn-based mode that uses a cloud service.</p>
+
+<ol class="toc">
+  <li><a href="#modes">The modes</a></li>
+  <li><a href="#layers">Layers and folders</a></li>
+  <li><a href="#determinism">The rule that makes it work</a></li>
+  <li><a href="#realtime">Real-time mode</a></li>
+  <li><a href="#wire">Messages on the wire</a></li>
+  <li><a href="#join">Joining and reconnecting</a></li>
+  <li><a href="#positions">Player positions</a></li>
+  <li><a href="#connect">How players reach each other</a></li>
+  <li><a href="#godot">Godot client and dedicated server</a></li>
+  <li><a href="#turns">Turn-based mode</a></li>
+  <li><a href="#limits">Limits and safety</a></li>
+  <li><a href="#extend">Add your own game</a></li>
+</ol>
+
+<h2 id="modes">1. The modes</h2>
+<div class="wide"><table>
+<tr><th>Mode</th><th>Who runs the rules</th><th>Carried over</th><th>Sample games</th></tr>
+<tr><td>Real time, player hosted</td><td>Every player; the host decides the order</td><td>WebRTC data channels, or ENet for the Godot client</td><td>Factory</td></tr>
+<tr><td>Turn based, cloud referee (<code>cloud/</code>)</td><td>A Cloudflare Durable Object</td><td>WebSocket, browser players</td><td>Crazy Eights</td></tr>
+<tr><td>Turn based, player referee (<code>rooms/</code>)</td><td>The host player's computer</td><td>A shared database: Firebase or Cloudflare</td><td>Crazy Eights, Goofspiel</td></tr>
+</table></div>
+
+<h2 id="layers">2. Layers and folders</h2>
+<svg viewBox="0 0 700 250" role="img" aria-label="Game rules sit on the sync core, which sits on a transport chosen by the program">
+  <rect x="20" y="10" width="660" height="54" rx="6"/>
+  <text x="36" y="34">Game rules: gsf::World (factory) or gsf::TurnGame (cards, goofspiel)</text>
+  <text class="dim" x="36" y="52">integers only, no clocks, no sockets</text>
+  <rect x="20" y="96" width="660" height="54" rx="6"/>
+  <text x="36" y="120">Sync core: gsf::Host and gsf::Client (include/gsf, src)</text>
+  <text class="dim" x="36" y="138">knows nothing about sockets or clocks: the owner calls step() / update() and delivers bytes</text>
+  <rect x="20" y="182" width="660" height="54" rx="6"/>
+  <text x="36" y="206">Transport: net/ (WebRTC), godot/ (ENet), cloud/ (Worker), rooms/ (database)</text>
+  <text class="dim" x="36" y="224">the only part that differs between native, browser and Godot</text>
+  <path d="M350 64 V96 M350 150 V182"/>
+</svg>
+<p>Keeping sockets and time out of the core is what lets the tests run a whole session with delay, loss and disconnects inside one process (<code>tests/sim_net.hpp</code>).</p>
+
+<div class="wide"><table>
+<tr><th>Folder</th><th>Contents</th></tr>
+<tr><td><code>include/gsf</code>, <code>src</code></td><td>The sync core</td></tr>
+<tr><td><code>games</code></td><td>Factory, Crazy Eights, Goofspiel</td></tr>
+<tr><td><code>net</code>, <code>apps</code></td><td>Direct links, router ports, relay through a player; <code>gsf_host</code> and <code>gsf_join</code></td></tr>
+<tr><td><code>cloud</code></td><td>Worker (room list, connection setup, relay limit, matches) and browser pages</td></tr>
+<tr><td><code>rooms</code></td><td>Database backends for turn-based rooms</td></tr>
+<tr><td><code>godot</code></td><td>Dedicated ENet server, GDExtension, Godot 4.8 project</td></tr>
+<tr><td><code>tests</code></td><td>Core and game tests</td></tr>
+<tr><td><code>out</code></td><td>Build output (ignored by git)</td></tr>
+</table></div>
+
+<h2 id="determinism">3. The rule that makes it work</h2>
+<p>Players do not send the world to each other. They send <em>commands</em>, and every computer applies the same commands to its own copy on the same tick. This is called deterministic lockstep. It only works if equal input always gives equal output:</p>
+<ul>
+  <li>integers or fixed point, never floating point;</li>
+  <li>no clocks, random devices, pointer order or unordered containers;</li>
+  <li>an invalid command is ignored in the same way everywhere;</li>
+  <li>every piece of state that affects <code>step()</code> is written by <code>writeRegion()</code>, because that is what gets compared and repaired.</li>
+</ul>
+<pre><code>class World {
+  virtual uint32_t typeId() const = 0;          // game and rules version
+  virtual void apply(PlayerId, ByteView) = 0;   // one command
+  virtual void step(uint64_t tick) = 0;         // one tick
+  virtual uint32_t regionCount() const = 0;     // the world cut into pieces
+  virtual void writeRegion(uint32_t, Writer&amp;) const = 0;
+  virtual bool readRegion(uint32_t, Reader&amp;) = 0;   // false: unchanged
+};</code></pre>
+<p>The factory is 128&times;128 tiles cut into 64 regions of 16&times;16. A region is stored as "skip this many empty tiles, then one tile", so an empty region takes two bytes.</p>
+
+<h2 id="realtime">4. Real-time mode</h2>
+<p>The host is authoritative about <em>order</em>. A client does not predict: its own command takes effect when the host sends it back with a tick number.</p>
+<svg viewBox="0 0 700 300" role="img" aria-label="Sequence: two clients and the host exchange a command and a ticks message">
+  <text x="90" y="20">Client A</text><text x="330" y="20">Host</text><text x="560" y="20">Client B</text>
+  <line class="life" x1="115" y1="30" x2="115" y2="290"/><line class="life" x1="350" y1="30" x2="350" y2="290"/><line class="life" x1="590" y1="30" x2="590" y2="290"/>
+  <path d="M115 60 L350 95 M340 86 L350 95 L337 96"/><text x="150" y="62">Command(seq, data)</text>
+  <text class="dim" x="362" y="100">queued</text>
+  <text class="dim" x="362" y="135">step(): tick N, apply, simulate</text>
+  <path d="M350 160 L115 200 M128 191 L115 200 L130 202"/><text x="135" y="160">Ticks(from, to, commands)</text>
+  <path d="M350 160 L590 200 M575 202 L590 200 L577 191"/><text x="440" y="160">the same message</text>
+  <text class="dim" x="20" y="232">A runs ticks up to "to",</text><text class="dim" x="20" y="250">applies the command at N</text>
+  <text class="dim" x="480" y="232">B does exactly the same</text>
+</svg>
+
+<h3>One host tick (<code>Host::step</code>, 20 per second)</h3>
+<ol>
+  <li>Apply queued commands and record them in the log. A flood is spread over several ticks so one tick fits one message.</li>
+  <li><code>world.step(tick)</code>.</li>
+  <li>Refill each player's command allowance; forget players offline longer than the log.</li>
+  <li>Every 2 ticks, send each client the ticks since the last send (<em>flush</em>).</li>
+  <li>Every 40 ticks, send a hash of every region (the desync check).</li>
+  <li>Drop log entries older than 6000 ticks (5 minutes).</li>
+  <li>Send positions.</li>
+</ol>
+
+<h3>One client tick (<code>Client::update</code>)</h3>
+<p>The client keeps an ordered queue of events (ticks, hashes, region repair, snapshot) and never runs past the tick the host confirmed. Normally it runs one tick. When more than 4 ticks behind it runs <code>1 + (behind - 4 + 3) / 4</code> ticks, so it catches up smoothly.</p>
+
+<h2 id="wire">5. Messages on the wire</h2>
+<p>All messages use <code>gsf::Writer</code>: variable-length integers (small numbers take one byte), zig-zag for signed values, length-prefixed blobs. <code>gsf::Reader</code> checks every bound; after one failed read it returns zero until the caller checks <code>done()</code>.</p>
+<p>There are two channels. <strong>Reliable</strong> arrives once and in order. <strong>Unreliable</strong> may be lost or reordered and carries only data that the next message replaces.</p>
+<div class="wide"><table>
+<tr><th>Client to host</th><th>Fields</th></tr>
+<tr><td>Hello</td><td>protocol version, game id, name, session token, has a world, last tick</td></tr>
+<tr><td>Command</td><td>sequence number, bytes</td></tr>
+<tr><td>RegionRequest</td><td>count, region numbers</td></tr>
+<tr><td>SnapshotRequest</td><td>none</td></tr>
+<tr><td>Position (unreliable)</td><td>sequence number, x, y, status</td></tr>
+</table></div>
+<div class="wide"><table>
+<tr><th>Host to client</th><th>Fields</th></tr>
+<tr><td>Welcome</td><td>player id, token, ticks per second, last accepted sequence, replay or not</td></tr>
+<tr><td>Refused</td><td>version, wrong game, full, bad message, too fast, replaced</td></tr>
+<tr><td>Snapshot</td><td>tick, total size, offset, a piece of all regions (16,000 bytes at most)</td></tr>
+<tr><td>Ticks</td><td>from, to, then each command: tick offset, player, sequence, bytes</td></tr>
+<tr><td>Hashes</td><td>one 32-bit hash per region</td></tr>
+<tr><td>Regions</td><td>region number, its bytes</td></tr>
+<tr><td>Roster, Closed</td><td>players and whether online; reason the session ended</td></tr>
+<tr><td>Positions (unreliable)</td><td>tick, then every other player's id and position</td></tr>
+</table></div>
+
+<h2 id="join">6. Joining and reconnecting</h2>
+<p>The first <code>Welcome</code> gives the client a secret 16-byte token. Sending it again in <code>Hello</code> takes back the same seat. The host then chooses:</p>
+<pre><code>replay = resuming &amp;&amp; hasWorld &amp;&amp; logStart &lt;= lastTick &lt;= hostTick
+if replay:  send the logged commands since lastTick
+else:       send a snapshot of the whole world</code></pre>
+<p><strong>Commands run exactly once.</strong> A client numbers its commands and keeps them until it sees them come back. After reconnecting it resends the unconfirmed ones; the host ignores numbers it has already accepted. If the old link has not timed out yet, the newest one wins.</p>
+<p><code>Host::save()</code> and <code>load()</code> store the world and tick number, so a session can continue later (<code>gsf_host --save FILE</code>).</p>
+
+<h2 id="positions">7. Player positions</h2>
+<p>Avatar positions are not part of the world. They are sent on the unreliable channel every tick, older ones are discarded by number, and the receiver blends between the last two for smooth movement. A lost packet needs no repair.</p>
+
+<h2 id="connect">8. How players reach each other (native and browser)</h2>
+<p>A small Cloudflare room object introduces players and then steps aside: game data never passes through it. The client tries, in order:</p>
+<ol>
+  <li><strong>Directly</strong>: same network, IPv6, hole punching, or a router port opened with UPnP or by hand.</li>
+  <li><strong>Through another player</strong> running <code>gsf_join --relay</code>. It forwards encrypted UDP on three "lanes", and only after it sees the expected connection check.</li>
+  <li><strong>Through Cloudflare's relay</strong>, if set up. The Worker hands out access only while monthly use is below its limit and can be read, because that service bills past its free allowance.</li>
+</ol>
+<p>The network library calls back on its own threads; a <code>Mailbox</code> moves those calls to the one game thread, so the core needs no locks. Browser players run the same C++ client compiled to WebAssembly (<code>cloud/wasm/factory_client.cpp</code>).</p>
+
+<h2 id="godot">9. Godot client and dedicated server</h2>
+<pre><code>player's machine                               other players
++--------------------------------+            +----------------------+
+| gsf_server.exe  (gsf::Host)    |&lt;-- ENet --&gt;| Godot + GsfClient    |
+| Godot + GsfClient (gsf::Client)|    UDP     | (gsf::Client)        |
++--------------------------------+            +----------------------+</code></pre>
+<p><code>gsf_server</code> only moves bytes and keeps time. <code>GsfClient</code> is the C++ client wrapped with GDExtension; GDScript (<code>client/net_client.gd</code>) feeds it packets and calls <code>update()</code> at the host's tick rate. A dedicated server has no local player, so it reserves one extra seat that clients hide.</p>
+
+<h2 id="turns">10. Turn-based mode</h2>
+<pre><code>class TurnGame {
+  virtual bool start(uint32_t players, ByteView seed) = 0;   // secret seed
+  virtual bool act(uint32_t seat, std::string_view) = 0;     // false: not allowed
+  virtual bool finished() const = 0;
+  virtual void writeState(Writer&amp;) const = 0;                // includes secrets
+  virtual bool readState(ByteView) = 0;
+  virtual std::string view(uint32_t seat) const = 0;         // what one seat may see
+};</code></pre>
+<p>There is no lockstep here, because hidden cards must not be on every computer. One referee holds the state and sends each seat only its own <code>view</code>.</p>
+
+<h3>Cloud referee (<code>cloud/src/match.ts</code>)</h3>
+<p>One Durable Object runs one match with the C++ rules compiled to WebAssembly. Every accepted move raises a version number and sends each seat its view with a hash. State is saved at most once a second and the object sleeps between moves. A match idle for a day is removed.</p>
+
+<h3>Player referee (<code>rooms/</code>)</h3>
+<svg viewBox="0 0 700 210" role="img" aria-label="Players write moves to inbox; the host reads them, applies rules and writes views">
+  <rect x="10" y="70" width="150" height="70" rx="6"/><text x="26" y="100">Player, seat N</text><text class="dim" x="26" y="120">asks, watches</text>
+  <rect x="270" y="20" width="160" height="170" rx="6"/><text x="300" y="46">Database</text><text class="dim" x="288" y="70">meta</text><text class="dim" x="288" y="105">inbox/sN</text><text class="dim" x="288" y="140">views/sN</text>
+  <rect x="540" y="70" width="150" height="70" rx="6"/><text x="556" y="100">Host player</text><text class="dim" x="556" y="120">runs C++ rules</text>
+  <path d="M160 92 L282 101 M270 95 L282 101 L269 105"/><text x="170" y="86">move</text>
+  <path d="M352 101 L540 92 M527 88 L540 92 L528 98"/>
+  <path d="M540 125 L352 136 M365 131 L352 136 L365 140"/>
+  <path d="M282 136 L160 125 M174 121 L160 125 L173 131"/><text x="170" y="150">own view</text>
+</svg>
+<p>A move carries a number. The view answers with <code>ack {id, ok}</code>, and the referee ignores numbers it has handled. Access rules decide who may read and write each path; they exist twice (<code>database.rules.json</code> and the Worker), and one test suite runs against both. The host's computer sees every card, so a dishonest host can cheat. Details: <code>rooms/README.md</code>; cost comparison: <code>rooms/PLATFORMS.md</code>.</p>
+
+<h2 id="limits">11. Limits and safety</h2>
+<div class="wide"><table>
+<tr><th>Setting (<code>HostConfig</code>)</th><th>Default</th></tr>
+<tr><td>Ticks per second / per flush / per hash</td><td>20 / 2 / 40</td></tr>
+<tr><td>Replay log</td><td>6000 ticks (5 minutes)</td></tr>
+<tr><td>Players, including the host</td><td>5</td></tr>
+<tr><td>Message size / command size</td><td>16,000 / 1,024 bytes</td></tr>
+<tr><td>Commands per second, burst</td><td>100, 400</td></tr>
+</table></div>
+<ul>
+  <li>Hashes detect accidents, not cheating. FNV-1a is not a security hash.</li>
+  <li>WebRTC links are encrypted. The ENet dedicated server has no password and no encryption.</li>
+  <li>Commands are rate limited. <code>SnapshotRequest</code> and <code>RegionRequest</code> are not, so a hostile client could make the host upload repeatedly.</li>
+  <li>The host must stay. A real-time session ends when it leaves.</li>
+  <li>Not tested here: a real Cloudflare or Firebase deployment, real home routers, two separate computers.</li>
+</ul>
+
+<h2 id="extend">12. Add your own game</h2>
+<ul>
+  <li><strong>Real time:</strong> implement <code>gsf::World</code>, following the rules in section 3; use it in <code>apps/</code>, <code>cloud/wasm/factory_client.cpp</code>, and for Godot in <code>gsf_server.cpp</code> and <code>gsf_client.cpp</code>.</li>
+  <li><strong>Turn based, cloud:</strong> implement <code>gsf::TurnGame</code> and name it in <code>cloud/wasm/abi.cpp</code>.</li>
+  <li><strong>Turn based, rooms:</strong> add it to <code>godot/native/extension/gsf_turn_game.cpp</code> and <code>SConstruct</code>, then lay out its view in <code>rooms/cards.gd</code>. A view is at most 4096 characters, a move 64.</li>
+</ul>
+</main>
+</body>
+</html>

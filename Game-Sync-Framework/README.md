@@ -5,6 +5,8 @@ A C++20 framework that keeps a game world in sync between about five players, bu
 - **Player-hosted, real time.** One player's computer runs the game, and the others connect to it directly. For games like Factorio or Mindustry. The session ends when the host leaves.
 - **Cloud-hosted, turn based.** A free Cloudflare Worker runs the match. For board and card games with a few actions per second at most.
 
+Study documents, open in a browser: [how it works](docs/how-it-works.html), [repair and traffic](docs/sync-repair-and-traffic.html), [local test setup](docs/local-test-setup.html).
+
 Both modes accept browser players. Two sample games are included: a small factory with miners, belts and assemblers, and the card game Crazy Eights.
 
 ## Status
@@ -112,9 +114,11 @@ Each step is tried only if the one before fails:
 | `include/gsf`, `src` | The sync core. It knows nothing about networks. |
 | `net` | Direct links, router ports, relay through a player |
 | `apps` | `gsf_host` and `gsf_join` |
-| `games` | The two sample games |
+| `games` | The sample games |
+| `rooms` | Turn-based rooms on Firebase or Cloudflare for the Godot client; see its [README](rooms/README.md) and the [platform comparison](rooms/PLATFORMS.md) |
 | `cloud/src`, `cloud/wasm` | The Worker: lobby, connection setup, relay limit, matches |
 | `cloud/public` | The browser pages |
+| `docs`, `out` | Study documents; build output (not tracked) |
 | `godot` | Godot 4.8 client and ENet dedicated server for the real-time mode; see its [README](godot/README.md) |
 
 ## Tests

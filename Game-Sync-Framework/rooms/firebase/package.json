@@ -1,0 +1,11 @@
+{
+  "name": "gsf-rooms-firebase",
+  "private": true,
+  "scripts": {
+    "dev": "firebase emulators:start --project demo-gsf --only auth,database",
+    "test": "firebase emulators:exec --project demo-gsf --only auth,database \"node ../test/conformance.mjs firebase\""
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.40.0"
+  }
+}

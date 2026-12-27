@@ -78,6 +78,9 @@ target_link_libraries(factory PUBLIC gsf)
 add_library(cards STATIC games/cards/cards.cpp)
 target_link_libraries(cards PUBLIC gsf)
 
+add_library(goofspiel STATIC games/goofspiel/goofspiel.cpp)
+target_link_libraries(goofspiel PUBLIC gsf)
+
 if(GSF_NET)
   add_library(gsf_net STATIC net/certificates.cpp net/link.cpp net/router_port.cpp
               net/player_relay.cpp net/direct_host.cpp net/direct_client.cpp)
@@ -93,8 +96,8 @@ if(GSF_NET)
 endif()
 
 enable_testing()
-foreach(name factory_test sync_test cards_test)
+foreach(name factory_test sync_test cards_test goofspiel_test)
   add_executable(${name} tests/${name}.cpp)
-  target_link_libraries(${name} PRIVATE factory cards)
+  target_link_libraries(${name} PRIVATE factory cards goofspiel)
   add_test(NAME ${name} COMMAND ${name})
 endforeach()

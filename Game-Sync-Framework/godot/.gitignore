@@ -2,9 +2,7 @@
 native/godot-cpp/
 native/enet/
 
-# Build output
-native/build/
-native/.sconsign.dblite
+# Build output (object files and exports go to ../out)
 *.obj
 *.o
 *.os
@@ -15,3 +13,5 @@ native/.sconsign.dblite
 *.dll
 *.exe
 *.pck
+# Copies Godot makes of a loaded extension
+*.TMP

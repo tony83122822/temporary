@@ -3,12 +3,15 @@
 #include <godot_cpp/godot.hpp>
 
 #include "gsf_client.hpp"
+#include "gsf_turn_game.hpp"
 
 using namespace godot;
 
 namespace {
 void initialize(ModuleInitializationLevel level) {
-  if (level == MODULE_INITIALIZATION_LEVEL_SCENE) GDREGISTER_CLASS(GsfClient);
+  if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+  GDREGISTER_CLASS(GsfClient);
+  GDREGISTER_CLASS(GsfTurnGame);
 }
 void terminate(ModuleInitializationLevel) {}
 }  // namespace

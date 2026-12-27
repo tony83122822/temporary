@@ -1,0 +1,4 @@
+# Everything built or exported lands here. Only this file and README.md are kept.
+*
+!.gitignore
+!README.md

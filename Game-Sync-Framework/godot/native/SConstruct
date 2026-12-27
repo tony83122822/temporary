@@ -40,52 +40,64 @@ env["CXXFLAGS"] = [f for f in env["CXXFLAGS"] if str(f) not in ("/std:c++17", "-
 env.Append(CXXFLAGS=["/std:c++20" if env.get("is_msvc", False) else "-std=c++20"])
 
 FRAMEWORK = "../.."
+
+# Object files and SCons's own records go to the ignored folder at the top.
+OUT = FRAMEWORK + "/out/native"
+os.makedirs(OUT, exist_ok=True)
+SConsignFile(os.path.abspath(OUT + "/.sconsign"))
+
 env.Append(CPPPATH=[
     FRAMEWORK + "/include",
     FRAMEWORK + "/games/factory",
+    FRAMEWORK + "/games/cards",
+    FRAMEWORK + "/games/goofspiel",
     FRAMEWORK + "/apps",
     "enet/include",
     "extension",
 ])
 
 # Keep object files out of the source folders.
-env.VariantDir("build/framework", FRAMEWORK, duplicate=False)
-env.VariantDir("build/enet", "enet", duplicate=False)
-env.VariantDir("build/server", "server", duplicate=False)
-env.VariantDir("build/extension", "extension", duplicate=False)
+env.VariantDir(OUT + "/framework/src", FRAMEWORK + "/src", duplicate=False)
+env.VariantDir(OUT + "/framework/games", FRAMEWORK + "/games", duplicate=False)
+env.VariantDir(OUT + "/framework/tests", FRAMEWORK + "/tests", duplicate=False)
+env.VariantDir(OUT + "/enet", "enet", duplicate=False)
+env.VariantDir(OUT + "/server", "server", duplicate=False)
+env.VariantDir(OUT + "/extension", "extension", duplicate=False)
 
 
 def objects(*sources):
-    return [env.SharedObject(source) for source in sources]
+    return [env.SharedObject(OUT + "/" + source) for source in sources]
 
 
-host = objects("build/framework/src/host.cpp")
-client = objects("build/framework/src/client.cpp")
-factory = objects("build/framework/games/factory/factory.cpp")
+host = objects("framework/src/host.cpp")
+client = objects("framework/src/client.cpp")
+factory = objects("framework/games/factory/factory.cpp")
+turn_games = objects("framework/games/cards/cards.cpp", "framework/games/goofspiel/goofspiel.cpp")
 
 # Client side: loaded by Godot.
 extension = env.SharedLibrary(
     "../framework-testing/bin/gsf{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
-    client + factory + objects("build/extension/gsf_client.cpp", "build/extension/register_types.cpp"),
+    client + factory + turn_games + objects(
+        "extension/gsf_client.cpp", "extension/gsf_turn_game.cpp", "extension/register_types.cpp"),
 )
 
 # Server side: a plain program, with no Godot dependency.
 program_env = env.Clone()
 program_env["LIBS"] = ["ws2_32", "winmm"]
-enet = objects(*["build/enet/" + name + ".c" for name in
+enet = objects(*["enet/" + name + ".c" for name in
                  ("callbacks", "compress", "host", "list", "packet", "peer", "protocol", "win32")])
 server = program_env.Program(
     "../framework-testing/bin/gsf_server",
-    host + factory + enet + objects("build/server/gsf_server.cpp"),
+    host + factory + enet + objects("server/gsf_server.cpp"),
 )
 
 # The prototype's own tests of the sync core, built with this compiler.
 tests = [
     program_env.Program(
-        "build/tests/" + name,
-        host + client + factory + objects("build/framework/tests/" + name + ".cpp"),
+        OUT + "/tests/" + name,
+        host + client + factory + turn_games + objects("framework/tests/" + name + ".cpp"),
     )
-    for name in ("factory_test", "sync_test")
+    for name in ("factory_test", "sync_test", "cards_test", "goofspiel_test")
 ]
 
 Default(extension, server, tests)

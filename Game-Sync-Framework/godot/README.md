@@ -41,7 +41,8 @@ scons use_mingw=no     # MSVC
 ```
 
 Both write the same file names into `framework-testing/bin`, so the last build
-wins. Register the extension once on a fresh checkout (no `.godot` folder),
+wins. Object files and test programs go to `../out/native`; exported games go to
+`../out/export`. Register the extension once on a fresh checkout (no `.godot` folder),
 either by opening the project in the editor or with:
 
 ```powershell
@@ -97,12 +98,19 @@ mouse (shows desync repair).
 
 ```powershell
 Godot_v4.8-stable_win64_console.exe --headless --path framework-testing -s res://tests/sync_test.gd
-native\build\tests\factory_test.exe
-native\build\tests\sync_test.exe
+..\out\native\tests\factory_test.exe
+..\out\native\tests\sync_test.exe
 ```
 
 The Godot test also drives the demo scene's keys and clicks, and fails if the
 engine logs any error or warning, even when every check passes.
+
+## Card rooms (turn based)
+
+The **Card rooms** button opens a [Card3D](framework-testing/addons/card_3d) 4.0.0
+table (MIT, by Tyson Decker) for Crazy Eights and Goofspiel over Firebase or
+Cloudflare, with no dedicated server. See [../rooms/README.md](../rooms/README.md)
+for setup and tests (`tests/rooms_test.gd`).
 
 ## Limits
 
