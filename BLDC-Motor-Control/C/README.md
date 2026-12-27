@@ -1,5 +1,14 @@
 # 三相 BLDC 控制實驗
 
+## 第 21–24 章｜滑行、保護、飛車與預測控制
+
+[研究入口](../research/README.md) · [滑行](../21.md) · [保護狀態機](../22.md) · [Flying Start](../23.md) · [預測控制](../24.md)。在本目錄各自編譯 `coast_lab.c`、`stop_lab.c`、`predict_lab.c`：
+
+    cc -std=c11 -Wall -Wextra -Werror -O2 coast_lab.c -lm -o coast_lab
+    ./coast_lab
+
+其餘兩個檔案替換名稱即可，或從上層執行 `python setup/check.py --profile sim --test` 一次驗證。所有門檻均為合成，禁止直接移植成實際保護韌體。
+
 ## 第 19 章｜反電動勢與母線能量
 
 [實驗講義與預期數值](../19.html#check) · [drive_lab.c](drive_lab.c)

@@ -1,0 +1,17 @@
+BLDC sim Linux x86_64
+[FOUND] Python  3.12.16
+[FOUND] Git  /usr/local/bin/git
+[FOUND] Host C11  /usr/bin/cc
+[PASS] examples
+[PASS] capture
+[PASS] check.py
+[PASS] verify_startup.py
+[PASS] verify_vnh.py
+[PASS] verify_pad.py
+[PASS] verify_multi.py
+[PASS] drive_lab
+[PASS] coast_lab
+[PASS] stop_lab
+[PASS] predict_lab
+Needs attention: none detected
+Manual checks still required: SDK builds, debug probes, board wiring. See setup/README.md

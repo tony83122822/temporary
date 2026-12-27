@@ -1,0 +1,17 @@
+case,state,fault,gate_permission,zero_torque,dump_observed
+forward_flying,RUN,none,1,0,0
+release,RELEASE,none,0,1,0
+coast,COAST,none,0,1,0
+opposite_wait,SEEK,none,0,1,0
+reverse_flying,RUN,none,1,0,0
+bus_warning,COAST,none,0,1,1
+hardware_trip_dump,FAULT,trip,0,1,1
+ack_while_run,FAULT,trip,0,1,0
+zero_speed_unproven,FAULT,trip,0,1,0
+safe_ack,IDLE,none,0,1,0
+unapproved_pack_charge,FAULT,pack_reverse,0,1,0
+sink_lost,FAULT,sink_lost,0,1,1
+observer_stale,FAULT,lost_angle,0,1,0
+invalid_adc,FAULT,invalid,0,1,1
+unknown_angle,SEEK,none,0,1,0
+PASS: 63 concurrent fault combinations and recovery replay

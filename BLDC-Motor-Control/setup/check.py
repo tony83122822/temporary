@@ -97,14 +97,16 @@ if args.test and cc:
         work = Path(tmp)
         shutil.copytree(root / "C", work / "C", ignore=shutil.ignore_patterns("*.csv", "*.txt", "__pycache__"))
         for item in ["examples", "capture", "check.py", "verify_startup.py",
-                     "verify_vnh.py", "verify_pad.py", "verify_multi.py"]:
+                     "verify_vnh.py", "verify_pad.py", "verify_multi.py",
+                     "drive_lab", "coast_lab", "stop_lab", "predict_lab"]:
             try:
                 if item.endswith(".py"):
                     run([sys.executable, item], work / "C")
                 else:
                     exe = work / (item + (".exe" if win else ""))
                     run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror",
-                         str(root / "bench" / (item+".c")), "-lm", "-o", str(exe)], work)
+                         str((root / "bench" if item in ("examples", "capture") else work / "C") / (item+".c")),
+                         "-lm", "-o", str(exe)], work)
                     lines = run([str(exe)], work)
                     if item == "capture" and len(lines) != 129:
                         raise RuntimeError("expected header + 128 samples")

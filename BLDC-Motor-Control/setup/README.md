@@ -4,7 +4,7 @@
 
 ## Windows 開發機現況（2026-12-26）
 
-**四款 MCU 的工具與函式庫均已找到，七項主機測試全部通過。** 本次在完整的 Git 工作目錄執行兩個 bench 範例與五項 C 回歸測試。擷取範例輸出標題列與 128 筆模擬資料。目標建置與實板驗證仍待完成。
+**原本 Local PC 檢查：四款 MCU 的工具與函式庫均已找到，當時七項主機測試全部通過。** 本次在完整的 Git 工作目錄執行兩個 bench 範例與五項 C 回歸測試。擷取範例輸出標題列與 128 筆模擬資料。目標建置與實板驗證仍待完成。
 
 | 平台 | 已確認 |
 | --- | --- |
@@ -54,7 +54,7 @@ Debian / Ubuntu 可用 `sudo apt install git python3 build-essential`。macOS �
 ## 讀取結果
 
 - 預設 all。加 `--profile sim` 只查 Git、Python 3.9+、主機 GCC / Clang。加 `--profile stm` 或 `--profile ti` 則在共同項目上追加該平台。僅用 Python 標準庫，不需 pip、MATLAB、SPICE 或模擬器授權。
-- 預設只查檔案。加 `--test` 才會在暫存目錄編譯執行 bench 兩個範例及 C 目錄五支回歸測試，不改動教材 CSV。主機編譯器必須能產生本機執行檔並支援 C11、數學函式庫與 GCC 風格選項。CC 只填命令或完整檔案路徑，不含旗標。
+- 預設只查檔案。加 `--test` 才會在暫存目錄編譯執行 bench 兩個範例及 C 目錄五支既有回歸測試、drive_lab、coast_lab、stop_lab、predict_lab（共 11 項），不改動教材 CSV。主機編譯器必須能產生本機執行檔並支援 C11、數學函式庫與 GCC 風格選項。CC 只填命令或完整檔案路徑，不含旗標。
 - FOUND 代表找到檔案，PASS 代表執行通過。CHECK 可能是未安裝或路徑不同，FAIL 要查看編譯或測試錯誤。OPTION 不影響結果。退出碼 0 代表所選檢查通過，1 有待處理項目，2 為啟動或參數錯誤。若未找到主機編譯器會略過編譯。
 - 工具依 PATH、常見安裝位置與使用者家目錄查找。自訂路徑請依 CHECK 提示設環境變數，值為完整檔名，例如 `$env:TI_CGT = 'D:\TI\bin\cl2000.exe'`。多版本共存時另在 IDE 確認實際工具鏈。不要把 ARM 或 TI 編譯器填入 CC。
 
@@ -74,4 +74,4 @@ Debian / Ubuntu 可用 `sudo apt install git python3 build-essential`。macOS �
 
 1. STM32 依 IDE 版本安裝 [CubeMX](https://www.st.com/en/development-tools/stm32cubemx.html) 產生初始化，也可使用既有 HAL 工程。Windows 安裝 [ST-LINK USB 驅動](https://www.st.com/en/development-tools/stsw-link009.html)，選配 [CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) 檢查 STLINK-V2 及目標識別。TI 安裝 CCS 的 C2000 裝置支援及 XDS 驅動，確認 [SysConfig](https://www.ti.com/tool/SYSCONFIG) 與匯入範例相容。Linux 另依廠商指引設 USB 權限。
 2. 功率板完全分離。逐板建置空白或 LED 工程，用相應探針連線、停在 main、單步並讀 RAM。只在允許覆寫的開發板測試。記錄 IDE、編譯器、SDK、探針版本與 build log。檢查程式不偵測 USB 驅動、韌體版本、授權或板級相容性。
-3. 依 [擷取器說明](../bench/README.md) 將 capture.c 加入目標工程，分別定義 STM_CAPTURE 或 TI_CAPTURE。確認觸發次數、通道對應與 128 筆 trace 後再進行保護驗證。repo 提供可移植範例，尚無可直接燒錄的完整四板工程。七項主機測試全通過也不能作為上電許可。
+3. 依 [擷取器說明](../bench/README.md) 將 capture.c 加入目標工程，分別定義 STM_CAPTURE 或 TI_CAPTURE。確認觸發次數、通道對應與 128 筆 trace 後再進行保護驗證。repo 提供可移植範例，尚無可直接燒錄的完整四板工程。主機測試全通過也不能作為上電許可。

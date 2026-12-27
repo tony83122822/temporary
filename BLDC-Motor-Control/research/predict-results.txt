@@ -1,0 +1,5 @@
+case,vector,ia_next,ib_next,Pnow_W,Pnext_W
+sink_available,3,1.140000,0.000000,-24.000000,-13.680000
+zero_sink,0,1.940000,0.000000,0.000000,0.000000
+no_feasible_vector,-1,0.000000,0.000000,0.000000,0.000000
+PASS: power budget, infeasibility, input validation
