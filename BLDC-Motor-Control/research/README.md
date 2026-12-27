@@ -36,3 +36,7 @@
     python BLDC-Motor-Control/setup/check.py --profile sim --test
 
 Windows 可執行 `BLDC-Motor-Control\setup\check.cmd --profile sim --test`。要求執行測試前核對最新版本；新增研究附來源、假設、可重現測試、放行條件及尚未完成事項，維持原有資料及不覆寫歷史。後續有明確新研究更新時同步提交至同一 repo；不宣稱背景自動同步。
+
+## 第 27 章
+
+[全橋與六端繞組](../27.md) · [PDF](../27.pdf) · [C11 實驗](../C/topology.c)。銜接第 16–18 章拓撲與第 25–26 章觀測條件，僅做主機驗證。
