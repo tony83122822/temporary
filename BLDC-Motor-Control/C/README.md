@@ -1,5 +1,16 @@
 # 三相 BLDC 控制實驗
 
+## 第 19 章｜反電動勢與母線能量
+
+[實驗講義與預期數值](../19.html#check) · [drive_lab.c](drive_lab.c)
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -O2 drive_lab.c -lm -o drive_lab
+./drive_lab
+```
+
+本機算例先比較同一組線電壓的 SPWM 與 SVPWM，再驗證五個短時間窗的電感、電容、軸功與銅損平衡，最後檢查量測失效和 HFI 的極性歧義。這裡的電阻與電感取兩相迴路值，定速軸可交換能量。原 `motor.c` 保留三相與定母線模型，兩個範例互相獨立。
+
 在本目錄用 GCC 或 Clang 編譯。Windows 可將 ./motor 改成 .\motor.exe。
 
     cc -std=c11 -O2 motor.c -lm -o motor

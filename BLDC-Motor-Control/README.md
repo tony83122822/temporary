@@ -1,5 +1,12 @@
 # 三相 BLDC 馬達控制與轉速觀測
 
+**第 19 章｜[接頭判讀與控制方法（PDF）](19.pdf) · [離線網頁](19.html) · [C11 能量實驗](C/drive_lab.c)**
+拿到 DRV8305 先看第 1–4 頁的實板限制與接頭表。第 5–7 頁拆解六步、六相、FOC、SVPWM 與 Silent HFI；第 8–10 頁用母線能量、電流取樣與回放檢驗模型。原 18 章 PDF 合訂本維持原版。
+
+[實驗補篇 PDF｜8 頁 A4，含紀錄表](bench/motor-lab.pdf)
+
+**現有器材從這裡開始：** [從 N20 到三相控制｜八堂離線實驗與轉速試算](bench/motor-lab.html) · [編碼器 C11 自測](bench/encoder_lab.c)。先斷電拆下三具 GWS8040HD 槳。配槳表轉速高於同名槳通路標示，帶槳實驗暫停。可先做 STM32F103CB／F401RE 的 PWM、AB 計數與速度回授，再用無槳 ESC 觀察命令與轉速。下載或在本機瀏覽器開啟 HTML。
+
 [本機軟體需求與環境檢查（Windows / Linux / macOS）](setup/README.md) · [Windows 檢查入口](setup/check.cmd)
 
 [離線環境清單](setup/bldc-setup-checklist.html) · [STM32Cube 原始碼索引與晶片資料表](../STM32Cube/README.md)
@@ -31,6 +38,7 @@
 16. [兩塊雙全橋的可行性](16.pdf)
 17. [六步換相與時間預算](17.pdf)
 18. [多板驗證與決策](18.pdf)
+19. [從接頭到控制迴路：DRV8305、調變、估角與回生](19.pdf) · [HTML](19.html)
 
 進入本目錄的 C 子目錄後執行
 

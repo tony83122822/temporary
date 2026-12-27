@@ -25,7 +25,11 @@ void capture_stm(uint16_t mask,uint16_t fault)
 #elif defined(TI_CAPTURE)
 #include "driverlib.h"
 #include "device.h"
-// Invoke after ADCA EOC2. CPU timer 0 downcounts from UINT32_MAX.
+// Single-ADCA example only. See chapter 19.3 before using a BoosterPack.
+// F28379D site 1 ISEN A/B/C -> ADCC2/ADCB2/ADCA2. Wait for all three
+// conversions of one trigger and read each module's selected SOC result.
+// F28P55X uses a board-specific PGA path. This example assumes ADCA EOC2.
+// CPU timer 0 downcounts from UINT32_MAX.
 void capture_ti(uint16_t mask,uint16_t fault)
 {
     record(UINT32_MAX-CPUTimer_getTimerCount(CPUTIMER0_BASE),

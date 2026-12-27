@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>從 N20 到三相控制｜現有器材實驗補篇</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f3f6f6;color:#172e3e;font:17px/1.75 system-ui,"Microsoft JhengHei",sans-serif;margin:0}
+main,nav{width:min(100% - 32px,1010px);margin:auto}
+header{padding:34px 0 22px}
+h1,h2,h3,p{margin:0 0 .65em}
+h1{font-size:clamp(1.85rem,5vw,3.1rem);line-height:1.28;letter-spacing:-.04em}
+h2{font-size:clamp(1.4rem,3vw,1.85rem);line-height:1.4;margin-top:1.4em}
+h3{font-size:1.12rem;color:#084e56}
+small,footer{font-size:.88rem;color:#455e6d}
+small{letter-spacing:.06em;font-weight:700}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;border-block:1px solid #cad8db;padding:12px 0}
+a{color:#075f75;text-underline-offset:4px}
+article,.sheet{padding:clamp(15px,3vw,26px);background:white;border:1px solid #cfdbdf;border-radius:10px;margin:14px 0;break-inside:avoid}
+.hold{background:#fff3df;border-left:5px solid #ae490e;padding:15px 18px;color:#692a09;margin:16px 0}
+.pair,.inputs,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pair article{margin:0}
+.inputs,.stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+output{display:block;background:#e3f2ed;color:#104e43;border-radius:6px;padding:12px;overflow-wrap:anywhere}
+output b{display:block;font-size:1.42rem;font-variant-numeric:tabular-nums}
+button,input{font:inherit;border:1px solid #81979b;border-radius:6px;padding:7px 12px;color:inherit;background:white}
+input{width:100%;display:block;margin-top:4px;min-width:0}
+button{cursor:pointer;font-size:.92rem}
+button:hover{background:#e4efef}
+table{width:100%;border-spacing:0;background:white;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #dbe5e6;overflow-wrap:anywhere}
+th{background:#153d4c;color:white}
+tr{break-inside:avoid}
+code{overflow-wrap:anywhere;font-size:.92em}
+ol,ul{padding-left:1.35em}
+li{margin:6px 0}
+footer{padding:24px 0 40px}
+article>:last-child,.sheet>:last-child,header p{margin-bottom:0}
+@media(max-width:710px){.pair,.inputs,.stats{grid-template-columns:1fr}th,td{padding:8px 5px}body{font-size:16px}nav{gap:8px 16px}table{font-size:.88rem}}
+@media print{@page{margin:15mm}body{background:white;color:black;font-size:10.5pt}main,nav{width:100%}header{padding:0}nav,button{display:none}h2,h3{break-after:avoid}.pair{display:block}.pair article,article,.sheet{margin:8px 0;padding:12px}th{background:white;color:black}input{padding:2px}a{color:inherit}}
+@media print{
+  @page{size:A4;margin:14mm 15mm;@bottom-right{content:counter(page) " / " counter(pages);font:9pt system-ui;color:#455e6d}}
+  body{font-size:10pt;line-height:1.55}
+  h2{margin-top:0}h3{font-size:12pt}
+  .pair{display:grid;grid-template-columns:1fr 1fr;break-inside:avoid}
+  #stock>article:nth-of-type(2),#pins,#labs,#labs article:nth-of-type(5),#meter,#esc,#sources{break-before:page}
+  #sources{padding:0}th,td{padding:6px}article,.sheet{padding:10px 14px}
+  .inputs,.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  input{width:100%}output{border:1px solid #aaa}
+  tr,article,.sheet{break-inside:avoid}a{color:#183748}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>BLDC 馬達控制與轉速觀測　／　實驗補篇</small>
+<h1>先用 N20 量轉速，再看三相換相</h1>
+<p>先用一顆有刷馬達把「命令、量測、回授」分開驗證，再換成航模電變觀察無刷馬達。原教材第 13–15 章提供量測背景，第 17 章接回六步換相。</p>
+</header>
+<nav><a href="#stock">器材判讀</a><a href="#pins">接線與計時器</a><a href="#labs">N20 實驗</a><a href="#meter">轉速試算</a><a href="#esc">無刷銜接</a><a href="#sources">資料來源</a><button onclick="window.print()">列印講義</button></nav>
+
+<section id="stock">
+<h2>先決定哪些實驗可以開始</h2>
+<div class="hold"><strong>請先斷開所有電源，拆下三具 GWS8040HD 槳、槳座及其他可能甩出的配件。</strong>現有配槳表的兩個測點都超過通路列出的同名槳轉速限制。這份課程只安排無槳實驗。量測 ESC 訊號的第一步連電變都先拔掉。</div>
+<table>
+<thead><tr><th>現有器材</th><th>可以學什麼</th><th>開始前的限制</th></tr></thead>
+<tbody>
+<tr><td>XXD A2212 1400KV × 3</td><td>比較空載起轉、轉速、電流和重複性。</td><td>逐顆核對外殼。資料中混有 1000、1400、2200 KV。僅用 1400 KV 表格做估算。</td></tr>
+<tr><td>GWS8040HD</td><td>用歷史資料分析負載與轉速上限。</td><td>實槳型號、材質、磨損與額定上限待核對。保留拆槳狀態。</td></tr>
+<tr><td>TANKPOWER 3S 850 mAh × 3</td><td>用單包銘牌做電流預算；日後可比較壓降。</td><td>先以限流電源學習。三包分別編號，獨立使用，不串並聯。</td></tr>
+<tr><td>SkyWalker 20A · HW-BQ8006</td><td>觀察油門脈波、啟動與穩態轉速。</td><td>一顆 ESC 一次只接一顆馬達。核對版本、訊號、BEC、接頭及散熱。</td></tr>
+<tr><td>N20 1:30 + AB 霍爾</td><td>正交解碼、測速、辨識、PI 與低速定位。</td><td>先確認是兩線有刷馬達，另有編碼器供電與 A、B。需查額定電壓、啟動電流及輸出電平。</td></tr>
+<tr><td>ST L298</td><td>用一組 H 橋練習方向、PWM、滑行與保護。</td><td>確認裸 IC 或模組的電路、續流、跳線、限流與熱條件。只用於有刷支線。</td></tr>
+</tbody>
+</table>
+<article>
+<h3>今天先做到哪裡？</h3>
+<ul>
+<li><b>只有電腦與開發板：</b>可做第 01 堂 PWM、編碼器離線試算與第 08 堂換相時間題。沒有示波器時，先完成寄存器推算與主機測試。</li>
+<li><b>編碼器線序與電位已確認：</b>可做第 02、03 堂。若有訊號產生器，先以 A、B 各 100 Hz、相差 90° 驗證，100 ms 應量到約 40 格；對調後符號反轉。</li>
+<li><b>馬達額定與保護均已核實：</b>才進入第 04–06 堂。若 L298 不符合 N20 電壓與電流條件，可用錄製或合成計數完成離線控制運算。</li>
+<li><b>準備進入第 07 堂：</b>先確認三顆都已拆槳、電變版本和電池各節狀況，先量訊號，再做單機無槳測試。</li>
+</ul>
+</article>
+<article>
+<h3>讀圖練習｜為什麼 12.6 A 小於 20 A 還得停？</h3>
+<p>使用者提供的《新西達 XXD 無刷電機（一套）》第 1 頁，A2212kv1400 及 GWS8040HD 那一列；第 2 頁照片是 A2212/10T 1400KV。下表保留兩個測點，功率與 C 倍率為本課換算。</p>
+<table><thead><tr><th>電壓</th><th>電流</th><th>轉速 rpm</th><th>推力 gf</th><th>輸入功率</th><th>等效倍率</th></tr></thead>
+<tbody><tr><td>10 V</td><td>11 A</td><td>11,000</td><td>606</td><td>110 W</td><td>12.9 C</td></tr>
+<tr><td>11 V</td><td>12.6 A</td><td>11,800</td><td>700</td><td>138.6 W</td><td>14.8 C</td></tr></tbody></table>
+<p>若表列的是直流輸入電流，11 V 時 12.6 A 約占 20 A 的 63%。這是單一測點。它沒有交代環溫、持續時間、峰值或繞組溫升，也無法代表滿電 12.6 V 的負載。</p>
+<p><a href="#ref-prop">Stevens Aero 的 GW/EP8040 HD</a> 標示最高 10,000 rpm。表中兩點分別高出 10% 與 18%。通路標示只能提示風險，無法證實手上的槳批次與上限。請先取得對應實槳的原廠限制。油門百分比無法保證槳速上限。</p>
+<p><strong>算一次：</strong>1400 rpm/V × 12.6 V ≈ 17,640 rpm，這是理想空載量級。裝槳後負載與電流都改變，不能拿這個數字當帶槳預測。也不能把 138.6 W 電輸入直接當成軸功率。700 gf 是推力，求軸功率還需要扭矩與角速度。</p>
+</article>
+<div class="pair">
+<article><h3>電池｜兩個 C 代表不同方向</h3>
+<p>依提供的標籤，若為一般每節 4.2 V 充滿的 LiPo，3S 標稱 11.1 V、滿電 12.6 V，標稱能量約 9.44 Wh。若 30C 是連續放電，則 0.85 × 30 = 25.5 A，實際還受內阻、溫度與接頭限制。三路各 12.6 A 就是 37.8 A，已超過單包標示推算值。</p>
+<p>5C max charge 換算為 4.25 A 的標示上限。1C 為 0.85 A。確認實際電芯規格後才選充電設定，使用相符的 3S 平衡充電器，在遠離可燃物處全程看管。逐節監測，鼓包、受損、過熱或失衡就停用。勿以 ESC 低壓保護取代逐節監測。</p></article>
+<article><h3>電變｜確認手上的版本</h3>
+<p>好盈 SkyWalker 20A 舊系列列出 2–3S、連續 20 A、峰值 25 A、線性 BEC 5 V / 2 A；通路 HW-BQ8006 的資料吻合。仍需比對實品標籤和說明書。峰值不可用來規劃長時間負載，靜態實驗也缺少飛行氣流。</p>
+<p>若開發板由 USB 供電，隔離接收線上的 BEC 正端並包好，保留訊號與參考地。先確認訊號高準位、極性、脈寬、更新率和解鎖條件。不可將 5 V 送入 3.3 V 電源腳。切斷主電源的方式須獨立於軟體。</p></article>
+</div>
+</section>
+
+<section id="pins">
+<h2>兩款 STM32 共用的練習接法</h2>
+<p>以 STM32F103CB（Cortex-M3）和 STM32F401RE（Cortex-M4F）為例。若板上印的是「STM32401RE」，先核實完整型號。下列是 MCU 腳名，請按實板原理圖核對排針、焊橋及占用情形。第一輪只接一塊 MCU。</p>
+<table><thead><tr><th>訊號</th><th>STM32F103CB</th><th>STM32F401RE</th><th>量測點</th></tr></thead>
+<tbody>
+<tr><td>編碼器 A、B</td><td>PA6、PA7，TIM3 預設映射</td><td>PA6、PA7，AF2</td><td>TIM3 CH1、CH2；避開 SPI1 衝突。</td></tr>
+<tr><td>ENA</td><td>PA8，TIM1 CH1 預設映射</td><td>PA8，AF1</td><td>外加下拉，移除模組 ENA 常高跳線，先量復位波形。</td></tr>
+<tr><td>IN1、IN2</td><td colspan="2">PB0、PB1 設一般推挽輸出，初值皆低。</td><td>停轉且 ENA 低時才換向。</td></tr>
+<tr><td>取樣時間</td><td colspan="2">TIM2 週期事件，先每 10 ms 擷取一次 TIM3 CNT。</td><td>記錄實際時間差，串列輸出留在主迴圈。</td></tr>
+</tbody></table>
+<article>
+<h3>先把馬達、編碼器和電源分開查</h3>
+<ol>
+<li><b>斷電辨識：</b>向賣家取得馬達額定電壓、堵轉電流資料、減速比、霍爾供電範圍及線序。1:30 只描述齒輪比。不同 N20 可能有不同線色與電壓。不要用手卡住轉軸測堵轉。</li>
+<li><b>先測編碼器：</b>馬達兩線懸空並絕緣。用確認過的電源供應編碼器，以示波器量 A/B 高低準位。開集極且允許外接上拉時才拉到 3.3 V；5 V 推挽需先轉換到 3.3 V。接 MCU 前確認共地且無回灌。</li>
+<li><b>功率分路：</b>L298 的 VS 接符合馬達規格的限流電源，VSS 為邏輯電源，典型 5 V。確認模組 5 V 跳線與穩壓器方向，避免兩個電源相接。馬達接 OUT1/OUT2，回流走功率地，與 MCU 及編碼器共參考地。未用的 ENB、IN3、IN4 固定低。</li>
+<li><b>核對保護：</b>裸 IC 依 ST 圖 8 配每橋四顆快速續流二極體、兩電源各就近 100 nF 去耦及足夠母線電容。Sense A/B 按電路經合適非感性分流或直接回地，別懸空。檢查模組是否已配置。保留硬體關斷與保險絲，確認回生能量去路。</li>
+<li><b>電壓與熱：</b>L298 裸晶片 IN 與 EN 的高準位下限是 2.3 V，確認模組沒有拉到 5 V 的衝突。資料表要求 VS 至少為 VIH + 2.5 V。1 A 時整橋壓降最高可達 3.2 V，該條件下連續導通的橋損約 3.2 W。若馬達額定低、啟動電流過高或散熱不足，停在訊號實驗，改評估低壓 MOSFET H 橋。勿用 3S 直接試未知額定的 N20，也勿靠調高 VS 補償壓降。</li>
+</ol>
+<p><strong>方向驗證：</strong>ENA=0 時橋輸出高阻，馬達可能繼續滑行。ENA=1 時 IN1/IN2 為 10 或 01 時方向相反，00 或 11 會電氣煞車。初學先採 ENA 調速與滑行，暫不做動態煞車。先以無馬達的邏輯波形確認重設、除錯暫停及掉訊號都能切斷使能。</p>
+</article>
+</section>
+
+<section id="labs">
+<h2>六堂 N20 實驗｜每堂留下可以比較的資料</h2>
+<article>
+<h3>01　只用示波器看 PWM｜第 13、15 章</h3>
+<p>先拔掉 L298。TIM1 用向上計數、PWM mode 1、有效高，確認 CH1 和主輸出 MOE。驗算 fPWM = fTIM1 / [(PSC + 1)(ARR + 1)]。先讀時鐘樹，APB 分頻會影響計時器時鐘。若 TIM1 實際為 72 MHz 或 84 MHz，PSC = 0，設定 10 kHz 時 ARR 分別為 7199 或 8399。這是量波形的例子，實際開關頻率要看驅動損耗。</p>
+<p>試 0%、25%、50% 三個命令，量測 PA8 的週期與高電位時間，預期為 100 µs 週期、0 / 25 / 50 µs 高電位。再讓命令逾時，確認輸出維持低且必須人工復歸。<b>交件：</b>兩板各一張波形與實測誤差表。</p>
+</article>
+<article>
+<h3>02　讀取 A/B 正交計數｜第 6、15 章</h3>
+<p>先保持橋斷電。TIM3 設 Encoder Mode TI1 and TI2（SMS=011），兩路直接輸入、非反相、輸入不分頻，PSC=0、ARR=65535。先用已知 90° 相差的兩路 3.3 V 測試訊號，或在確認線序及準位後轉動可自由轉動的轉軸。不要硬扭減速箱。</p>
+<p>記錄 00 → 01 → 11 → 10 → 00，反轉後順序應倒過來。檢查每完整週期變化四格，指定實際正轉的正負號。兩相同時跳變時先檢查取樣率和雜訊。濾波太強也會漏掉有效邊緣。<b>交件：</b>一個週期的邏輯分析圖和 CNT 增減值。</p>
+</article>
+<article>
+<h3>03　校正輸出軸每圈計數｜第 6、8 章</h3>
+<p>先確認編碼器在馬達軸還是輸出軸。若馬達軸 A 每圈有 P 個完整週期，TI12 四倍頻後，每輸出圈 K = 4 × P × 實際減速比。若廠商給的是四倍頻後的馬達軸 CPR，只乘齒比；若已是輸出軸四倍頻 CPR，直接使用。</p>
+<p>在輸出軸畫記號，以同一方向慢轉 10 圈，累加各次取樣的有號差值，K = |總計數| / 10。若無法輕鬆反拖，留到第 04 堂安全空載後才量。正反各重複三次，換向先消除齒隙。<b>交件：</b>兩方向 K 平均、極差與重複性。差四倍先查解碼方式，差約三十倍先查軸別。</p>
+</article>
+<article>
+<h3>讀值範例｜計數器從 65,530 變成 8</h3>
+<p>假設時間差為 10 ms、正轉計數增加。先算到 65,536 還差 6 格，跨過零後再加 8 格，所以位移為 +14 格。若每圈 840 格，則 14 ÷ 840 × 60 ÷ 0.01 = 100 rpm。改成反向從 8 到 65,530，結果應為 −100 rpm。</p>
+<p>在 TIM2 中斷先讀 TIM3 的 CNT 和時間戳記。第一筆只存基準，第二筆起才算差值。把時間與計數成對送進緩衝區；緩衝區滿時標示丟樣，並用兩筆成功記錄的實際間隔重算速度。將結果與第 6 頁的試算表互相比較。</p>
+</article>
+<article>
+<h3>04　量啟動死區和階躍響應｜第 4、8、13 章</h3>
+<p>前述電氣檢查通過後，固定馬達與齒輪箱，輸出軸不掛負載，以符合馬達規格的限流電源操作。先量待機電流。固定方向，從零以小步進增加 ENA 占空比，記錄首次持續轉動與降速時停轉的占空比。若不轉且電流上升、進入限流、過熱或 A/B 異常，立即關斷並檢查。勿停在堵轉區等待。</p>
+<p>選兩個已驗證、可穩定運轉的工作點做小階躍。每筆記錄時間、占空比、電源端電壓與電流、CNT、轉速及故障。電源讀值是母線電流，與繞組瞬時電流不同。求局部增益 Δrpm / Δ占空比，及達到起始值加 63.2% 變化量的時間。<b>交件：</b>上升、下降曲線與齒隙、摩擦或飽和造成的差異。</p>
+</article>
+<article>
+<h3>05　從開迴路到 PI 速度控制｜第 7、12 章</h3>
+<p>先在主機重播。只選單方向，命令做斜坡。每隔固定時間 T 秒算 e = 目標 rpm − 實測 rpm，u = Kp × e + I。把 u 限在 0 到已驗證的占空比上限。先令 Ki = 0，在小階躍下觀察誤差，再逐步加 Ki。未飽和，或誤差能讓輸出退回範圍時，才更新 I ← I + Ki × T × e。</p>
+<p>先模擬編碼器拔除。連續沒有脈波且命令超過已知起轉區時，依量得的最慢合法脈波間隔設逾時，鎖住故障、清積分、拉低 ENA。零速單一視窗不足以判定停轉。重新啟動需人工確認。<b>交件：</b>用相同命令比較開迴路、P、PI 的超越量、穩態誤差和飽和時間。</p>
+</article>
+<article>
+<h3>06　低速定位與跨平台比較｜第 15、18 章</h3>
+<p>以啟動點為相對零點，令位置 θ = 360° × 累積計數 / K。用小角度命令，外圈依角度誤差產生有限速的速度命令，內圈沿用第 05 堂。設定死區避免在齒隙內抖動。反向先讓命令降為零，關閉 ENA，等獨立確認停轉及電流消退，再換方向重新啟用。增量 AB 在斷電後需重新建立基準。</p>
+<p>把同一份資料送進兩板。先比較整數計數，再比定點與浮點速度估測，量測相同編譯最佳化下每次運算的最長時間。F103 以軟體處理浮點，F401 有單精度 FPU，注意 double 與 float 的差異。<b>交件：</b>正反向到位誤差、回差、最長運算時間與取樣抖動。</p>
+</article>
+</section>
+<article>
+<h3>驗收題｜為什麼低速時 PI 一直加油？</h3>
+<p>假定馬達軸 A 每圈 7 個完整週期，齒比恰為 30:1。每輸出圈有 7 × 4 × 30 = 840 格。若輸出軸每分鐘 5 圈，10 ms 平均只有 0.7 格。實際記錄可能是 1、0、1、1、0、1、0、1、1、1。這一串只有 7 格。</p>
+<p>把 10 筆合成 100 ms，可算得 5 rpm。若每次讀到零格就增大占空比，控制器會追逐量化誤差。試比較「10 ms 更新、100 ms 滑動窗」與「100 ms 才更新一次」的輸出延遲。改動取樣週期後，重新檢查積分增量和故障逾時。</p>
+</article>
+<section id="meter">
+<h2>轉速試算｜把自己的讀值代進來</h2>
+<div class="sheet">
+<p>預設是教學算例：10 圈共 8,400 格。請改用第 03 堂的輸出軸實測值。此頁只計算數字，沒有連接馬達。</p>
+<form id="cal">
+<div class="inputs">
+<label>校正總格數（絕對值）<input name="ticks" type="number" min="1" step="1" required value="8400"></label>
+<label>校正圈數<input name="turns" type="number" min="1" step="1" required value="10"></label>
+<label>取樣間隔 ms<input name="ms" type="number" min="0.001" step="any" required value="10"></label>
+<label>前次 CNT<input name="prev" type="number" min="0" max="65535" required value="65530"></label>
+<label>本次 CNT<input name="now" type="number" min="0" max="65535" required value="8"></label>
+<label>輸出軸最高可能 rpm<input name="limit" type="number" min="0.001" step="any" required value="600"></label>
+</div>
+<button type="reset">還原範例</button>
+</form>
+<div class="stats" aria-live="polite">
+<output>輸出軸格數／圈<b id="scale">840</b></output>
+<output>有號差值（格）<b id="delta">+14</b></output>
+<output>輸出軸 rpm<b id="rpm">100.00</b></output>
+</div>
+<p id="hint" role="status"></p>
+<p>ΔN 為 16 位元計數器的最短有號差值。rpm = 60,000 × ΔN / (K × 間隔毫秒)。需先確認每次間隔的最大可能位移嚴格小於 32,768 格，否則快轉和反向可能混淆。計數器兩端的值本身無法排除漏圈。</p>
+<p><b>試三次：</b>互換兩次 CNT，應得 −100 rpm。改為 100 ms、同樣 14 格，應得 10 rpm。把前後值改為 0 和 32,768，應提示方向不明。短窗反應快，低速時可改用多窗累加或同一邊緣的週期測量，並安排零速逾時。</p>
+<p><a href="encoder_lab.c">C11 離線練習</a>：從 bench 目錄用 <code>cc -std=c11 -Wall -Wextra -Werror encoder_lab.c -lm -o encoder_lab</code> 建置，在 Windows 執行 <code>.\encoder_lab.exe</code>。可先用範例測試，再將計數差函式移入取樣程式。</p>
+</div>
+<noscript>瀏覽器未啟用 JavaScript。欄位下方保留範例答案，請以公式手算。</noscript>
+</section>
+
+<article>
+<h3>兩板共用的量測紀錄</h3>
+<p>同一顆 N20 和同一組負載，固定取樣設定。以示波器量時間，開始與結束各翻轉一次測試 GPIO，先扣掉空程式的量測開銷。</p>
+<table><thead><tr><th>實測欄位</th><th>F103CB</th><th>F401RE</th></tr></thead>
+<tbody><tr><td>計時器時鐘、PSC、ARR</td><td></td><td></td></tr>
+<tr><td>PWM 頻率／25% 高電位時間</td><td></td><td></td></tr>
+<tr><td>輸出軸正轉／反轉 K</td><td></td><td></td></tr>
+<tr><td>平均／最大取樣間隔</td><td></td><td></td></tr>
+<tr><td>速度估算最長執行時間</td><td></td><td></td></tr>
+<tr><td>保護觸發到 ENA 變低的時間</td><td></td><td></td></tr></tbody></table>
+</article>
+<section id="esc">
+<h2>從直流速度迴路銜接三相實驗</h2>
+<article>
+<h3>07　先看命令，再接一顆無槳馬達</h3>
+<ol>
+<li><b>離線訊號：</b>將 PA8 從 L298 斷開，另建 ESC 專案。只接示波器，依實際版本的手冊產生油門脈波，記錄週期、脈寬、上電預設與掉訊號波形。觀察相同高電位時間在不同週期下的占空比。禁止把橋臂高頻 PWM 直接送入油門線。</li>
+<li><b>無槳驗證：</b>確認馬達與電變允許該電壓，卸槳及鬆動配件，固定定子底座，確認螺絲不傷繞組、外轉子淨空、護罩到位且可獨立斷電。接一顆 ESC、一顆馬達。依對應手冊以最低油門解鎖，僅作短時間低速觀察。未確認訊號就停在上一步。若反覆嗶聲、失步、異常振動、電流或溫度上升，立即斷能，勿用加大油門排錯。</li>
+<li><b>比較三顆：</b>斷電後逐一更換馬達。固定 ESC、測試電壓、命令、冷卻條件與非接觸式轉速量測方式。每顆重複三次。若同時更換電池與馬達，便無法區分電池內阻和馬達差異。記下電池編號和受載電壓。</li>
+</ol>
+<p><strong>討論：</strong>同一脈寬在不同電壓下轉速相同嗎？用光學轉速計回授能做外部速度 PI，但 ESC 內部仍決定功率管換相、啟動與保護。沒有實測轉速，就只能畫命令對電流的關係。</p>
+</article>
+<article>
+<h3>08　回到第 17 章：哪一層由自己控制？</h3>
+<table><thead><tr><th>平台</th><th>你能直接改變</th><th>你還需要量什麼</th></tr></thead><tbody>
+<tr><td>N20 + L298</td><td>橋使能、方向、速度 PI、相對位置。</td><td>AB 是機械位移，不能直接提供另一顆 BLDC 的電角度。</td></tr>
+<tr><td>A2212 + SkyWalker</td><td>油門命令、外部測速與慢速回授。</td><td>母線電流無法直接代替同步的相電流。這一站可研究整體響應。</td></tr>
+<tr><td>原課程三相橋</td><td>三相互補輸出、換相時刻、取樣位置與保護。</td><td>先驗證互鎖、死區、硬體故障切斷和相電流尺度，再做無感換相或 FOC。</td></tr>
+</tbody></table>
+<p><b>紙上驗收：</b>若已確認極對數 p，則電頻率 = 機械 rpm × p / 60，六步每一步時間 = 10 / (p × rpm) 秒。假設 6,000 rpm、7 極對，一步約 238 µs。請說明 N20 的 10 ms 速度迴路為何無法直接排程換相。7 極對僅是算例，需另查轉子磁極數。</p>
+<p>F103CB 與 F401RE 都可先用 TIM1 學互補波形、死區和 Break，量測時斷開功率板。原有 G474、H723 實驗的 ADC 觸發與保護腳位需依目標重查。L298 保留在有刷站，SkyWalker 與自製三相橋不得同接一組馬達線。</p>
+</article>
+<h3>每次實驗交一張紀錄表</h3>
+<p>先填板號、料號、供電與限流設定、韌體版本、計時器時鐘、K 值和取樣窗。每列對應一個量測時間點。空白代表沒有量到。</p>
+<table><thead><tr><th>時間 ms</th><th>命令與單位</th><th>電壓／電流</th><th>CNT 或光學 rpm</th><th>估測 rpm</th><th>異常與停機原因</th></tr></thead>
+<tbody><tr><td>0</td><td>關閉</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>　</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>　</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+</section>
+
+<footer id="sources">
+<h2>實驗紀錄｜選一個量測結果解釋</h2>
+<p>板號與韌體版本 ____________________　驅動器型號 ____________________</p>
+<p>量測日期 ______________　馬達編號 __________　量測儀器 ____________________</p>
+<p>先選擇本堂的預期結果，記下誤差和下一步。任何未確認的接線或保護條件都要在報告中列出。</p>
+<table><thead><tr><th>項目</th><th>預期</th><th>實測</th><th>差異與下一步</th></tr></thead>
+<tbody><tr><td>PWM／取樣</td><td></td><td></td><td></td></tr>
+<tr><td>轉速／定位</td><td></td><td></td><td></td></tr>
+<tr><td>故障關斷</td><td></td><td></td><td></td></tr>
+<tr><td>重複性</td><td></td><td></td><td></td></tr></tbody></table>
+<h2>規格依據與資料邊界</h2>
+<p>馬達測點來自使用者提供的 XXD 規格表第 1 頁。三組電池容量與倍率依使用者標示。未取得該批電池、N20、編碼器及 L298 模組的完整規格。表內數值與試算均未經本機實板驗證。</p>
+<ul>
+<li id="ref-prop"><a href="https://www.stevensaero.com/product/gws-8040-hd-electric-propeller/">Stevens Aero · GWS 08 × 4.0 HD</a>：同名產品的通路上限，實槳仍待確認。</li>
+<li><a href="https://www.hobbywing.com/en/products/skywalker-series22.html">Hobbywing SkyWalker 規格表</a>、<a href="https://bc-robotics.com/shop/brushless-speed-controller-20a-2/">HW-BQ8006 通路對照</a>。<a href="https://www.hobbywing.com/en/uploads/file/20221019/6a523b802c731c41fd1dc125b62ca42a.pdf#page=1">拆槳操作通則</a>僅供安全參考，設定值以實際 ESC 為準。</li>
+<li><a href="https://my.spektrumrc.com/ProdInfo/Files/EFL_LiPo_Battery_Guide.pdf#page=2">LiPo 電池安全指南</a>：平衡充電與單節限制。</li>
+<li><a href="https://www.st.com/resource/en/datasheet/l298.pdf">ST L298 資料表</a>：表 4 電氣特性、圖 8 與應用注意事項。</li>
+<li><a href="https://www.st.com/resource/en/datasheet/stm32f103cb.pdf">STM32F103xB</a>、<a href="https://www.st.com/resource/en/datasheet/stm32f401re.pdf">STM32F401xE</a>、<a href="https://www.st.com/resource/en/reference_manual/rm0008-stm32f103xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=344">RM0008</a>、<a href="https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">RM0368</a>：腳位、計時器及編碼器模式。</li>
+</ul>
+<a href="README.md">回到原實驗手冊入口</a> · <a href="../hardware-guide.html">硬體選購指南</a>
+</footer>
+</main>
+<script>
+const form=document.querySelector('#cal');
+const scale=document.querySelector('#scale');
+const delta=document.querySelector('#delta');
+const rpm=document.querySelector('#rpm');
+const hint=document.querySelector('#hint');
+function calculate(){
+  const values=[...form.querySelectorAll('input')].map(input=>input.valueAsNumber);
+  const [ticks,turns,ms,prev,now,limit]=values;
+  scale.textContent=delta.textContent=rpm.textContent='—';
+  if(!form.checkValidity() || !values.every(Number.isFinite) ||
+     ![ticks,turns,prev,now].every(Number.isSafeInteger)){
+    hint.textContent='請填妥所有欄位。計數器限 0 至 65535 的整數，校正格數、圈數、時間與速度上界均須大於零。';
+    return;
+  }
+  const k=ticks/turns;
+  const step=60000/(k*ms);
+  const diff=(now-prev+65536)%65536;
+  scale.textContent=k.toFixed(3);
+  if(!Number.isFinite(step) || step<=0){
+    hint.textContent='時間或校正值超出可計算範圍。';
+    return;
+  }
+  if(diff===32768 || Math.ceil(limit/step)>=32768){
+    hint.textContent='有半圈計數範圍的歧義。請縮短取樣時間，並確認最高轉速上界。';
+    return;
+  }
+  const n=diff>32768?diff-65536:diff;
+  delta.textContent=(n>0?'+':'')+n;
+  if(Math.abs(n)>Math.ceil(limit/step)){
+    hint.textContent='計數超過設定的速度上界。請檢查雜訊、取樣間隔與每圈格數，這筆資料不要送進 PI。';
+    return;
+  }
+  rpm.textContent=(n*step).toFixed(2);
+  hint.textContent='每格相當於 '+step.toFixed(3)+' rpm。'+(Math.abs(n)>Math.ceil(limit/step)?'計數超過設定的速度上界，請查雜訊、取樣間隔與每圈格數。':n===0?'本窗沒有淨位移，低速時請延長量測。':'正負方向以實際 A/B 接線為準。');
+}
+form.addEventListener('submit',event=>event.preventDefault());
+form.addEventListener('input',calculate);
+form.addEventListener('reset',()=>requestAnimationFrame(calculate));
+calculate();
+</script>
+</body>
+</html>

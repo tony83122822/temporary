@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 19 章｜從接頭到控制迴路：DRV8305 實驗站</title>
+<style>
+*{box-sizing:border-box;overflow-wrap:anywhere}
+body{margin:0;background:#edf2f3;color:#162c3d;font:17px/1.68 system-ui,"Microsoft JhengHei",sans-serif}
+main{max-width:1060px;margin:auto;padding:clamp(10px,3vw,36px)}
+section{margin:0 0 22px;padding:clamp(16px,4vw,42px);background:#fff;border:1px solid #d1dbde;border-radius:10px}
+h1,h2,h3,p,ul,ol,table,aside,pre{margin:0 0 .85em}
+h1,h2{line-height:1.25;letter-spacing:-.03em;font-size:clamp(1.45rem,3.6vw,2.15rem);margin:.25em 0 .65em}
+h3{font-size:1.08em;color:#135868;margin:1em 0 .35em}
+small{color:#176256;font-weight:700;letter-spacing:.08em}
+a{color:#045e80;text-underline-offset:3px}
+nav{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 20px}
+aside{background:#fff2d8;color:#733816;padding:12px 15px;border-left:4px solid #b65c21}
+table{border-collapse:collapse;width:100%;font-size:.94em}
+td,th{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #cfdce0;overflow-wrap:anywhere}
+th{background:#153f55;color:#fff;font-weight:600}
+tr:nth-child(even){background:#f4f7f8}
+ul,ol{padding-left:1.45em}li{margin-bottom:.42em}
+pre,.calc{background:#e9f5f1;color:#123f39;padding:13px 16px;font:1em/1.65 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:5px}
+code{overflow-wrap:anywhere}section>:last-child{margin-bottom:0}
+@media(max-width:660px){body{font-size:16px}table{font-size:.89rem}td,th{padding:7px 4px}table.pin, .pin tbody, .pin td,.pin tr{display:block}.pin thead{display:none}.pin td{border:0;padding:3px}.pin tr{padding:8px 0;border-bottom:1px solid #aebfc6}.pin td:before{content:attr(data-name) "　";font-weight:700;color:#125462}}
+@media print{
+@page{size:A4;margin:15mm 15mm 16mm;@bottom-left{content:"BLDC    /    19     •     C2000  +  DRV8305";font:9pt system-ui;color:#355269}@bottom-right{content:counter(page) " / " counter(pages);font:9pt system-ui;color:#355269}}
+body{background:white;font-size:10.5pt;line-height:1.53}
+main,section{border:0;margin:0;padding:0;max-width:none}
+section+section{break-before:page}
+nav{display:none}td,th{padding:5px 7px}h2,h1{font-size:19pt}tr,aside,pre{break-inside:avoid}
+a{color:inherit}pre,.calc{font-size:10pt;padding:9px}th{color:#fff;background:#153f55}*{print-color-adjust:exact}
+}
+</style></head>
+<body><main>
+<nav><a href="#fit">直插判斷</a><a href="#map">接頭表</a><a href="#adapt">轉接與供電</a><a href="#sense">感測</a><a href="#control">控制比較</a><a href="#dq">FOC</a><a href="#hfi">HFI</a><a href="#energy">回生</a><a href="#check">實驗</a><a href="#refs">來源</a></nav>
+<section id="fit">
+<small>第 19 章　／　B 站硬體判讀</small>
+<h1>從接頭到控制迴路：哪一塊板能直接用？</h1>
+<p>先沿一條訊號從驅動板追到 MCU，再判斷能執行哪一種控制。本站用一塊 LaunchPad、一座三相功率級和一顆三線馬達。兩塊 LaunchPad 是替代選項，不能上下堆接，也不能同時驅動同一座橋。</p>
+<table><thead><tr><th>組合</th><th>機械與訊號判定</th><th>實驗決策</th></tr></thead><tbody>
+<tr><td>LAUNCHXL-F28379D<br>＋原廠 BOOSTXL-DRV8305EVM</td><td>上排可對位。六路 PWM、七個類比輸入及 SPIA 可對應。</td><td><b>有條件可直插。</b>先處理 3.3 V 來源、跳線、故障切斷及新腳位設定。優先選此板。</td></tr>
+<tr><td>LAUNCHXL-F28P55X<br>＋同一塊原廠板</td><td>上排可對位，六路 PWM 可用。板上 SPI 時鐘接到 GPIO24，無 SPIA_CLK。另有 PGA 和開機腳共用。</td><td><b>完整硬體 SPI 實驗需改線或轉接。</b>另可先離線驗證 GPIO 模擬 SPI。</td></tr>
+<tr><td>任一板＋手邊復刻板</td><td>原廠原理圖只作比對基準。實板接頭、3.3 V 方向、故障拉高、取樣極性仍未知。</td><td><b>先分離核線。</b>任一電源或輸入方向不明就停在斷電階段。</td></tr>
+</tbody></table>
+<p>決策題：若把 ePWM1、2、3 原樣搬到第二款板上，C 相會失去命令。若誤認兩顆 LaunchPad 能疊接，兩個 MCU 的推挽輸出可能互相衝突。</p><p><b>本章的接線假設：</b>J3 接 PVDD、GND，J4 接 A/B/C。正負線先逐端確認。三相輸出絕不可回接 SkyWalker。USB 調試地、電源負端和示波器地都要列在接線圖上。電源負端與訊號地是否連通以實測為準，隔離不可被其他儀器旁路。</p><p>下排 J5–J8 是第二組不同的網路。F28P55X 的 BP47、55、54 分別落在 GPIO18、60、61。表中第 1 組韌體不能直接移到下排。兩座板也不構成一組同步六相驅動。</p>
+<h3>先認板子，再找第 1 腳</h3>
+<p>SLVUAI8A 描述的是 <b>BOOSTXL-DRV8305EVM</b>。若手上是大板 DRV8305-Q1EVM、只有 DRV8305 晶片或不同轉接板，需另找原理圖。F28379D 的 SPRUI73A 是快速入門圖；F28P55X 的 SPRR499A 是 MCU133A 電路圖，查開關另用 SPRUJC0A。</p>
+<p>依 SLVUAI8A 圖 1、2、13 與 §3.3，端子台朝 LaunchPad 的 USB 端，選靠 USB 的上排 Site 1。EVM J1 對 LaunchPad J1/J3，EVM J2 對 J4/J2。先核對 BP1、BP21、BP40、BP20 四角，再核對 GND。EVM 的 J3 是母線、J4 是馬達，與 LaunchPad 的 J3、J4 用途不同。</p>
+<aside><b>本章的「可直插」只表示接頭與訊號可配合。</b>TI §3.1 的原始設計對象是 F28027F。§3.2 的跳線及開關圖只適用該例。以下是文件與本機 SDK 查核，尚無這三塊實板的導通、波形或帶電驗證。</aside>
+</section>
+
+<section id="map">
+<small>19.1　／　停電核線表</small>
+<h2>同一個孔位，三種編號</h2>
+<p>BP 是 LaunchPad 的全域 1–40 號。原廠 EVM 每座各自編 1–20 號。J1 偶數 2…20 對 BP1…10，奇數 1…19 對 BP21…30。J2 偶數 2…20 對 BP40…31，奇數 1…19 對 BP20…11。下表採元件面方向，背面量測要鏡射。斜線串列都依左至右配對。</p>
+<table class="pin"><thead><tr><th>EVM 接腳</th><th>BP</th><th>訊號</th><th>F28379D</th><th>F28P55X Site 1</th></tr></thead><tbody>
+<tr><td data-name="EVM">J1.2</td><td data-name="BP">1</td><td data-name="訊號">3.3 V 供出</td><td data-name="F28379D">+3V3</td><td data-name="F28P55X">+3V3_MCU</td></tr>
+<tr><td data-name="EVM">J1.3 / J2.1</td><td data-name="BP">22 / 20</td><td data-name="訊號">GND</td><td data-name="F28379D">GND</td><td data-name="F28P55X">GND</td></tr>
+<tr><td data-name="EVM">J1.6</td><td data-name="BP">3</td><td data-name="訊號">nFAULT → MCU</td><td data-name="F28379D">GPIO67</td><td data-name="F28P55X">GPIO25，查 S5</td></tr>
+<tr><td data-name="EVM">J1.14</td><td data-name="BP">7</td><td data-name="訊號">SCLK → 驅動器</td><td data-name="F28379D">GPIO60，SPIA</td><td data-name="F28P55X">GPIO24，查 S3</td></tr>
+<tr><td data-name="EVM">J1.5 / 7 / 9</td><td data-name="BP">23 / 24 / 25</td><td data-name="訊號">VSEN A / B / C</td><td data-name="F28379D">ADCIN14 / C3 / B3</td><td data-name="F28P55X">A6/D14/E14、B2/C6/E12、A11/B10/C0</td></tr>
+<tr><td data-name="EVM">J1.11</td><td data-name="BP">26</td><td data-name="訊號">VSEN_PVDD</td><td data-name="F28379D">A3</td><td data-name="F28P55X">A14/B14/C4</td></tr>
+<tr><td data-name="EVM">J1.13 / 15 / 17</td><td data-name="BP">27 / 28 / 29</td><td data-name="訊號">ISEN A / B / C</td><td data-name="F28379D">C2 / B2 / A2</td><td data-name="F28P55X">PGA1 / 2 / 3 INP_BP</td></tr>
+<tr><td data-name="EVM">J2.2 / 4</td><td data-name="BP">40 / 39</td><td data-name="訊號">INH_A / INL_A</td><td data-name="F28379D">GPIO0 / 1，PWM1</td><td data-name="F28P55X">GPIO0 / 1，PWM1</td></tr>
+<tr><td data-name="EVM">J2.6 / 8</td><td data-name="BP">38 / 37</td><td data-name="訊號">INH_B / INL_B</td><td data-name="F28379D">GPIO2 / 3，PWM2</td><td data-name="F28P55X">GPIO2 / 3，PWM2</td></tr>
+<tr><td data-name="EVM">J2.10 / 12</td><td data-name="BP">36 / 35</td><td data-name="訊號">INH_C / INL_C</td><td data-name="F28379D">GPIO4 / 5，PWM3</td><td data-name="F28P55X">GPIO10 / 11，PWM6</td></tr>
+<tr><td data-name="EVM">J2.3</td><td data-name="BP">19</td><td data-name="訊號">SCS，低有效</td><td data-name="F28379D">GPIO61</td><td data-name="F28P55X">GPIO57</td></tr>
+<tr><td data-name="EVM">J2.9</td><td data-name="BP">16</td><td data-name="訊號">PWRGD → MCU</td><td data-name="F28379D">GPIO123</td><td data-name="F28P55X">GPIO32，查 S3</td></tr>
+<tr><td data-name="EVM">J2.11 / 13</td><td data-name="BP">15 / 14</td><td data-name="訊號">SDI / SDO，以驅動器為準</td><td data-name="F28379D">GPIO58 / 59</td><td data-name="F28P55X">GPIO8 / 17</td></tr>
+<tr><td data-name="EVM">J2.15</td><td data-name="BP">13</td><td data-name="訊號">EN_GATE</td><td data-name="F28379D">GPIO124</td><td data-name="F28P55X">GPIO31</td></tr>
+<tr><td data-name="EVM">J2.17</td><td data-name="BP">12</td><td data-name="訊號">WAKE</td><td data-name="F28379D">GPIO125</td><td data-name="F28P55X">GPIO47</td></tr>
+</tbody></table>
+<p>BP2、4、5、6、8、9、10、11、17、18、21、31–34 在此 EVM 接頭圖標為未接。特別留意 BP21 的 +5 V 沒送入原廠 EVM。F28P55X 的部分類比網還與 PGA 輸出或 DAC 共用；先查類比開關，禁止兩個輸出相接。</p>
+<p><b>驗收：</b>每個訊號記下「板版次、EVM 腳、BP、實測導通、對地阻值、上電方向、韌體用途」。表格依 SPRUI73A p.1、SPRR499A p.2、SLVUAI8A 圖 2 與圖 13。F28379D 另對照 Rev 2.0 原理圖頁 6。不要把原理圖的 GPIO24 誤當 BP24。</p>
+</section>
+<section id="adapt">
+<small>19.2　／　先解除共用腳位與供電衝突</small>
+<h2>為什麼上排能插，SPI 卻讀不回來？</h2>
+<h3>F28379D：先讓 SPI 和故障輸入各就各位</h3>
+<p>GPIO58 為 SPIA SIMO，接驅動器 SDI；GPIO59 為 SPIA SOMI，讀 SDO；GPIO60 為 SPICLKA。GPIO61 當一般 GPIO 控制低有效片選。先指定 CPU 所有權，確認 GPIO67 能走 Input X-BAR 到三組 ePWM Trip Zone。GPIO124 與 GPIO125 保留給使能和喚醒，別同時啟用共用的 SDFM 功能。</p>
+<p>SPRUI77C §2.2 的電源表要和實板版次一起看。外部 3.3 V 隔離配置需核對 JP1、JP2；5 V 另查 JP3、JP6 和外部來源。JP4、JP5 的下排供電跳線無法替上排切斷 3.3 V。若改用 USB 供板，轉接座要能斷開 EVM 供出的 3.3 V，並檢查兩側邏輯供電與共地。</p>
+<h3>F28P55X：三個阻礙與一個轉接方案</h3>
+<ol>
+<li><b>時鐘：</b>BP15 的 GPIO8 可送 SPIA_PICO，BP14 的 GPIO17 可收 SPIA_POCI。BP7 的 GPIO24 卻只有 SPIA_PTE 和 SPIB_PICO 這兩種 SPI 功能，兩者都不是時鐘。可用轉接板斷開 BP7 與 EVM J1.14，改由下排 <b>BP45 / GPIO56 / SPIA_CLK</b> 接 J1.14。依表 2-4 將 S2 的 SEL2 設為 0，使 GPIO56 到 BP，並核對串口負載。GPIO57 仍作片選。此方案需實測，不要把兩個輸出短接。</li>
+<li><b>開關：</b>S4 選 BP（UP / off）保留 GPIO4/5，S5 選 BP（1 / up）保留 GPIO25 的 nFAULT 路徑；S6 選 BP（1 / left），確認 PGA1、2、3 的正輸入及 PGA3 負輸入。S6 在 BP 位置時，PGA3_INM 連到 BP2，EVM J1.4 未接。若選用外部負輸入，須另外提供合法參考，禁止懸空。類比前端已放大，PGA 偏壓、增益、輸出至 ADC 的路由和範圍須重新驗算。</li>
+<li><b>開機：</b>S3 在重設時讀取 GPIO24、GPIO32。BP18 接 PWRGD，必須在上電及重置時量到預期開機值。JP1 兩個跨接帽隔離 USB 5 V 與地；隔離外供 3.3 V 時要檢查 LDO 輸出反灌與 XDS110 的電流預算。JP8 只管 Site 2。下排 BP47 對 GPIO18，同樣不能直接當 SPIA 時鐘。</li>
+</ol>
+<aside>先斷開所有電源與馬達，拔槳，確認 EVM 3.3 V 降壓輸出和 USB 穩壓器只有一個供應同一電源軌。禁止直接併接。核對上電、斷電、USB 單獨插入及板子重設四種狀態。未驗證 VA、VDD 與除錯隔離前，採可切斷電源腳的轉接座，停在無功率訊號檢查。</aside>
+<p>EN_GATE 和 WAKE 是不同功能。nFAULT 低有效，確認拉高來源與重設期間的狀態；PWRGD 不能代替硬體故障輸入。F28P55X 的 Trip 必須同時覆蓋 PWM1、2、6，第三對腳不可誤用 PWM3。</p><p>備案：以 GPIO24 模擬時鐘時仍要核對 S3，量實際時序與讀回值。SPI 用於設定與診斷，硬體關斷不可等待通訊完成。DRV8305 使用 16 位元、MSB 先行、CPOL=0、CPHA=1，逐框釋放片選。查回 PWM_MODE、死區、增益與狀態。讀取前先保存故障當下的旗標。</p>
+</section>
+
+<section id="sense">
+<small>19.3　／　量測鏈與保護驗收</small>
+<h2>把示波器上的電壓還原為安培</h2>
+<p>原廠圖 13 每相是低側 7 mΩ 分流。以手冊 §5.2 的增益 10、偏壓 1.65 V 和 12 位元 3.3 V 滿刻度為例。先在相同感測設定下做零點與已知正負小電流校正。復刻板依實測重算，感測方向以校正符號為準。</p>
+<pre>Vpin ≈ code × 3.3 / 4095
+i ≈ (Vpin − Vzero) / (0.007 × 10)
+1 LSB ≈ 11.51 mA；+5 A 約 2.00 V，−5 A 約 1.30 V。</pre>
+<p>若有第二級 PGA，先還原該級轉移函數。以零點為中心放大兩倍，電流量程也會縮為一半。原廠設計的 20 A 峰值感測範圍和連續載流、實際馬達上限是三件事。不要沿用 <code>C/motor.c</code> 的 0.1 V/A 模擬係數。</p>
+<p>以 12 極、6,000 rpm 為算例，電頻率 600 Hz，一階 462 µs 低通在基波的相位落後約 60°。六步波形另含諧波，不能直接扣固定角度。</p>
+<h3>七路訊號分成三種時間尺度</h3>
+<table><thead><tr><th>輸入</th><th>原廠電路與算例</th><th>韌體應處理什麼</th></tr></thead><tbody>
+<tr><td>ISEN A/B/C</td><td>56 Ω × 2.2 nF ≈ 0.123 µs。這只計末端 RC。</td><td>取樣前須確認低側導通、開關振鈴消退、放大器及 ADC 穩定。無效值用遮罩表示。</td></tr>
+<tr><td>VSEN A/B/C</td><td>62 kΩ 與 4.99 kΩ 分壓，0.1 µF。τ ≈ 462 µs，截止約 345 Hz。</td><td>濾波後的端電壓包含共模、開關與續流效應。不能拿原始時間戳當成浮相過零時刻。</td></tr>
+<tr><td>VSEN_PVDD</td><td>同一比例約 0.07449。12 V 約 0.894 V，3.3 V 對應約 44.3 V。</td><td>先核對修改過的電阻與 ADC 飽和。文件 45 V 標示不能保證量測有裕量。RC 也會漏看尖峰。</td></tr>
+</tbody></table>
+<p>取樣題：20 kHz 中心對齊 PWM 每週期 50 µs，若低側可用窗僅 2 µs，遮蔽與穩定共 1.5 µs、擷取 0.7 µs 已超窗 0.2 µs。請移動 SOC 或限制向量。不能把缺樣補成 0 A。</p><h3>修正 B 站的 capture_ti 假設</h3>
+<p>原 <code>bench/capture.c</code> 範例讀 ADCA RESULT0/1/2。F28379D 上排實際是 C2、B2、A2。可用同一 SOCA 讓 ADCC、ADCB、ADCA 各取 SOC0，依 A/B/C 相序讀三組 RESULT0，收齊同一個 PWM 週期的 EOC 才交付，記錄溢位和掉樣。F28P55X 另按 PGA 輸出通道建 SOC。不要把 ADC 通道編號當成結果暫存器號。</p>
+<aside>禁止先接電池試轉。功率級關斷時，用假故障驗證所有 A/B 輸出同時進入安全態、EN_GATE 預設低、故障鎖存且需要人工復歸。EN_GATE 低時放大器狀態須查手冊。nFAULT 經硬體切斷，另有獨立過流與母線過壓防護，不能只靠讀取 SPI。</aside>
+</section>
+
+<section id="control">
+<small>19.4　／　控制、調變、觀測與繞組</small>
+<h2>先問想改變哪個環節</h2>
+<p>選「有感 FOC ＋ SVPWM」時，感測器提供角度，FOC 求電壓向量，SVPWM 分配導通時間。把角度來源換成估測器，電流控制器仍可沿用。下表中的六步、六路閘極和六相各回答不同問題。</p>
+<table><thead><tr><th>技術</th><th>輸入與輸出</th><th>在這門課如何驗證</th></tr></thead><tbody>
+<tr><td>六步換相<br>Six-step</td><td>每 60° 電角換一區。典型 120° 導通法選一相供電、一相回流、一相浮接。</td><td>沿用第 9–12、17 章。先用真實或合成位置驗證查表與方向，再加浮相判斷。記錄換相時間誤差、轉矩脈動與失鎖。</td></tr>
+<tr><td>6PWM</td><td>三個半橋各一高一低。DRV8305 的 PWM_MODE=00 為六個獨立輸入。</td><td>本站 B 可做六步或 FOC。六步浮相時需讓該腿上下管都關閉；把占空比寫成零仍可能使下管長開。</td></tr>
+<tr><td>真正六相<br>Six-phase</td><td>六個可獨立激磁的相繞組。例如空間相差 30° 電角的兩組三相，各有獨立中性點。</td><td>只做模型。需匹配六相馬達、六個半橋、同步量測與共同保護。三顆獨立 A2212 各有轉子角，不能視為共用轉子。六端三繞組也只有三相。</td></tr>
+<tr><td>FOC 磁場導向</td><td>同步相電流與電角度轉成 d、q。調節磁鏈與轉矩，再輸出電壓向量。</td><td>先用已知角度做電流回放。B 站需兩路以上可信電流；有感時編碼器須與該 BLDC 同軸且完成電角校正。</td></tr>
+<tr><td>SPWM／SVPWM</td><td>實現參考電壓的兩種調變。零向量分配會改變量測窗口。</td><td>同一角度與相同電壓命令，比較占空比、削頂、共模與有效 ADC 比例。見下一頁。</td></tr>
+<tr><td>反電動勢觀測器、SMO／PLL</td><td>以施加電壓與電流重建反電動勢，再由估測向量取得角度和速度。</td><td>加入電阻偏差、開關延遲和低速雜訊，找出失鎖邊界。零轉速時基本波反電動勢消失。</td></tr>
+<tr><td>HFI／Silent HFI</td><td>疊加高頻試探電壓，從電流差找出磁性方向。</td><td>先驗證凸極性、取樣窗與極性。原廠低側分流在某些向量期間無法量到完整響應。見 §19.6。</td></tr>
+</tbody></table>
+<p><b>換硬體時：</b>原站 A 的 DRV8302 及 C 的 DRV8353HR 先核對實板模式、感測增益及故障極性。STM32 TIM1 用互補對與 Break。SkyWalker 僅接受外部油門，N20＋L298 可練速度控制，兩者皆無本站六個閘極輸入。</p>
+</section>
+<section id="dq">
+<small>19.5　／　從馬達方程到占空比</small>
+<h2>同一個三相橋，兩種馬達模型</h2>
+<p>先開 <code>C/motor.c</code> 的 <code>step()</code>。每相給定端電壓 u、反電動勢 e、等效相電阻 R 和電感 L。三線星接沒有中性線；三腿電位已知、相參數對稱且忽略寄生電容時，令 vₙ = mean(u − e)。</p>
+<pre>diₖ/dt = (uₖ − vₙ − R iₖ − eₖ) / L       k = a,b,c
+eₖ = K ωₘ fₖ(θₑ)       Tₑ = K Σ fₖ iₖ
+dθₑ/dt = p ωₘ          J dωₘ/dt = Tₑ − Tload − B ωₘ</pre>
+<p>f 是錯開 120° 的梯形函數。只要反電動勢和轉矩使用相同 K 與波形，就能檢查 Σeₖiₖ = Tₑωₘ。用 Kirchhoff 約束檢查 iₐ+iᵦ+i꜀≈0。若一相真的浮接，應根據二極體和當前導通狀態求端電位，不能把浮接腿硬填成 0 V。</p>
+<p>若確有兩組共軸三相繞組，分別做 Clarke，將第二組空間軸轉回共同基準。令 iΣ=(i₁+i₂′)/2、iΔ=(i₁−i₂′)/2。先用總量追蹤轉矩、差量觀察不平衡。這是雙星形入門近似，真實互感和中性點接法仍需建模。</p>
+<p>六相延伸：假設同軸雙星形，兩組三相分別做 Clarke，將第二組電流向量按繞組位移旋回共同座標。令 iΣ=(i₁+i₂′)/2，iΔ=(i₁−i₂′)/2。觀察總轉矩和差動電流，另加互感及中性點約束。只把三相電流複製一次不會產生新自由度。</p><h3>把換相角帶進 FOC</h3>
+<p>改用正弦 PMSM 基波模型。以下採振幅不變 Clarke，d 軸對準永磁磁鏈，q 軸為正轉矩方向。p 是極對數。等式中的相量皆用相峰值，ωₑ = pωₘ，θₑ = pθₘ + θ₀。機械角的正方向必須和電流相序一致。</p>
+<pre>iα = iₐ                 iβ = (iₐ + 2iᵦ) / √3
+id = iα cosθₑ + iβ sinθₑ     iq = −iα sinθₑ + iβ cosθₑ
+vd = R id + Ld did/dt − ωₑ Lq iq
+vq = R iq + Lq diq/dt + ωₑ (Ld id + ψm)
+Tₑ = 1.5 p [ψm iq + (Ld − Lq) id iq]</pre>
+<p>先令 id* = 0，速度 PI 產生有限幅的 iq*。兩個電流 PI 先加上對應的交叉耦合及磁鏈前饋，做電壓向量限幅與積分回算，再逆 Park。高速時 ωₑψm 會吃掉可用電壓，實測可能出現 iq 追不上、積分堆積及溫升。MTPA 用於有足夠凸極資訊的機型；弱磁需另查退磁、電流圓、轉速與電壓限制。</p>
+<p>例：id*=0、目標 iq*=2 A，若估計電角偏差 30° 且電流完全跟隨，在真實軸上只剩 2 cos30° ≈ 1.73 A 的 q 分量，並多出 |id|=1 A。表貼式近似下同一電流只有 86.6% 的預期轉矩。這是比較估角方法時必須保留位置真值的原因。</p><h3>調變實驗：先看線電壓</h3>
+<p>將逆變換後的三相命令 v 加上共同偏移 z，再換算 dₖ = 0.5 + (vₖ+z)/Vdc。SPWM 取 z=0，中心對稱 SVPWM 等效零序取 z=−(max v + min v)/2。因兩相相減時 z 抵消，線電壓維持不變。線性區可容納的旋轉向量峰值從 Vdc/2 到 Vdc/√3，約多 15.47%。</p>
+<div class="calc">Vdc = 12 V，v = [6.6, −3.3, −3.3] V。SPWM 得 [1.050, 0.225, 0.225]，已超限。SVPWM 得 [0.9125, 0.0875, 0.0875]，線電壓仍為 9.9 V。這個算例未扣死區和取樣窗。若逐腿裁切，請重算實際施加電壓。</div>
+</section>
+
+<section id="hfi">
+<small>19.6　／　低速估角與高頻注入</small>
+<h2>靜止時還能從哪裡看見角度？</h2>
+<p>原課程用電壓殘差觀測轉速。令 u 為按實際母線、最後占空比和管壓降重建的相對中性點電壓。若用未限幅的 PI 輸出替代 u，估測器就把削頂也解讀成反電動勢。</p>
+<pre>ê[k] = u[k−1] − R̂ (i[k]+i[k−1])/2 − L̂ (i[k]−i[k−1])/Ts
+θ̂ₑ ≈ atan2(−êα, êβ)    （正轉、正弦、α 軸對齊磁鏈零角）</pre>
+<p>反轉要處理方向符號。原 <code>observe()</code> 取電勢跨度的大小，沒有角度象限，不能直接拿來做 Park。六步法則是在浮相續流結束後，檢查相對虛擬中性點的過零，再按轉速預估約 30° 電角的延遲，扣除濾波、消隱和計算時間。兩種方式在靜止時都缺少速度產生的反電動勢。</p>
+<h3>把量測誤差和訊號放在同一把尺上</h3>
+<p>例如 L = 0.6 mH、Ts = 50 µs，每筆量化差一格 11.51 mA，微分項就差約 0.138 V。若反電動勢僅 0.10 V，這個誤差足以改變判斷。課堂先在靜止合成資料上加入一格擾動，畫出估測角與速度，再調觀測器頻寬，觀察雜訊與相位延遲的交換。</p>
+<p>試辨認延遲：若 p=7，機械轉速 6,000 rpm，則 fₑ=700 Hz。命令晚 50 µs 等於電角度落後 12.6°。將時間戳移一筆後比較殘差，先排除對時問題，再改觀測器。</p><h3>Silent HFI 中的「靜音」有硬體條件</h3>
+<p>將題目的 Slient-HFI 解讀為 Silent HFI。此處討論高頻注入的降噪實作，例如 V0/V7 交替取樣。不同韌體的注入序列與解調器需個別確認。若定子電感隨轉子角度而變，沿估計軸加極短電壓，垂直分量的理想響應量級為：</p>
+<pre>Δi⊥ ≈ (Vh Δt / 2)(1/Ld − 1/Lq) sin[2(θₑ − θ̂ₑ)]</pre>
+<p>此式忽略電阻、轉動和飽和，正負取決於座標定義。Ld=Lq 時線性方向訊息消失；角度差增加 π 也產生相同響應，需另做磁極判別。以假設值 1 V、10 µs、200 / 300 µH 計算，最大約 8.33 mA，小於本章範例的一個 ADC 碼。先比較重複量測的雜訊分布與解調後的訊噪比，單次量測難以定論。</p>
+<aside>000 時三顆低側導通，111 時三顆高側導通。低側分流在 111 期間失去相電流資訊。提高頻率會縮短可取樣窗，並增加開關損耗。評估 A2212 時先用離線合成資料；未量得方向性、角度真值和兩個有效取樣窗前，別宣稱已能靜音零速啟動。</aside>
+<p>對照題：先使用真實角度當基準，依序改成反電動勢加 PLL、低速 HFI 與兩者混合。在兩者均可信的重疊區用遲滯和圓周角差交接。若角差過大或連續失去樣本，停止增加轉矩命令並進入已驗證的故障處理。</p>
+</section>
+
+<section id="energy">
+<small>19.7　／　能量流向與母線抬升</small>
+<h2>有反電動勢，何時電流才流回電源？</h2>
+<p>定義相電流由橋流向繞組為正，母線電流由直流鏈流入逆變器為正。理想二電平橋的上管實際導通函數 s 為 0 或 1，則 iDC = sₐiₐ+sᵦiᵦ+s꜀i꜀。死區要按二極體的實際導通方向選 s。平均模型以占空比替換 s 時須注意電流紋波與開關相關性。</p>
+<pre>Pmech = Tₑ ωₘ                     Pbridge = Vdc iDC
+C dVdc/dt = Isource − iDC − Ibrake − Iaux
+ΔEcap = ½ C (V₂² − V₁²)         Ekin = ½ J ωₘ²</pre>
+<table><thead><tr><th>觀察</th><th>物理意義</th><th>如何排除誤判</th></tr></thead><tbody>
+<tr><td>ωₘ &gt; 0、Tₑ &lt; 0</td><td>軸在制動，機械能釋出。</td><td>若短接制動，能量可全變成銅損與管損。</td></tr>
+<tr><td>平均 iDC &lt; 0</td><td>逆變器將能量送回直流鏈。</td><td>同步量母線電壓和有正負號的電流；負相電流單獨不足以確認。</td></tr>
+<tr><td>Isource &lt; 0</td><td>能量回到電源端。</td><td>區分吸收式電源、一般單向電源、電池與煞車耗能支路。記錄感測器裝在電容哪一側。</td></tr>
+</tbody></table>
+<p>Vdc 上升代表電容得到淨電荷。電池也能同時供給其他負載。若想驗證「充回幾焦耳」，要在電源支路積分 −∫Vdc Isource dt，並註明哪段時間負號成立。繞組在切換瞬間還會釋放 ½Li²，不能只看當下的軸功。</p><h3>一顆電容能吸收多少能量？</h3>
+<p>假設只剩 1,000 µF 電容、初始 12 V，沒有外部吸收。若淨回灌 0.10 J，則 V₂ = √(12² + 2 × 0.10 / 0.001) ≈ 18.55 V。這是能量習題。實際母線還有電容容差、ESR、線路電感、電源反向特性與夾位。需把實測母線電容與允許上限代入，不能把 18.55 V 當設定值。</p>
+<p>模擬時讓電源只供電不吸電，可取 Isource = max(0, (Vs − Vdc)/Rs)，另為能吸收的電源加入限流與延遲。電池模型至少含開路電壓、內阻、荷電狀態及允許回充範圍。滿電 3S 和 5C 充電標示無法保證可吸收煞車脈衝。切斷閘極後，旋轉中的馬達仍可能經體二極體回灌。</p>
+<aside>不要以拔掉帶載電源、故意升高母線或強制短路來驗證。先用檔案重播及假故障測試過壓切斷。未證實電源吸收能力、硬體保護和機械防護前，回生與 HFI 都停在模擬。所有實作沿用 bench 的斷能規則。</aside>
+</section>
+<section id="check">
+<small>19.8　／　桌面數值實驗</small>
+<h2>用一組電流，分辨制動與回生</h2>
+<p>在 <code>BLDC-Motor-Control/C</code> 執行以下命令。Windows 可把執行檔名換成 <code>drive_lab.exe</code>。程式使用合成參數，不會存取硬體。保留第 1 章的 <code>motor.c</code> 作基線。</p>
+<pre>cc -std=c11 -Wall -Wextra -Werror -O2 drive_lab.c -lm -o drive_lab
+./drive_lab</pre>
+<p>先把轉子速度固定一小段，只看正在導通的一對繞組。m 是等效有號線電壓比。假定電流連續、同步雙向導通、沒有外部供電。R = 0.4 Ω、L = 0.6 mH 均為這個<b>迴路</b>的算例，K = 0.03 V/(rad/s)，C = 1 mF。這些值與原三相程式的每相定義不能直接互換。</p>
+<pre>L di/dt = m Vdc − Ri − Kωₘ       C dVdc/dt = −m i
+每步以中點電流更新，Δt = 5 µs。初始電容電壓 12 V。</pre>
+<table><thead><tr><th>固定速度與命令</th><th>末電流 A</th><th>平均母線 A</th><th>末母線 V</th><th>讀圖重點</th></tr></thead><tbody>
+<tr><td>0 rad/s、m=.5</td><td>4.179</td><td>1.112</td><td>11.4438</td><td>零反電動勢仍有電流。</td></tr>
+<tr><td>200 rad/s、m=.5</td><td>0</td><td>0</td><td>12.0000</td><td>6 V 反電動勢抵消命令。</td></tr>
+<tr><td>300 rad/s、m=.5</td><td>−2.089</td><td>−0.556</td><td>12.2781</td><td>電容收到能量。</td></tr>
+<tr><td>300 rad/s、m=0</td><td>−6.378</td><td>0</td><td>12.0000</td><td>兩相短接的理想極限，電感儲能與銅損增加。</td></tr>
+<tr><td>300 rad/s、m=.5<br>起始 +2 A</td><td>1.688</td><td>0.922</td><td>11.9539</td><td>只看前 50 µs，電感讓電流尚未反向。</td></tr>
+</tbody></table>
+<p>前四列從零電流算 0.5 ms。程式檢查 ΔE電容 + ΔE電感 + ∫Ri²dt + ∫ei dt ≈ 0。最後一項代表與定速軸間的功。此模型不會預測自由減速時間、單向 ESC 行為或未導通時的二極體整流。</p>
+<p>第 3 列，軸輸出約 5.006 mJ 到電路。其中 0.320 mJ 成為銅損，約 1.309 mJ 進入電感，其餘約 3.38 mJ 進入電容。以量測電壓前後平方差獨立重算，不要用末電流乘整段時間。</p><h3>作業：改一個參數，先預測再重跑</h3>
+<ol>
+<li>把 cap 加倍，觀察第 3 列的電壓變化。比較 ΔV 與 ΔE，說明電流為何也跟著變。</li>
+<li>將 dt 減半且步數加倍，維持觀察時間。若軌跡差距仍大，即使能量平衡成立，也要檢查數值收斂。</li>
+<li>將 Lq 改成 Ld，對比解調響應。檢查 ADC 遮罩為假、輸入超範圍時傳回 NaN，並寫出實機拒用這筆資料的處置。</li>
+</ol>
+</section>
+
+<section id="compare">
+<small>19.9　／　把模擬結果對到硬體</small>
+<h2>同一段命令，依序加回五種非理想效應</h2>
+<p>每次只加一個因素。固定初速、負載、相電流限制、母線初值、取樣時刻與資料長度。角度真值只用在驗證器；做無感估測時，禁止把真值餵給被比較的控制器。以下是延伸建模題，需另外實作與量測。</p>
+<table><thead><tr><th>加進模型</th><th>預期看見什麼</th><th>量哪個訊號來驗證</th></tr></thead><tbody>
+<tr><td>① 轉子磁鏈、極對數與波形</td><td>梯形反電動勢配正弦電流可能仍有轉矩漣波。極對數錯一倍，電頻率就差一倍。</td><td>用非接觸轉速基準與線間反電動勢的週期配對。端電壓和相對中性點的電勢要分清楚。</td></tr>
+<tr><td>② 繞組溫度、負載與摩擦</td><td>R 升高使殘差觀測偏移；慣量變大使加速變慢。低速有摩擦死區。</td><td>冷態、暖態分開記錄。用相同扭矩命令看速度斜率。槳負載只在模型用 kω|ω|，沿用拆槳限制。</td></tr>
+<tr><td>③ 死區、實際導通與更新延遲</td><td>死區電壓誤差隨電流方向改變。PWM 影子更新會使命令落後一拍。</td><td>同時標記 PWM 邊緣、SOC、ISR 出入口及實際載入點。先把 u 與 i 的時間戳對齊。</td></tr>
+<tr><td>④ 分流、RC、ADC 與遮罩</td><td>過調變或短脈衝造成丟樣。放大器飽和後重建值會跳變。</td><td>若有效窗少於兩相，凍結該筆估測更新並記錄故障。短時預測需有上限，持續缺樣時進入安全停機。</td></tr>
+<tr><td>⑤ 電容、線阻、電源與負載回灌</td><td>負轉矩可令母線上升；總能量差可揭露電流極性、時間尺度或漏算損耗。</td><td>先重播 19.8 的五組資料。驗證符號、積分範圍與計量位置，再比對核准的紀錄。</td></tr>
+</tbody></table>
+<h3>實驗題：影子模式如何判斷一次換相是否太晚？</h3><p>模擬一個電週期 1.2 ms，六步每區 200 µs。若浮相過零後理想還有 100 µs 才換相，但濾波器已延遲 70 µs、韌體計算與更新又需 40 µs，即使偵測到就排程也已晚 10 µs。速度固定時相當於 3° 電角。先縮短不確定延遲或判定該區無效，不能向過去排程。</p><h3>怎麼選方法？先填入測得到的數字</h3>
+<p>對相同轉速階躍，交出速度穩態誤差、轉矩峰峰值、相電流 RMS、有效樣本比、電角度誤差與最高 Vdc。角度誤差用 atan2(sin Δθ, cos Δθ) 包回 ±π。每筆另存方法、PWM 扇區、故障及是否限幅。比較時標註哪一些是模擬真值，哪一些有感測器佐證。</p>
+<p>建議一次比較兩組。第一輪以相同真實電角比較六步與 FOC；第二輪固定 FOC 與 SVPWM，只換估角器。對照估測誤差和實際電流變形，就能區分演算法、調變和取樣的影響。初期先在電腦回放，影子模式只記錄命令，不把候選控制輸出送往閘極。</p><p>若只用原先的 RC 後電流與固定電壓，保留既有估速實驗。使用實測 PVDD、浮相電壓、位置真值或高頻注入時，另列擴充組。兩組輸入不同，報告不可合併計分。對真正六相模型，另記第二組電流和非轉矩子空間諧波。</p>
+</section>
+<section id="refs">
+<small>19.10　／　可列印的實板核對單</small>
+<h2>把「能插」變成可複查的證據</h2>
+<p>日期 __________　LaunchPad 版次 __________　EVM 版次 __________　韌體版本 __________</p>
+<table><thead><tr><th>項目</th><th>留下的證據</th><th>結果與缺口</th></tr></thead><tbody>
+<tr><td>斷電方向</td><td>兩面照片、腳 1 與 GND、未接腳、母線極性、板間淨空。</td><td>____________</td></tr>
+<tr><td>邏輯電源</td><td>唯一 3.3 V 來源、跳線圖、除錯地、冷啟和重置波形。</td><td>____________</td></tr>
+<tr><td>無功率訊號</td><td>三對 PWM 頻率、互鎖死區、使能預設、故障注入與鎖存。</td><td>____________</td></tr>
+<tr><td>驅動器</td><td>經允許的限流條件下，先不接馬達，記錄 SPI 讀回與 nFAULT 反應。</td><td>____________</td></tr>
+<tr><td>取樣</td><td>三相零值、正負號、實測斜率、有效窗、ADC 模組和延遲。</td><td>____________</td></tr>
+<tr><td>母線與停機</td><td>吸收路徑、硬體 OVP/OCP、急停、失電與斷線行為。</td><td>____________</td></tr>
+</tbody></table>
+<h3>最小放行條件</h3><p>先把程式的三組 ePWM 假輸出接邏輯分析儀。復位保持禁止，故障鎖存必須早於下一次可能導通，並與功率器件可承受的故障時間比較。記錄每一組的最壞延遲。確認鎖存不會因按下繼續執行而自行清除。未通過任一欄即停留於模擬。</p><h3>證據索引｜可點選文件代號</h3>
+<ul>
+<li><a href="https://www.ti.com/lit/ml/sprui73a/sprui73a.pdf">SPRUI73A</a> 第 1 頁腳位圖；<a href="https://www.ti.com/lit/ug/sprui77c/sprui77c.pdf">SPRUI77C</a> §2.2、BoosterPack headers。另核對 C2000Ware 26.02.00.00 的 LAUNCHXL-F28379D R2.0 電路圖第 2、6 頁。不同 PCB 修訂須重對。</li>
+<li><a href="https://www.ti.com/lit/df/sprr499a/sprr499a.pdf">SPRR499A</a> 第 2 張 Site 1/2，第 3 張切換，第 6 張電源；<a href="https://www.ti.com/lit/ug/sprujc0a/sprujc0a.pdf">SPRUJC0A</a> 第 7–10 頁表 2-4 至 2-6；<a href="https://www.ti.com/lit/ds/sprsp85d/sprsp85d.pdf">F28P55x Pin Multiplexing</a>。本機 C2000Ware 的 driverlib/f28p55x/driverlib/pin_map.h 與 f2837xd 的對應檔供交叉檢查。</li>
+<li><a href="https://www.ti.com/lit/ug/slvuai8a/slvuai8a.pdf">SLVUAI8A</a> 圖 2、§3、§5、圖 13。§5.3 有 DRV8301 舊字樣，以圖 13 和 <a href="https://www.ti.com/lit/ds/symlink/drv8305.pdf">DRV8305 規格</a> SPI、0x7 和 0xA 為準。用途與實品版本均須分開確認。</li>
+<li><a href="https://www.ti.com/lit/ug/spruj26a/spruj26a.pdf">TI Universal Motor Control Lab</a>、<a href="https://www.ti.com/lit/an/spract7/spract7.pdf">電流取樣窗</a>（單母線分流範例，勿照搬通道）、<a href="https://www.ti.com/lit/ta/ssztch8/ssztch8.pdf">VM pumping</a>。</li>
+<li><a href="https://www.mathworks.com/help/mcb/gs/foc-six-phase-pmsm.html">六相雙星形模型</a>、<a href="https://www.mathworks.com/help/mcb/ref/pulsatinghighfreqobserver.html">脈動高頻注入</a>、<a href="https://supzero.ch/vesc_config/params.php">VESC V0V7 HFI (Silent) 參數索引</a>（社群整理，依韌體版本核對）。</li>
+</ul>
+<p>主機練習與計算皆為教學假設。僅用軟體算例無法驗證電路板、散熱、馬達額定值或保護反應。</p>
+</section>
+</main></body></html>
