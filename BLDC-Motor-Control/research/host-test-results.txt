@@ -13,5 +13,8 @@ BLDC sim Linux x86_64
 [PASS] coast_lab
 [PASS] stop_lab
 [PASS] predict_lab
+[PASS] control_compare
+[PASS] modulation_lab
+[PASS] observer_lab
 Needs attention: none detected
 Manual checks still required: SDK builds, debug probes, board wiring. See setup/README.md

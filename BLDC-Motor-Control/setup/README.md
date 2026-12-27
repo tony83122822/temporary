@@ -54,7 +54,7 @@ Debian / Ubuntu 可用 `sudo apt install git python3 build-essential`。macOS �
 ## 讀取結果
 
 - 預設 all。加 `--profile sim` 只查 Git、Python 3.9+、主機 GCC / Clang。加 `--profile stm` 或 `--profile ti` 則在共同項目上追加該平台。僅用 Python 標準庫，不需 pip、MATLAB、SPICE 或模擬器授權。
-- 預設只查檔案。加 `--test` 才會在暫存目錄編譯執行 bench 兩個範例及 C 目錄五支既有回歸測試、drive_lab、coast_lab、stop_lab、predict_lab（共 11 項），不改動教材 CSV。主機編譯器必須能產生本機執行檔並支援 C11、數學函式庫與 GCC 風格選項。CC 只填命令或完整檔案路徑，不含旗標。
+- 預設只查檔案。加 `--test` 才會在暫存目錄編譯執行 bench 兩個範例及 C 目錄五支既有回歸測試、drive_lab、coast_lab、stop_lab、predict_lab、control_compare、modulation_lab、observer_lab（共 14 項），不改動教材 CSV。主機編譯器必須能產生本機執行檔並支援 C11、數學函式庫與 GCC 風格選項。CC 只填命令或完整檔案路徑，不含旗標。
 - FOUND 代表找到檔案，PASS 代表執行通過。CHECK 可能是未安裝或路徑不同，FAIL 要查看編譯或測試錯誤。OPTION 不影響結果。退出碼 0 代表所選檢查通過，1 有待處理項目，2 為啟動或參數錯誤。若未找到主機編譯器會略過編譯。
 - 工具依 PATH、常見安裝位置與使用者家目錄查找。自訂路徑請依 CHECK 提示設環境變數，值為完整檔名，例如 `$env:TI_CGT = 'D:\TI\bin\cl2000.exe'`。多版本共存時另在 IDE 確認實際工具鏈。不要把 ARM 或 TI 編譯器填入 CC。
 

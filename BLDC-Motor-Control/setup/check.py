@@ -98,7 +98,8 @@ if args.test and cc:
         shutil.copytree(root / "C", work / "C", ignore=shutil.ignore_patterns("*.csv", "*.txt", "__pycache__"))
         for item in ["examples", "capture", "check.py", "verify_startup.py",
                      "verify_vnh.py", "verify_pad.py", "verify_multi.py",
-                     "drive_lab", "coast_lab", "stop_lab", "predict_lab"]:
+                     "drive_lab", "coast_lab", "stop_lab", "predict_lab",
+                     "control_compare", "modulation_lab", "observer_lab"]:
             try:
                 if item.endswith(".py"):
                     run([sys.executable, item], work / "C")

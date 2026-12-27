@@ -23,8 +23,10 @@
 - [第 21 章](../21.md)：Coast、續流及非受控整流， [C 模型](../C/coast_lab.c) · [結果](coast-results.csv)
 - [第 22 章](../22.md)：停止狀態機、硬體保護分流、故障鎖存， [C 模型](../C/stop_lab.c) · [結果](stop-results.txt)
 - [第 23 章](../23.md)：Flying Start 授權與觀測品質實驗，與第 22 章共用事件重播。
-- [第 24 章（初步）](../24.md)：FCS-MPC 單步電流預測、功率限制， [C 模型](../C/predict_lab.c) · [結果](predict-results.txt)
-- 其後待辦：完整閉迴路 DTC / MPC / FOC 對比、DPWM 與 ADC 取樣窗、SMO/PLL 與被動觀測、硬體保護實測。未實機編譯或測試。
+- [第 24 章](../24.md)：FCS-MPC 單步功率限制及閉迴路 FOC/DTC/MPC 比較，[預測模型](../C/predict_lab.c) · [單步結果](predict-results.txt) · [閉迴路 C 模型](../C/control_compare.c) · [結果](control-compare.csv)
+- [第 25 章](../25.md)：DPWM/SVPWM、ADC 窗口掃描，[C 模型](../C/modulation_lab.c) · [結果](modulation-results.csv)
+- [第 26 章](../26.md)：SMO/PLL、EKF、額外被動 EMF 觀測，[C 模型](../C/observer_lab.c) · [結果](observer-results.csv)
+- 本輪完成其他軟體研究範圍，依使用者要求跳過硬體、實板接線、目標韌體及待驗證部分；不將主機算例宣稱為實物驗收。模型限制與差異見各章。
 
 ## 更新流程
 
