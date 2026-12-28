@@ -115,6 +115,22 @@
         V.line([pos(G[1]), pos(G[2]), act(G[2], [.4, 0, 0])], ink.force, 3, [7, 5]); V.dot(act(T[2], [.4, 0, 0]), ink.ink, 4 + 4 * s.pay); V.text(act(G[2], [.4, 0, 0]), 'target'); const r = s.err.length ? Math.sqrt(s.err.reduce((a, x) => a + x * x, 0) / s.err.length) : 0;
         return `joint error now       ${f((s.err.at(-1) || 0) * 57.2958, 2)}°\nrms over last seconds ${f(r * 57.2958, 2)}°\ntorques ${vec(s.tau || [0, 0, 0], 1)} N·m`; } },
 
+    elastic: { cam: { dist: 5, zoom: 4.6, yaw: -.95, at: [.2, .15, .4] }, play: 1, controls: [pick('c', 'Controller', ['rigid model', 'elastic feedforward', 'snap feedback'], 1), slider('K', 'Spring stiffness', 50, 400, 100, 10, ' N·m/rad'), slider('pay', 'Unknown payload', 0, .3, 0, .05, ' kg')],
+      ref(t) { const w = 2.4, A = [.8, .4, .6], c = [0, .8, -1]; return [0, 1, 2, 3, 4].map(k => A.map((a, i) => (k ? 0 : c[i]) + a * w ** k * Math.sin(w * t + i + k * Math.PI / 2))); },
+      start(s) { s.m = R.arm3(); s.real = R.arm3(); const b = s.real.bodies[2], P = R.inertia(+s.pay || 0, [0, 0, 0], [.4, 0, 0]); b.G = b.G.map((r, i) => add(r, P[i])); const q = this.ref(0)[0].map(x => x + .1), z = [0, 0, 0]; s.x = [q, z, add(q, R.bias(s.m, q, z), 1 / s.K), z]; s.t = 0; s.err = []; },
+      motor(s) { const K = +s.K, B = .1, [q, v, th, om] = s.x, r = this.ref(s.t), pd = (a, w, u) => u.map((x, i) => x + 100 * (a[i] - th[i]) + 10 * (w[i] - om[i]));
+        if (s.c == 0) return pd(r[0], r[1], add(R.rnea(s.m, r[0], r[1], r[2]), r[2], B));
+        if (s.c == 1) { const [T, dT, ddT] = R.rneaRates(s.m, r[0], r.slice(1)); return pd(add(r[0], T, 1 / K), add(r[1], dT, 1 / K), add(add(T, r[2], B), ddT, B / K)); }
+        const [a, j] = R.abaRates(s.m, q, v, [scale(add(th, q, -1), K), scale(add(om, v, -1), K)]), p = 20;
+        const snap = r[4].map((x, i) => x + 4 * p * (r[3][i] - j[i]) + 6 * p * p * (r[2][i] - a[i]) + 4 * p ** 3 * (r[1][i] - v[i]) + p ** 4 * (r[0][i] - q[i])), [T, , ddT] = R.rneaRates(s.m, q, [v, a, j, snap]);
+        return add(add(T, a, B), ddT, B / K); },
+      tick(dt, s) { const n = 8, h = dt / n, rate = (x, u) => { const T = scale(add(x[2], x[0], -1), +s.K); return [x[1], R.accel(s.real, x[0], x[1], T), x[3], scale(add(u, T, -1), 10)]; }, go = (x, k, e) => x.map((y, i) => add(y, k[i], e));
+        for (let i = 0; i < n; i++) { const u = this.motor(s), k1 = rate(s.x, u), k2 = rate(go(s.x, k1, h / 2), u), k3 = rate(go(s.x, k2, h / 2), u), k4 = rate(go(s.x, k3, h), u); s.x = go(go(go(go(s.x, k1, h / 6), k2, h / 3), k3, h / 3), k4, h / 6); s.t += h; s.u = u; }
+        s.err.push(norm(add(this.ref(s.t)[0], s.x[0], -1))); if (s.err.length > 120) s.err.shift(); if (!(s.err.at(-1) < 4)) this.start(s); },
+      draw(V, s) { V.grid(eye(4), 4, .2); const T = R.fk(s.m, s.x[0]), G = R.fk(s.m, this.ref(s.t)[0]); V.boxes([{ T: T[0], s: [.1, .1, .4], c: [0, 0, .2], col: ink.steel }, { T: T[1], s: [.5, .07, .07], c: [.25, 0, 0], col: ink.mark }, { T: T[2], s: [.4, .055, .055], c: [.2, 0, 0], col: ink.steel }]);
+        V.line([pos(G[1]), pos(G[2]), act(G[2], [.4, 0, 0])], ink.force, 3, [7, 5]); V.dot(act(T[2], [.4, 0, 0]), ink.ink, 4 + 12 * s.pay); V.text(act(G[2], [.4, 0, 0]), 'target'); const r = s.err.length ? Math.sqrt(s.err.reduce((a, x) => a + x * x, 0) / s.err.length) : 0;
+        return `joint error now       ${f((s.err.at(-1) || 0) * 57.2958, 3)}°\nrms over last 2 s     ${f(r * 57.2958, 3)}°\nspring wind-up ${vec(add(s.x[2], s.x[0], -1).map(x => x * 57.2958), 1)}°`; } },
+
     acrobot: { cam: { flat: true, yaw: -Math.PI / 2, pitch: 0, dist: 20, zoom: 9, at: [0, 0, .7] }, play: 1, controls: [slider('d', 'Starting tilt', 0, 5, 1.5, .1, '°'), slider('lim', 'Torque limit', 1, 60, 30, 1, ' N·m')],
       start(s) { s.m = R.chain(2); const d = s.d * Math.PI / 180; s.q = [Math.PI + d, -d]; s.v = [0, 0]; s.t = 0; s.u = 0; s.fell = 0; },
       tick(dt, s) { const K = [-294.928, -74.6564, -108.275, -31.9593], n = 4, h = dt / n; for (let i = 0; i < n; i++) { const x = [s.q[0] - Math.PI, s.q[1], ...s.v]; if (Math.abs(x[0]) > .8) s.fell = 1; s.u = s.fell ? 0 : Math.max(-s.lim, Math.min(+s.lim, -dot(K, x))); const r = R.rk4(s.m, s.q, s.v, h, [-.05 * s.fell * s.v[0], s.u - .05 * s.fell * s.v[1]]); [s.q, s.v] = r; } s.t += dt; if (s.t > (s.fell ? 6 : 9)) this.start(s); },

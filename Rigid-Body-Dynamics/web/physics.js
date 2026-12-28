@@ -118,6 +118,32 @@ const RBD = (() => {
     return M;
   }
   const accel = (m, q, v, tau) => { const X = moves(m, q); return cholSolve(crba(m, q, X), [add(tau, bias(m, q, v, X), -1)])[0]; };
+  // rows v, a, jerk, ... to rows tau, dtau/dt, ... and back
+  function rneaRates(m, q, rates) {
+    const N = rates.length, X0 = jointT(m, q).map(T => Ad(inv(T))), X = [], V = [], A = [], F = [], A0 = [0, 0, 0, ...scale(m.g, -1)];
+    const C = (k, j) => { let c = 1; for (let i = 1; i <= j; i++) c = c * (k - j + i) / i; return c; };
+    const leibniz = (k, f, out = [0, 0, 0, 0, 0, 0]) => { for (let j = 0; j <= k; j++) out = add(out, f(j, k - j), C(k, j)); return out; };
+    m.bodies.forEach((b, i) => {
+      const p = b.parent, vJ = rates.map(r => sv(b, r)), Xc = [T_(X0[i])]; // columns of X and its derivatives
+      for (let k = 0; k + 1 < N; k++) Xc.push(Xc[0].map((_, c) => scale(leibniz(k, (j, l) => adV(vJ[j], Xc[l][c])), -1)));
+      X[i] = Xc.map(T_);
+      V[i] = vJ.map((s, k) => p < 0 ? s : leibniz(k, (j, l) => mv(X[i][j], V[p][l]), s));
+      A[i] = []; F[i] = [];
+      for (let k = 0; k + 1 < N; k++) {
+        A[i].push(p < 0 ? mv(X[i][k], A0) : leibniz(k, (j, l) => mv(X[i][j], A[p][l])));
+        F[i].push(add(mv(b.G, add(V[i][k + 1], A[i][k])), leibniz(k, (j, l) => adT(V[i][j], mv(b.G, V[i][l]))), -1));
+      }
+    });
+    const tau = zeros(N - 1, m.nv);
+    for (let i = m.bodies.length - 1; i >= 0; i--) { const b = m.bodies[i];
+      for (let k = 0; k + 1 < N; k++) { b.S.forEach((s, c) => { tau[k][b.at + c] = dot(s, F[i][k]); }); if (b.parent >= 0) F[b.parent][k] = leibniz(k, (j, l) => tmv(X[i][j], F[i][l]), F[b.parent][k]); } }
+    return tau;
+  }
+  function abaRates(m, q, v, taus) { // solves with M, as accel does
+    const M = crba(m, q), rates = [v], still = new Array(m.nv).fill(0);
+    taus.forEach((tau, k) => { rates.push(cholSolve(M, [add(tau, rneaRates(m, q, [...rates, still])[k], -1)])[0]); });
+    return rates.slice(1);
+  }
   function energy(m, q, v) {
     const T = fk(m, q); let E = .5 * dot(v, mv(crba(m, q), v));
     m.bodies.forEach((b, i) => { const M = b.G[5][5], c = [b.G[2][4] / M, b.G[0][5] / M, b.G[1][3] / M]; E -= M * dot(m.g, act(T[i], c)); });
@@ -198,5 +224,5 @@ const RBD = (() => {
       feet.push([k + 2, [0, 0, -L]]); }
     return { m: model(bodies), feet }; };
 
-  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, energy, rk4, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
+  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, rneaRates, abaRates, energy, rk4, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
 })();

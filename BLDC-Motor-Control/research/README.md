@@ -20,12 +20,12 @@
 
 ## 新增內容
 
-- [第 21 章](../21.md)：Coast、續流及非受控整流， [C 模型](../C/coast_lab.c) · [結果](coast-results.csv)
-- [第 22 章](../22.md)：停止狀態機、硬體保護分流、故障鎖存， [C 模型](../C/stop_lab.c) · [結果](stop-results.txt)
-- [第 23 章](../23.md)：Flying Start 授權與觀測品質實驗，與第 22 章共用事件重播。
-- [第 24 章](../24.md)：FCS-MPC 單步功率限制及閉迴路 FOC/DTC/MPC 比較，[預測模型](../C/predict_lab.c) · [單步結果](predict-results.txt) · [閉迴路 C 模型](../C/control_compare.c) · [結果](control-compare.csv)
-- [第 25 章](../25.md)：DPWM/SVPWM、ADC 窗口掃描，[C 模型](../C/modulation_lab.c) · [結果](modulation-results.csv)
-- [第 26 章](../26.md)：SMO/PLL、EKF、額外被動 EMF 觀測，[C 模型](../C/observer_lab.c) · [結果](observer-results.csv)
+- [第 21 章](../21.md) · [PDF](../21.pdf)：Coast、續流及非受控整流， [C 模型](../C/coast_lab.c) · [結果](coast-results.csv)
+- [第 22 章](../22.md) · [PDF](../22.pdf)：停止狀態機、硬體保護分流、故障鎖存， [C 模型](../C/stop_lab.c) · [結果](stop-results.txt)
+- [第 23 章](../23.md) · [PDF](../23.pdf)：Flying Start 授權與觀測品質實驗，與第 22 章共用事件重播。
+- [第 24 章](../24.md) · [PDF](../24.pdf)：FCS-MPC 單步功率限制及閉迴路 FOC/DTC/MPC 比較，[預測模型](../C/predict_lab.c) · [單步結果](predict-results.txt) · [閉迴路 C 模型](../C/control_compare.c) · [結果](control-compare.csv)
+- [第 25 章](../25.md) · [PDF](../25.pdf)：DPWM/SVPWM、ADC 窗口掃描，[C 模型](../C/modulation_lab.c) · [結果](modulation-results.csv)
+- [第 26 章](../26.md) · [PDF](../26.pdf)：SMO/PLL、EKF、額外被動 EMF 觀測，[C 模型](../C/observer_lab.c) · [結果](observer-results.csv)
 - 本輪完成其他軟體研究範圍，依使用者要求跳過硬體、實板接線、目標韌體及待驗證部分；不將主機算例宣稱為實物驗收。模型限制與差異見各章。
 
 ## 更新流程
@@ -36,3 +36,7 @@
     python BLDC-Motor-Control/setup/check.py --profile sim --test
 
 Windows 可執行 `BLDC-Motor-Control\setup\check.cmd --profile sim --test`。要求執行測試前核對最新版本；新增研究附來源、假設、可重現測試、放行條件及尚未完成事項，維持原有資料及不覆寫歷史。後續有明確新研究更新時同步提交至同一 repo；不宣稱背景自動同步。
+
+## 第 27 章
+
+[全橋與六端繞組](../27.md) · [PDF](../27.pdf) · [C11 實驗](../C/topology.c)。銜接第 16–18 章拓撲與第 25–26 章觀測條件，僅做主機驗證。

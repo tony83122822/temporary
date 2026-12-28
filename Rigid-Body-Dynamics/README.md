@@ -37,7 +37,7 @@ Needs Python 3.9 or later and NumPy. From this folder:
 
 ```sh
 pip install numpy
-python tests/test_rbd.py              # all checks, a few seconds
+python tests/test_rbd.py              # all checks, about 15 seconds
 python examples/quadruped_stand.py    # capstone: a standing quadruped, about 20 seconds
 ```
 

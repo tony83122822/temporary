@@ -2,7 +2,7 @@
 import numpy as np
 from .contact import solve_contacts
 from .derivatives import aba_derivatives
-from .dynamics import bias, rnea
+from .dynamics import aba_rates, bias, rnea, rnea_rates
 from .lie import exp3, hat, log3
 
 
@@ -15,6 +15,21 @@ def computed_torque(model, q, v, qd, vd, ad_, Kp, Kd):
 def gravity_pd(model, q, v, qd, Kp, Kd):
     e = np.array(qd) - np.array(q)
     return Kp * e - Kd * v + bias(model, q, np.zeros(model.nv))
+
+
+def elastic_feedforward(model, ref, K, B):
+    """Motor angle, speed and torque that carry springy joints along ref = (q, v, a, jerk, snap)."""
+    tau, dtau, ddtau = rnea_rates(model, ref[0], ref[1:])
+    return ref[0] + tau / K, ref[1] + dtau / K, tau + B * (ref[2] + ddtau / K)
+
+
+def snap_feedback(model, q, v, theta, omega, ref, K, B, pole):
+    """Feedback linearisation through springs: joint errors decay like exp(-pole t)."""
+    a, j = aba_rates(model, q, v, [K * (theta - q), K * (omega - v)])
+    snap = (ref[4] + 4 * pole * (ref[3] - j) + 6 * pole**2 * (ref[2] - a)
+            + 4 * pole**3 * (ref[1] - v) + pole**4 * (ref[0] - q))
+    tau, _, ddtau = rnea_rates(model, q, [v, a, j, snap])
+    return tau + B * (a + ddtau / K)
 
 
 def attitude(R, w, Rd, I, kp, kw):
