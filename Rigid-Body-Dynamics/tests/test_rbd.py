@@ -67,6 +67,31 @@ def test_algorithms_agree():
         close(np.array(cols).T, dyn.crba(model, q), 1e-9)
 
 
+def test_rates_match_a_pendulum():
+    # one rod: tau = I a + w sin q
+    q, v, a, j, s = .7, 1.3, -2.1, 3.4, -5.2; I, w = 1/3, 9.81/2
+    close(dyn.rnea_rates(robots.chain(1), [q], [[v], [a], [j], [s]])[:, 0],
+          [I*a + w*np.sin(q), I*j + w*np.cos(q)*v, I*s + w*(np.cos(q)*a - np.sin(q)*v*v)])
+
+
+def test_rates_are_time_derivatives():
+    # v(t) is a cubic; q(t) follows it by many small midpoint steps
+    h, small = 1e-3, 50
+    for model in MODELS:
+        q, _ = random_state(model); R = rng.normal(size=(4, model.nv))
+        at = lambda t: [sum(R[m] * t**(m-k) / np.prod(np.arange(1., m-k+1)) for m in range(k, 4)) for k in range(4)]
+        def torque(t):
+            x = q
+            for i in range(small):
+                x = model.integrate(x, t/small * at((i + .5) * t/small)[0])
+            return dyn.rnea_rates(model, x, at(t))
+        tau, up, down = torque(0), torque(h), torque(-h)
+        close(tau[0], dyn.rnea(model, q, R[0], R[1]))
+        for k in range(2):
+            close((up[k] - down[k]) / (2*h), tau[k+1], 1e-3 * max(1, np.abs(tau[k+1]).max()))
+        close(dyn.aba_rates(model, q, R[0], tau), R[1:], 1e-7)
+
+
 def test_jacobian_is_derivative_of_fk():
     for model in MODELS:
         q, v = random_state(model); i = len(model.bodies) - 1; e = 1e-6
@@ -146,6 +171,39 @@ def test_controllers():
         w = w + h*np.linalg.solve(I, control.attitude(R, w, Rd, I, 6, 6) - np.cross(w, I @ w))
         R = R @ lie.exp3(h*w)
     assert np.linalg.norm(lie.log3(R)) < 1e-3
+
+
+def elastic_error(law, payload=0., K=100., B=.1, T=3., h=1/480):
+    """Joint error in degrees, rms over the last second, of arm3 with springs, started 0.1 rad off."""
+    model, real = robots.arm3(), robots.arm3()
+    real.bodies[2].G = real.bodies[2].G + spatial_inertia(payload, np.zeros((3, 3)), (.4, 0, 0))
+    c, A, ph, w = np.array([0, .8, -1]), np.array([.8, .4, .6]), np.array([0, 1., 2]), 2.4
+    ref = lambda t: [c*(k == 0) + A * w**k * np.sin(w*t + ph + k*np.pi/2) for k in range(5)]
+    def torque(t, q, v, th, om):
+        r = ref(t)
+        if law == "snap":
+            return control.snap_feedback(model, q, v, th, om, r, K, B, 20.)
+        thd, omd, u = (control.elastic_feedforward(model, r, K, B) if law == "elastic" else
+                       (r[0], r[1], dyn.rnea(model, *r[:3]) + B*r[2]))
+        return u + 100*(thd - th) + 10*(omd - om)
+    def rate(x, u):
+        q, v, th, om = x; tau = K*(th - q)
+        return np.array([v, dyn.aba(real, q, v, tau), om, (u - tau)/B])
+    q = ref(0)[0] + .1; x = np.array([q, 0*q, q + dyn.bias(model, q, 0*q)/K, 0*q]); err = []
+    for i in range(round(T/h)):
+        if i*h >= T - 1:
+            err.append(np.linalg.norm(ref(i*h)[0] - x[0]))
+        u = torque(i*h, *x)
+        k1 = rate(x, u); k2 = rate(x + h/2*k1, u); k3 = rate(x + h/2*k2, u); k4 = rate(x + h*k3, u)
+        x = x + h/6*(k1 + 2*k2 + 2*k3 + k4)
+    return np.degrees(np.sqrt(np.mean(np.square(err))))
+
+
+def test_elastic_joints_need_the_second_derivative():
+    assert elastic_error("rigid") > 3
+    assert elastic_error("elastic") < .05
+    assert elastic_error("snap") < .05
+    assert elastic_error("snap", .1) > 2 * elastic_error("elastic", .1)   # leans harder on the model
 
 
 def test_unknown_payload_gives_predicted_offset():

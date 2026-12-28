@@ -1,4 +1,5 @@
 """Kinematics and dynamics of a tree of rigid bodies."""
+from math import comb
 import numpy as np
 from .lie import Ad, ad, exp6, inv
 
@@ -108,6 +109,49 @@ def aba(model, q, v, tau, f_ext=None):
         acc[model.idx[i]] = qdd
         A[i] = Ai + b.S @ qdd
     return acc
+
+
+def leibniz(k, f):
+    """k-th derivative of a product: f(j, m) multiplies derivative j of one factor by m of the other."""
+    return sum(comb(k, j) * f(j, k - j) for j in range(k + 1))
+
+
+def rnea_rates(model, q, rates):
+    """rnea with time derivatives: rows v, a, da/dt, ... give rows tau, dtau/dt, ..."""
+    n, rows = len(model.bodies), len(rates)
+    X0 = [Ad(inv(T)) for T in joint_transforms(model, q)]
+    A0 = np.r_[np.zeros(3), -model.gravity]
+    X, V, A, F = [], [], [], []                              # each entry: a list of derivatives
+    for i, b in enumerate(model.bodies):                     # outward
+        p, vJ = b.parent, [b.S @ np.asarray(r)[model.idx[i]] for r in rates]
+        Xi = [X0[i]]
+        for k in range(rows - 1):                            # dX/dt = -ad(vJ) X
+            Xi.append(-leibniz(k, lambda j, m: ad(vJ[j]) @ Xi[m]))
+        Vi = [vJ[k] + (leibniz(k, lambda j, m: Xi[j] @ V[p][m]) if p >= 0 else 0)
+              for k in range(rows)]
+        Ai = [leibniz(k, lambda j, m: Xi[j] @ A[p][m]) if p >= 0 else Xi[k] @ A0
+              for k in range(rows - 1)]                      # gravity only, seen from body i
+        F.append([b.G @ (Vi[k + 1] + Ai[k]) - leibniz(k, lambda j, m: ad(Vi[j]).T @ (b.G @ Vi[m]))
+                  for k in range(rows - 1)])
+        X.append(Xi), V.append(Vi), A.append(Ai)
+    tau = np.zeros((rows - 1, model.nv))
+    for i in reversed(range(n)):                             # inward
+        b = model.bodies[i]
+        for k in range(rows - 1):
+            tau[k, model.idx[i]] = b.S.T @ F[i][k]
+            if b.parent >= 0:
+                F[b.parent][k] = F[b.parent][k] + leibniz(k, lambda j, m: X[i][j].T @ F[i][m])
+    return tau
+
+
+def aba_rates(model, q, v, taus):
+    """aba with time derivatives: rows tau, dtau/dt, ... give rows a, da/dt, ..."""
+    rates, still = [np.asarray(v, float)], np.zeros(model.nv)
+    hold = bias(model, q, still)                             # aba subtracts gravity; add it back
+    for k, tau in enumerate(taus):
+        rest = rnea_rates(model, q, rates + [still])[k]      # everything but M times the unknown
+        rates.append(aba(model, q, still, tau - rest + hold))
+    return np.array(rates[1:])
 
 
 def energy(model, q, v):
