@@ -137,6 +137,33 @@
       draw(V, s) { const T = R.fk(s.m, s.q); V.line([[0, 0, 0], [0, 0, 2.05]], ink.line, 2, [5, 5]); V.boxes([rodBox(T[0], 1, .09, ink.mark), rodBox(T[1], 1, .09, ink.steel)]); T.forEach((t, i) => V.dot(pos(t), i ? ink.force : ink.ink, i ? 8 : 6)); V.text(pos(T[1]), 'motor', ink.ink, 14, 4); V.text([0, 0, 0], 'free pivot', ink.ink, 14, 14);
         return `tilt of rod 1 = ${f((s.q[0] - Math.PI) * 57.2958, 2)}°\nelbow torque  = ${f(s.u, 1)} N·m\n${s.fell ? 'Left the region where the linear model holds.' : 'LQR is balancing.'}`; } },
 
+    swingup: { cam: { flat: true, yaw: -Math.PI / 2, pitch: 0, dist: 20, zoom: 5.2, at: [0, 0, 0] }, play: 1, controls: [pick('fb', 'Gains of the planner', ['off', 'on'], 1), slider('d', 'Start off by', -8, 8, 3, .5, '°')], button: ['Plan again', s => { s.plan = 0; D.swingup.start(s); }],
+      start(s) { const h = .04, N = 75; s.m = R.chain(2); if (!s.plan) { s.task = { m: s.m, motors: [1], goal: () => ({ q: [Math.PI, 0], v: [0, 0], u: [0] }), running: [1, 1, 1, 1], final: [1000, 1000, 100, 100], effort: [.1], low: [-10], high: [10], h };
+          s.now = R.rollout(s.task, { q: [[0, 0]], v: [[0, 0]], u: Array.from({ length: N }, () => [0]) }); s.memory = { damping: 0 }; s.n = 0; s.K = 0; s.plan = 1; }
+        s.q = [s.d * Math.PI / 180, 0]; s.v = [0, 0]; s.t = 0; s.u = 0; s.path = []; },
+      tick(dt, s) { if (!s.K) { const next = R.ilqrStep(s.task, s.now, s.memory), done = s.now.cost - next.cost < 1e-7 * s.now.cost; s.now = next; s.n++; if (done) s.K = R.gains(s.task, next); return; }
+        const L = [-294.928, -74.6564, -108.275, -31.9593], h = .01; s.acc = Math.min((s.acc || 0) + dt, .05);
+        while (s.acc > h) { s.acc -= h; const step = Math.round(s.t / h), i = step >> 2, on = +s.fb;
+          if (i >= s.now.u.length) s.u = on ? -dot(L, [s.q[0] - Math.PI, s.q[1], ...s.v]) : 0;
+          else if (step % 4 === 0) s.u = s.now.u[i][0] + (on ? dot(s.K[i][0], [...add(s.q, s.now.q[i], -1), ...add(s.v, s.now.v[i], -1)]) : 0);
+          s.u = Math.max(-14, Math.min(14, s.u)); [s.q, s.v] = R.rk4(s.m, s.q, s.v, h, [0, s.u]); s.t += h; if (step % 2 === 0) { s.path.push(act(R.fk(s.m, s.q)[1], [0, 0, -1])); if (s.path.length > 180) s.path.shift(); } }
+        if (s.t > 7) this.start(s); },
+      draw(V, s) { const tip = q => act(R.fk(s.m, q)[1], [0, 0, -1]), T = R.fk(s.m, s.q); V.line(s.now.q.map(tip), s.K ? ink.line : ink.force, s.K ? 4 : 2); if (s.path.length > 1) V.line(s.path, ink.force, 2);
+        V.boxes([rodBox(T[0], 1, .09, ink.mark), rodBox(T[1], 1, .09, ink.steel)]); T.forEach((t, i) => V.dot(pos(t), i ? ink.force : ink.ink, i ? 8 : 6)); V.text(pos(T[1]), 'motor', ink.ink, 14, 4);
+        if (!s.K) return `planning: iteration ${s.n}\ncost = ${f(s.now.cost, 1)}\nplan ends ${f(Math.abs(s.now.q.at(-1)[0] - Math.PI) * 57.2958, 1)}° from upright`;
+        return `planned in ${s.n} iterations, cost ${f(s.now.cost, 1)}\nt = ${f(s.t, 1)} s, ${s.t < 3 ? 'swinging up' : +s.fb ? 'holding with LQR' : 'no torque'}\nelbow torque = ${f(s.u, 1)} N·m`; } },
+
+    mpc: { cam: { dist: 9, zoom: 4.2, yaw: .6, pitch: .35, at: [0, 0, 1.1] }, play: 1, controls: [slider('N', 'Horizon', 3, 20, 12, 1, ' steps'), slider('top', 'Largest thrust', 1.1, 3, 2.5, .1, ' × weight')], button: ['Knock it', s => { s.v[0] += 5; }],
+      start(s) { s.m = R.model([{ parent: -1, M: eye(4), S: R.FREE, G: R.inertia(1, R.boxI(1, .4, .4, .08)) }]); s.q = [pose(exp3([3, 0, 0]), [0, 0, 1.5])]; s.v = [0, 0, 0, 0, 0, 0]; s.t = 0; s.acc = 0; s.low = 9; s.u = [0, 0, 0, 0]; s.path = []; s.see = []; s.plan = Array.from({ length: +s.N }, () => [0, 0, 0, 9.81]); },
+      want: t => ({ q: [trans(Math.cos(t), Math.sin(t), 1.5)], v: [0, 0, 0, -Math.sin(t), Math.cos(t), 0], u: [0, 0, 0, 9.81] }),
+      tick(dt, s) { const h = 1 / 30, w = [1, 1, .3, 10, 10, 10, .1, .1, .1, 1, 1, 1], W = [5, 5, 1.5, 25, 25, 25, .5, .5, .5, 2.5, 2.5, 2.5]; s.acc = Math.min(s.acc + dt, h); if (s.acc < h - 1e-9) return; s.acc = 0;
+        const t0 = s.t, task = { m: s.m, motors: [0, 1, 2, 5], goal: k => this.want(t0 + k * h), running: w, final: W, effort: [1, 1, 1, .02], low: [-.5, -.5, -.1, 0], high: [.5, .5, .1, s.top * 9.81], h };
+        let now; [s.u, s.plan, now] = R.mpc(task, s.q, s.v, s.plan, 1); s.see = now.q.map(q => pos(q[0])); for (let k = 0; k < 4; k++) [s.q, s.v] = R.rk4(s.m, s.q, s.v, h / 4, [s.u[0], s.u[1], s.u[2], 0, 0, s.u[3]]); s.t += h;
+        const p = pos(s.q[0]); s.low = Math.min(s.low, p[2]); s.path.push(p); if (s.path.length > 90) s.path.shift(); if (!(norm(p) < 40)) this.start(s); },
+      draw(V, s) { V.grid(eye(4), 6, .3); V.line(Array.from({ length: 61 }, (_, i) => [Math.cos(i * Math.PI / 30), Math.sin(i * Math.PI / 30), 1.5]), ink.line, 3); if (s.path.length > 1) V.line(s.path, ink.mute, 2);
+        const T = s.q[0], z = rot(T).map(r => r[2]); V.boxes([{ T, s: [.4, .4, .08], col: ink.mark }]); V.arrow(pos(T), scale(z, s.u[3] / 25), ink.force, 4); if (s.see.length > 1) V.line(s.see, ink.force, 2, [5, 4]); V.dot(pos(this.want(s.t).q[0]), ink.ink, 5);
+        const e = norm(add(pos(T), pos(this.want(s.t).q[0]), -1)); return `distance to the target: ${f(e)} m\nthrust = ${f(s.u[3] / 9.81)} × weight\nlowest height so far: ${f(s.low)} m`; } },
+
     quadruped: { cam: { dist: 4, zoom: 5.4, yaw: .6, pitch: .28, at: [0, 0, .2] }, play: 1, controls: [slider('mu', 'Ground friction μ', .1, 1, .6, .05), slider('sw', 'Sway', 0, 8, 4, 1, ' cm')], button: ['Push it', s => { s.push = .15; }],
       start(s) { const Q = R.quadruped(), b = .7; s.m = Q.m; s.feet = Q.feet; s.q = [trans(0, 0, .5 * Math.cos(b)), ...[0, 1, 2, 3].flatMap(() => [0, b, -2 * b])]; s.v = new Array(18).fill(0); s.t = 0; s.push = 0; s.hit = []; s.acc = 0; s.F = undefined; },
       tick(dt, s) { const h = .004; s.acc = Math.min(s.acc + dt, .05); while (s.acc > h) { s.acc -= h; s.t += h; const T = R.fk(s.m, s.q), Q = rot(T[0]), p = pos(T[0]), a = Math.sin(Math.PI * s.t) * Math.min(1, s.t), Td = pose(exp3([0, .1 * a, .15 * a]), [0, s.sw / 100 * a, .36 + .02 * a]), w = mv(Q, s.v.slice(0, 3)), u = mv(Q, s.v.slice(3, 6)), M = 12.8;

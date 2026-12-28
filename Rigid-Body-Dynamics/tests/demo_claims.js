@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),W=__dirname+'/../web/';
 globalThis.matchMedia=()=>({matches:false});
 let d=fs.readFileSync(W+'demos.js','utf8');d=d.slice(0,d.indexOf('  // ---- line chart'))+' globalThis.D=D;}';
-vm.runInThisContext(fs.readFileSync(W+'physics.js','utf8')+';globalThis.RBD=RBD;');vm.runInThisContext(d);
+vm.runInThisContext(fs.readFileSync(W+'physics.js','utf8')+';globalThis.RBD=RBD;');vm.runInThisContext(fs.readFileSync(W+'trajopt.js','utf8'));vm.runInThisContext(d);
 const go=(n,o,T,each)=>{const x=D[n],s={};x.controls.forEach(c=>s[c.id]=c.value);Object.assign(s,o);x.start(s);for(let i=0;i<T*60;i++){x.tick(1/60,s);each&&each(s,i/60)}return s};
 const job=process.argv[2];
 if(job==='track')for(const c of[0,1,2])for(const pay of[0,1]){let e=0,n=0;go('track',{c,pay},5,(s,t)=>{if(t>1){e+=s.err.at(-1)**2;n++}});console.log('track',c,pay,(Math.sqrt(e/n)*57.3).toFixed(2)+' deg')}
@@ -12,3 +12,5 @@ if(job==='quad')for(const mu of[.6,.4,.3,.2,.1])for(const push of[0,1]){let p0,s
 if(job==='drop')for(const b of[0,.2,1])for(const h of[4,10]){let mx=0;const s=go('drop',{b,h,e:0},5,(s,t)=>{});const low=Math.min(...s.B.pts.map(([,r])=>RBD.act(s.q[0],r)[2]));console.log('drop beta',b,'h',h,'rest depth mm',(low*1000).toFixed(3))}
 if(job==='lim')for(const lim of[1,2,3,4])console.log('acrobot 1.5 limit',lim,go('acrobot',{d:1.5,lim},4).fell?'falls':'ok');
 if(job==='pen')for(const b of[0,.2,1])for(const h of[1,4,10]){let mn=0,mv=0;go('drop',{b,h,e:0},3,s=>{mn=Math.min(mn,...s.B.pts.map(([,r])=>RBD.act(s.q[0],r)[2]))});console.log('deepest mm beta',b,'h',h,(mn*1000).toFixed(2))}
+if(job==='swing'){const x=D.swingup,s={fb:1,d:0};x.start(s);while(!s.K)x.tick(1/60,s);console.log('swing-up planned in',s.n,'iterations, cost',s.now.cost.toFixed(1));for(const fb of[0,1])for(const d of(fb?[-8,-6,-5,-4,-3,0,2,3,4,5,6,8]:[-3,0,1,3])){Object.assign(s,{fb,d,acc:0});x.start(s);while(s.t<6.9)x.tick(1/60,s);console.log('swing-up gains',fb?'on ':'off','start',d,'deg:',Math.abs(s.q[0]-Math.PI)+Math.abs(s.q[1])<.05?'stands':'falls')}}
+if(job==='mpc')for(const N of(process.argv[3]||'3,5,8,12,16,25').split(','))for(const top of(process.argv[4]||'2.5').split(',')){let e=0;const s=go('mpc',{N,top},9,(s,t)=>{if(t>3&&t<5)e=Math.max(e,RBD.norm(RBD.add(RBD.pos(s.q[0]),RBD.pos(D.mpc.want(s.t).q[0]),-1)));if(t>5&&!s.hit){s.hit=1;s.before=s.low;s.low=9;D.mpc.button[1](s)}});console.log('mpc horizon',N,'thrust',top,'lowest after the start',s.before.toFixed(2),'after the knock',s.low.toFixed(2),'error on the circle',e.toFixed(3),'at the end',RBD.norm(RBD.add(RBD.pos(s.q[0]),RBD.pos(D.mpc.want(s.t).q[0]),-1)).toFixed(3))}
