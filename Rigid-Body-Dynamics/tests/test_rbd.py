@@ -1,7 +1,7 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, derivatives, dynamics as dyn, lie, robots, simulate, trajopt
+from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -295,6 +295,51 @@ def test_mpc_rights_a_flying_robot():
         assert (u >= task.low).all() and (u <= task.high).all()
         tau = task.torque(model, u); q, v = simulate.rkmk4(model, q, v, lambda *_: tau, task.h)
     assert np.abs(lie.log6(q[0])).max() < .05, lie.log6(q[0])
+
+
+def standing_quadruped():
+    """A quadruped in motion with its feet near the ground, and two of them held."""
+    model, feet = robots.quadruped()
+    q = [lie.trans(0, 0, .5*np.cos(.7)) @ lie.exp6(.05*rng.normal(size=6))]
+    q += [a + .1*rng.normal() for a in [0, .7, -1.4]*4]
+    s = held.Schedule(feet, contact.Plane(np.array([0, 0, 1.]), 0., .4), lambda i: [True, False, False, True])
+    return model, q, .3*rng.normal(size=18), np.r_[np.zeros(6), 5*rng.normal(size=12)], s
+
+
+def test_held_aba_solves_the_big_linear_system():
+    model, q, v, tau, s = standing_quadruped(); T = dyn.fk(model, q)
+    for points in (s.points[:1], s.points, []):
+        a, f = held.held_aba(model, q, v, tau, points)
+        J = np.vstack([np.zeros((0, 18))] + [contact.contact_jacobian(model, q, i, r, np.eye(3), T[i]) for i, r in points])
+        close(dyn.crba(model, q) @ a + dyn.bias(model, q, v) - J.T @ f.ravel(), tau, 1e-7)
+        close(held.point_accelerations(model, q, v, a, points), np.zeros((len(points), 3)), 1e-9)
+    # the same point three times: the forces are not unique, the motion is
+    once, thrice = (held.held_aba(model, q, v, tau, k*s.points[:1]) for k in (1, 3))
+    close(once[0], thrice[0], 1e-8); close(once[1][0], thrice[1].sum(0), 1e-6)
+
+
+def test_held_step_is_the_simulator_while_feet_stick():
+    model, feet = robots.quadruped(); plane = contact.Plane(np.array([0, 0, 1.]), 0., .9)
+    q, v = [lie.trans(0, 0, .5*np.cos(.7))] + [0, .7, -1.4]*4, np.zeros(18)
+    tau = np.r_[np.zeros(6), dyn.bias(model, q, v)[6:]]; T = dyn.fk(model, q)
+    weight = 9.81*sum(b.G[5, 5] for b in model.bodies)
+    for i, r in feet:
+        tau[6:] -= (contact.contact_jacobian(model, q, i, r, np.eye(3), T[i]).T @ [0, 0, weight/4])[6:]
+    s = held.Schedule(feet, plane, lambda i: [True]*4)
+    q1, v1, f = held.held_step(model, q, v, tau, .01, s, 0)
+    q2, v2, impulse = simulate.step(model, q, v, tau, .01, feet, plane, iters=3000)
+    close(v1, v2, 1e-5); close(q1[0], q2[0], 1e-7); close(.01*f.sum(0)[2], impulse[2::3].sum(), 1e-4)
+
+
+def test_held_step_derivatives():
+    model, q, v, tau, s = standing_quadruped(); h, n = .02, 18
+    A, B, C, f = held.held_step_derivatives(model, q, v, tau, h, s, 0)
+
+    def after(d):
+        return held.held_step(model, model.integrate(q, d[:n]), v + d[n:2*n], tau + d[2*n:], h, s, 0)
+    q1, v1, _ = after(np.zeros(3*n))
+    close(np.hstack([A, B]), differences(lambda d: trajopt.state_error(model, *after(d)[:2], q1, v1)[0], 3*n), 1e-4)
+    close(C, differences(lambda d: after(d)[2].ravel(), 3*n), 3e-2)
 
 
 if __name__ == "__main__":

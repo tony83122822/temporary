@@ -37,8 +37,9 @@ Needs Python 3.9 or later and NumPy. From this folder:
 
 ```sh
 pip install numpy
-python tests/test_rbd.py              # all checks, about 15 seconds
+python tests/test_rbd.py              # all checks, about 30 seconds
 python examples/quadruped_stand.py    # capstone: a standing quadruped, about 20 seconds
+python examples/quadruped_trot.py     # lecture 12: planning through contact, about 3 minutes
 ```
 
 With Node.js, `python tests/cross_check.py` checks that the simulations on the page agree with the Python code.
@@ -48,8 +49,8 @@ With Node.js, `python tests/cross_check.py` checks that the simulations on the p
 | Folder | Contents |
 |---|---|
 | [`lectures/`](lectures) | The lectures, for reading on GitHub (generated) |
-| [`rbd/`](rbd) | The simulator: Lie groups, dynamics and their derivatives, contact, integration, control, trajectory optimisation |
-| [`examples/`](examples), [`tests/`](tests) | The capstone and the checks |
+| [`rbd/`](rbd) | The simulator: Lie groups, dynamics and their derivatives, contact, held points, integration, control, trajectory optimisation |
+| [`examples/`](examples), [`tests/`](tests) | The capstone, a trotting quadruped, and the checks |
 | [`web/`](web) | The interactive course page |
 | [`tool/`](tool) | Lecture sources and the script that builds `lectures/` and `web/index.html` |
 

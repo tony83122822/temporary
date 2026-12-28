@@ -1,6 +1,6 @@
-// Lecture 12 in plain JavaScript: the algorithms of rbd/derivatives.py and rbd/trajopt.py.
+// Lectures 9 and 12 in plain JavaScript: rbd/derivatives.py, rbd/held.py and rbd/trajopt.py.
 {
-  const { zeros, eye, T: tr, mul, mv, tmv, add, dot, hat, exp6, log3, inv, Ad, adV, scale, rot, pos, fk, crba, accel, integrate, rk4, cholSolve } = RBD;
+  const { zeros, eye, T: tr, mul, mv, tmv, add, dot, hat, exp6, log3, inv, Ad, adV, scale, rot, pos, fk, crba, bias, accel, integrate, rk4, cholSolve, act, pointJac, cross, moves } = RBD;
   const ad = V => { const w = hat(V.slice(0, 3)), v = hat(V.slice(3)), o = [0, 0, 0]; return [...w.map(r => [...r, ...o]), ...v.map((r, i) => [...r, ...w[i]])]; };
   const dual = h => { const m = hat(h.slice(0, 3)), f = hat(h.slice(3)); return [...m.map((r, i) => [...r, ...f[i]].map(x => -x)), ...f.map(r => [...r.map(x => -x), 0, 0, 0])]; };
   const sum = (A, B, s = 1) => A.map((r, i) => r.map((x, j) => x + s * B[i][j]));
@@ -49,6 +49,39 @@
     const both = [...shifted(move, dmove), ...dv1]; return [both.map(r => r.slice(0, 2 * n)), both.map(r => r.slice(2 * n))];
   }
 
+  // ---- points that are held. Python's held_aba sweeps over the bodies; here the small linear system gives the same forces.
+  const pointAccel = (m, q, v, pts, T = fk(m, q)) => { // world acceleration of points when every joint acceleration is 0
+    const V = [], A = [], z = [0, 0, 0, 0, 0, 0]; m.bodies.forEach((b, i) => { const X = Ad(inv(b.parent < 0 ? T[i] : mul(inv(T[b.parent]), T[i]))); let vJ = z; b.S.forEach((s, k) => { vJ = add(vJ, s, v[b.at + k]); });
+      V[i] = b.parent < 0 ? vJ : add(mv(X, V[b.parent]), vJ); A[i] = add(b.parent < 0 ? z : mv(X, A[b.parent]), adV(V[i], vJ)); });
+    return pts.map(([i, r]) => { const w = V[i].slice(0, 3), u = V[i].slice(3); return mv(rot(T[i]), add(add(A[i].slice(3), cross(A[i].slice(0, 3), r)), cross(w, add(u, cross(w, r))))); }); };
+  const regular = S => { const e = 1e-10 * S.reduce((t, r, i) => t + r[i], 0); return S.map((r, i) => r.map((x, j) => x + (i === j ? e : 0))); };
+  // forward dynamics with points held: [acceleration, forces]. want = accelerations of the points
+  function heldAccel(m, q, v, tau, pts, want = pts.map(() => [0, 0, 0])) {
+    const M = crba(m, q), a = cholSolve(M, [add(tau, bias(m, q, v), -1)])[0]; if (!pts.length) return [a, []];
+    const T = fk(m, q), J = pts.flatMap(([i, r]) => pointJac(m, q, i, r, eye(3), T[i])), Mi = cholSolve(M, J), S = J.map(r => Mi.map(c => dot(r, c)));
+    const f = cholSolve(regular(S), [add(add(want.flat(), pointAccel(m, q, v, pts, T).flat(), -1), mv(J, a), -1)])[0];
+    return [Mi.reduce((x, c, k) => add(x, c, f[k]), a), pts.map((_, k) => f.slice(3 * k, 3 * k + 3))];
+  }
+  // s = {pts, n, d, mu, standing(i), weight, beta}
+  const closing = (s, gap, h) => { const rate = -(gap > 0 ? 1 : s.beta) / h; return [rate * gap, rate]; };
+  function heldStep(m, q, v, tau, h, s, i, more) { // semi-implicit step in which the standing points stick; `more` adds its matrices
+    const n = m.nv, on = [...s.pts.keys()].filter(k => s.standing(i)[k]), T = fk(m, q), X = moves(m, q), M = crba(m, q, X), free = add(v, cholSolve(M, [add(tau, bias(m, q, v, X), -1)])[0], h);
+    const J = on.flatMap(k => pointJac(m, q, s.pts[k][0], s.pts[k][1], eye(3), T[s.pts[k][0]])), Mi = J.length ? cholSolve(M, J).map(c => scale(c, h)) : [], S = regular(J.map(r => Mi.map(c => dot(r, c))));
+    const gap = on.map(k => dot(s.n, act(T[s.pts[k][0]], s.pts[k][1])) - s.d), aim = gap.flatMap(g => scale(s.n, closing(s, g, h)[0]));
+    const F = J.length ? cholSolve(S, [add(aim, mv(J, free), -1)])[0] : [], v1 = Mi.reduce((x, c, k) => add(x, c, F[k]), free), f = s.pts.map(() => [0, 0, 0]); on.forEach((k, r) => { f[k] = F.slice(3 * r, 3 * r + 3); });
+    const out = { q: integrate(m, q, scale(v1, h)), v: v1, f }; if (!more) return out;
+    const motors = more, cols = 2 * n + motors.length, [dq, dv] = rneaDerivatives(m, q, v, scale(add(v1, v, -1), 1 / h)), rhs = dq.map((r, a) => [...scale(r, -1), ...M[a].map((x, c) => x / h - dv[a][c]), ...motors.map(k => k === a ? 1 : 0)]), closes = [];
+    const axis = m.bodies.map((b, i) => b.S.map(x => mv(rot(T[i]), x.slice(0, 3))));
+    on.forEach((k, r) => { const j = J.slice(3 * r, 3 * r + 3), slope = closing(s, gap[r], h)[1], change = s.n.map(x => tmv(j, s.n).map(y => slope * x * y)), col = c => [j[0][c], j[1][c], j[2][c]], chain = []; for (let b = s.pts[k][0]; b >= 0; b = m.bodies[b].parent) chain.push(b);
+      for (const A of chain) for (const B of chain) for (let x = 0; x < m.bodies[A].n; x++) for (let y = 0; y < m.bodies[B].n; y++) { // column a of the Jacobian, when joint b moves
+        const a = m.bodies[A].at + x, b = m.bodies[B].at + y, H = B <= A ? cross(axis[B][y], col(a)) : cross(axis[A][x], col(b)); rhs[a][b] += dot(f[k], H); for (let e = 0; e < 3; e++) change[e][b] -= H[e] * v1[a]; }
+      change.forEach(c => closes.push([...c, ...new Array(cols - n).fill(0)])); });
+    const loose = tr(cholSolve(M, tr(rhs))).map(r => scale(r, h)), dF = J.length ? tr(cholSolve(S, tr(sum(closes, mul(J, loose), -1)))) : [], dv1 = J.length ? sum(loose, mul(tr(Mi), dF)) : loose, dq1 = dv1.map((r, a) => { const o = scale(r, h); o[a] += 1; return o; });
+    for (const b of m.bodies) if (b.free) { const t = scale(v1.slice(b.at, b.at + 6), h), e = Ad(exp6(scale(t, -1))); mul(rightJacobian(t), dv1.slice(b.at, b.at + 6)).forEach((r, a) => { const o = scale(r, h); for (let c = 0; c < 6; c++) o[b.at + c] += e[a][c]; dq1[b.at + a] = o; }); }
+    const both = [...dq1, ...dv1]; out.A = both.map(r => r.slice(0, 2 * n)); out.B = both.map(r => r.slice(2 * n)); out.C = zeros(3 * s.pts.length, cols); on.forEach((k, r) => { for (let e = 0; e < 3; e++) out.C[3 * k + e] = dF[3 * r + e]; }); return out;
+  }
+  const outside = (f, n, mu) => { const along = dot(f, n), t = add(f, n, -along), size = Math.hypot(...t); return size <= mu * along ? [0, [0, 0, 0]] : [size - mu * along, add(scale(t, size ? 1 / size : 0), n, -mu)]; };
+
   function stateError(m, q, v, g) { // with its derivative
     const e = [], J = eye(2 * m.nv);
     m.bodies.forEach((b, i) => { if (b.free) { const x = log6(mul(inv(g.q[i]), q[i])); e.push(...x); inverse(rightJacobian(x)).forEach((r, a) => r.forEach((y, c) => { J[b.at + a][b.at + c] = y; })); } else e.push(q[i] - g.q[i]); });
@@ -67,22 +100,27 @@
     return [x, free];
   }
 
-  // task = {m, motors, goal(i) -> {q, v, u}, running, final, effort, low, high, h}; a motion is {q, v, u, cost}
+  // task = {m, motors, goal(i) -> {q, v, u}, running, final, effort, low, high, h}, and `schedule` for a robot on the ground; a motion is {q, v, u, cost}
   const torque = (task, u) => { const tau = new Array(task.m.nv).fill(0); task.motors.forEach((k, i) => { tau[k] = u[i]; }); return tau; };
   const weigh = (w, e) => { let s = 0; for (let i = 0; i < e.length; i++) s += w[i] * e[i] * e[i]; return s; };
-  function rollout(task, old, k, K, t = 0) {
-    const { m, h } = task, N = old.u.length, o = { q: [old.q[0]], v: [old.v[0]], u: [], cost: 0 };
+  const advance = (task, q, v, u, i) => { const s = task.schedule; if (!s) return [...rk4(task.m, q, v, task.h, torque(task, u)), 0];
+    const o = heldStep(task.m, q, v, torque(task, u), task.h, s, i); return [o.q, o.v, task.h * s.weight / 2 * o.f.reduce((c, f) => c + outside(f, s.n, s.mu)[0] ** 2, 0)]; };
+  function rollout(task, old, k, K, t = 0, from = old) {
+    const { m, h } = task, N = old.u.length, o = { q: [from.q[0]], v: [from.v[0]], u: [], cost: 0 };
     for (let i = 0; ; i++) { const g = task.goal(i), e = errorOnly(m, o.q[i], o.v[i], g); if (i === N) { o.cost += weigh(task.final, e) / 2; return o; }
       let u = old.u[i]; if (k) u = add(add(u, k[i], t), mv(K[i], errorOnly(m, o.q[i], o.v[i], { q: old.q[i], v: old.v[i] }))); u = clip(u, task.low, task.high); o.u.push(u);
-      o.cost += h / 2 * (weigh(task.running, e) + weigh(task.effort, add(u, g.u, -1))); const [q, v] = rk4(m, o.q[i], o.v[i], h, torque(task, u));
+      o.cost += h / 2 * (weigh(task.running, e) + weigh(task.effort, add(u, g.u, -1))); const [q, v, more] = advance(task, o.q[i], o.v[i], u, i); o.cost += more;
       if (!v.every(x => Math.abs(x) < 1e9)) { o.cost = Infinity; return o; } o.q.push(q); o.v.push(v); }
   }
-  const linearised = (task, now) => now.u.map((u, i) => stepDerivatives(task.m, now.q[i], now.v[i], torque(task, u), task.h, task.motors));
+  const linearised = (task, now) => now.u.map((u, i) => { const s = task.schedule, tau = torque(task, u); if (!s) return stepDerivatives(task.m, now.q[i], now.v[i], tau, task.h, task.motors);
+    const o = heldStep(task.m, now.q[i], now.v[i], tau, task.h, s, i, task.motors), r = [], D = [], c = Math.sqrt(task.h * s.weight); // cone cost as rows of a residual
+    o.f.forEach((f, k) => { const [x, g] = outside(f, s.n, s.mu); if (x) { r.push(c * x); D.push(tmv(o.C.slice(3 * k, 3 * k + 3), g).map(y => c * y)); } }); return [o.A, o.B, r, D]; });
   function backward(task, now, mats, damping) {
     const N = now.u.length, nx = 2 * task.m.nv, k = [], K = [], h = task.h, state = (i, w) => { const [e, J] = stateError(task.m, now.q[i], now.v[i], task.goal(i)), WJ = J.map((r, a) => scale(r, w[a])); return [mul(tr(J), WJ), tmv(WJ, e)]; };
     let [P, p] = state(N, task.final);
     for (let i = N - 1; i >= 0; i--) { const [A, B] = mats[i], g = task.goal(i), At = tr(A), Bt = tr(B), PA = mul(P, A); let [Qxx, Qx] = state(i, scale(task.running, h));
       Qx = add(Qx, mv(At, p)); Qxx = sum(Qxx, mul(At, PA)); const Qux = mul(Bt, PA), Quu = mul(Bt, mul(P, B)), Qu = add(mv(Bt, p), add(now.u[i], g.u, -1).map((x, c) => h * task.effort[c] * x)); Quu.forEach((r, c) => { r[c] += h * task.effort[c]; });
+      const [, , res = [], D = []] = mats[i]; D.forEach((d, e) => { Qx = add(Qx, d, res[e]); for (let a = 0; a < nx; a++) for (let c = 0; c < nx; c++) Qxx[a][c] += d[a] * d[c]; Qu.forEach((_, a) => { const y = d[nx + a]; Qu[a] += y * res[e]; for (let c = 0; c < nx; c++) Qux[a][c] += y * d[c]; for (let c = 0; c < Qu.length; c++) Quu[a][c] += y * d[nx + c]; }); });
       const H = Quu.map((r, a) => r.map((x, c) => x + (a === c ? damping : 0))), [ki, free] = boxQp(H, Qu, add(task.low, now.u[i], -1), add(task.high, now.u[i], -1)), G = zeros(ki.length, nx);
       if (free.length) cholSolve(pick(H, free), tr(free.map(f => scale(Qux[f], -1)))).forEach((c, j) => c.forEach((x, a) => { G[free[a]][j] = x; }));
       k[i] = ki; K[i] = G; const Gt = tr(G), GQ = mul(Gt, Qux); p = add(add(Qx, mv(Gt, add(mv(Quu, ki), Qu))), tmv(Qux, ki)); P = sum(sum(Qxx, mul(Gt, mul(Quu, G))), sum(GQ, tr(GQ))); P = P.map((r, a) => r.map((x, c) => (x + P[c][a]) / 2)); }
@@ -91,7 +129,7 @@
   // One iteration of iLQR. memory = {damping} lives between calls. Returns the better motion, or the same one when nothing helps.
   function ilqrStep(task, now, memory) { const mats = linearised(task, now);
     while (memory.damping < 1e6) { const [k, K] = backward(task, now, mats, memory.damping);
-      for (let t = 1; t > 1e-4; t /= 2) { const next = rollout(task, now, k, K, t); if (next.cost < now.cost) { memory.damping = memory.damping > 1e-6 ? memory.damping / 10 : 0; return next; } }
+      for (let t = 1; t > 1e-4; t /= 2) { const next = rollout(task, now, k, K, t); if (next.cost < now.cost) { memory.damping = memory.damping > 1e-6 ? memory.damping / 10 : 0; memory.K = K; return next; } }
       memory.damping = Math.max(10 * memory.damping, 1e-6); }
     return now; }
   const gains = (task, now) => backward(task, now, linearised(task, now), 0)[1];
@@ -100,5 +138,12 @@
   // One tick: [control to apply, plan for the next tick, the motion it expects]
   function mpc(task, q, v, plan, iters) { const now = ilqr(task, q, v, plan, iters); return [now.u[0], [...now.u.slice(1), now.u.at(-1)], now]; }
 
-  Object.assign(RBD, { log6, rneaDerivatives, stepDerivatives, boxQp, rollout, ilqrStep, gains, ilqr, mpc });
+  // The same for a robot on its feet. The plan is controls at first, then {q, v, u, K} so that it keeps its feedback.
+  function mpcOnGround(task, q, v, plan, iters) {
+    let now = plan.K ? rollout(task, plan, plan.u.map(u => u.map(() => 0)), plan.K, 0, { q: [q], v: [v] }) : rollout(task, { q: [q], v: [v], u: plan }); const memory = { damping: 0, K: plan.K };
+    if (!(now.cost < Infinity)) return null; for (let i = 0; i < iters; i++) { const next = ilqrStep(task, now, memory), done = now.cost - next.cost < 1e-7 * now.cost; now = next; if (done) break; }
+    const later = x => [...x.slice(1), x.at(-1)], K = memory.K; return [now.u[0], { q: later(now.q), v: later(now.v), u: [...now.u.slice(1), clip(task.goal(now.u.length).u, task.low, task.high)], K: [...K.slice(1), K[0].map(r => r.map(() => 0))] }, now];
+  }
+
+  Object.assign(RBD, { heldAccel, heldStep, mpcOnGround, log6, rneaDerivatives, stepDerivatives, boxQp, rollout, ilqrStep, gains, ilqr, mpc });
 }

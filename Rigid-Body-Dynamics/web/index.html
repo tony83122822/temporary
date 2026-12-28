@@ -15,7 +15,7 @@
 <p class="note">A handle in free fall, spun about its middle axis. It flips by itself, over and over. Lecture 5 explains why in four lines.</p></div></div>
 <div class="wrap home"><h2>One idea carries the course</h2>
 <p>A rotating body obeys <span class="m">\dot x=\hat\omega x</span>, a linear system with a matrix exponential for its solution. Extend it with translation and you have the motion of a joint. Multiply one exponential per joint and you have a robot. Differentiate and you get velocities, then Newton–Euler dynamics. Multiply by one more exponential and you have a time step.</p>
-<div id="toc"><div class="part"><h3>The language of motion</h3><ol start="1"><li value="1"><a href="#l1"><b>Rotations as a matrix exponential</b><span>A spinning body obeys a linear differential equation, so its solution is a matrix exponential you already know from control.</span></a></li><li value="2"><a href="#l2"><b>Rigid motions, twists and screws</b><span>Adding translation to the exponential gives every rigid motion as a rotation about, and a slide along, one line.</span></a></li><li value="3"><a href="#l3"><b>The Lie algebra: calculus on curved spaces</b><span>The bracket measures how much two motions fail to commute, and that single quantity supplies every correction term in dynamics.</span></a></li><li value="4"><a href="#l4"><b>Product of exponentials</b><span>The pose of any robot link is a product of one exponential per joint, and its Jacobian can be read off the same product.</span></a></li></ol></div><div class="part"><h3>Dynamics</h3><ol start="5"><li value="5"><a href="#l5"><b>Newton–Euler for one rigid body</b><span>Only a force can change momentum in the world frame; writing that sentence in the body frame gives the whole equation of motion.</span></a></li><li value="6"><a href="#l6"><b>Recursive Newton–Euler: inverse dynamics</b><span>Two sweeps along the robot, velocities out and forces in, give the joint torques for any motion in time proportional to the number of joints.</span></a></li><li value="7"><a href="#l7"><b>Forward dynamics: composite and articulated bodies</b><span>Simulation needs acceleration from torque, and the mass matrix never has to be inverted to get it.</span></a></li><li value="8"><a href="#l8"><b>Time integration on Lie groups</b><span>Integrate in the flat algebra, step on the curved group, and choose the scheme by which errors you can live with.</span></a></li></ol></div><div class="part"><h3>Contact and friction</h3><ol start="9"><li value="9"><a href="#l9"><b>Contact: unilateral constraints and impulses</b><span>Contact turns one linear solve per step into a small optimisation problem over forces that can push but never pull.</span></a></li><li value="10"><a href="#l10"><b>Friction: cones, solvers and their trade-offs</b><span>Coulomb friction is not the gradient of any energy, so every fast simulator chooses which physical law to bend.</span></a></li></ol></div><div class="part"><h3>Control</h3><ol start="11"><li value="11"><a href="#l11"><b>Control laws from the dynamics algorithms</b><span>Every classic robot control law is one or two calls to the functions you have already written.</span></a></li><li value="12"><a href="#l12"><b>Optimal control on the manifold and through contact</b><span>Linearise in the tangent space and LQR works unchanged; treat contact forces as decision variables and balance becomes a small convex program.</span></a></li><li value="13"><a href="#l13"><b>Capstone: assembling the framework</b><span>Twelve lectures fit in about 500 lines of Python, enough to stand a quadruped on frictional ground.</span></a></li></ol></div></div>
+<div id="toc"><div class="part"><h3>The language of motion</h3><ol start="1"><li value="1"><a href="#l1"><b>Rotations as a matrix exponential</b><span>A spinning body obeys a linear differential equation, so its solution is a matrix exponential you already know from control.</span></a></li><li value="2"><a href="#l2"><b>Rigid motions, twists and screws</b><span>Adding translation to the exponential gives every rigid motion as a rotation about, and a slide along, one line.</span></a></li><li value="3"><a href="#l3"><b>The Lie algebra: calculus on curved spaces</b><span>The bracket measures how much two motions fail to commute, and that single quantity supplies every correction term in dynamics.</span></a></li><li value="4"><a href="#l4"><b>Product of exponentials</b><span>The pose of any robot link is a product of one exponential per joint, and its Jacobian can be read off the same product.</span></a></li></ol></div><div class="part"><h3>Dynamics</h3><ol start="5"><li value="5"><a href="#l5"><b>Newton–Euler for one rigid body</b><span>Only a force can change momentum in the world frame; writing that sentence in the body frame gives the whole equation of motion.</span></a></li><li value="6"><a href="#l6"><b>Recursive Newton–Euler: inverse dynamics</b><span>Two sweeps along the robot, velocities out and forces in, give the joint torques for any motion in time proportional to the number of joints.</span></a></li><li value="7"><a href="#l7"><b>Forward dynamics: composite and articulated bodies</b><span>Simulation needs acceleration from torque, and the mass matrix never has to be inverted to get it.</span></a></li><li value="8"><a href="#l8"><b>Time integration on Lie groups</b><span>Integrate in the flat algebra, step on the curved group, and choose the scheme by which errors you can live with.</span></a></li></ol></div><div class="part"><h3>Contact and friction</h3><ol start="9"><li value="9"><a href="#l9"><b>Contact: unilateral constraints and impulses</b><span>Contact turns one linear solve per step into a small optimisation problem over forces that can push but never pull.</span></a></li><li value="10"><a href="#l10"><b>Friction: cones, solvers and their trade-offs</b><span>Coulomb friction is not the gradient of any energy, so every fast simulator chooses which physical law to bend.</span></a></li></ol></div><div class="part"><h3>Control</h3><ol start="11"><li value="11"><a href="#l11"><b>Control laws from the dynamics algorithms</b><span>Every classic robot control law is one or two calls to the functions you have already written.</span></a></li><li value="12"><a href="#l12"><b>Optimal control on the manifold and through contact</b><span>Linearise in the tangent space and LQR works unchanged; treat contact forces as decision variables and balance becomes a small convex program.</span></a></li><li value="13"><a href="#l13"><b>Capstone: assembling the framework</b><span>Twelve lectures fit in about 1000 lines of Python, enough to make a quadruped stand and trot on frictional ground.</span></a></li></ol></div></div>
 <h2>How each idea becomes part of the simulator</h2>
 <div class="tbl"><table class="stack"><thead><tr><th>Idea</th><th>What it does in the code</th><th>File</th></tr></thead><tbody>
 <tr><td>Exponential, logarithm</td><td>Move poses and measure pose error, with no drift and no gimbal lock</td><td><code>lie.py</code></td></tr>
@@ -965,6 +965,70 @@ def detect(model, q, points, plane, margin=0.01):
 <p>Solve for <span class="nw"><span class="m">u_n^+</span>:</span></p>
 <div class="mm">u_n^++R\,f_n+\frac{\beta}{h}\varphi=0,\qquad R=\frac1{h^2k+hd},\qquad \beta=\frac{hk}{hk+d}.</div>
 <p>So a spring-damper contact adds <span class="m">R</span> to the diagonal of <span class="m">A</span> and sets the Baumgarte factor. The two numbers that engines expose as &quot;softness&quot; and &quot;error reduction&quot; are a stiffness and a damping in disguise. Regularising also makes <span class="m">A+R</span> positive definite, so the forces become unique.</p>
+<h2>When you already know what sticks</h2>
+<p>Sometimes nothing has to be decided: a hand hangs from a hook, a foot stands on the floor and will stay there. Then there is no <span class="nw"><span class="m">\perp</span>,</span> only an equation. The point <span class="m">x</span> of the body has zero acceleration, and the force is whatever achieves that:</p>
+<aside><div class="mm">M\ddot q+b=\tau+J^\top\lambda,\qquad J\ddot q+\dot J\dot q=0</div>
+</aside><p>Eliminating <span class="m">\ddot q</span> gives <span class="m">A\lambda=-J M^{-1}(\tau-b)-\dot J\dot q</span> with the Delassus matrix from above. Building <span class="m">M</span> and <span class="m">A</span> is wasteful for a long chain, though. ABA (lecture 7) never built <span class="nw"><span class="m">M</span>.</span> Can it hold points too?</p>
+<p>It can, with a trick you could do in a workshop. <strong>Bolt a very heavy mass <span class="m">m_b</span> to the point</strong> and carry its weight. Heavy things hardly accelerate, so the point almost stays. To ABA this is only a changed inertia of one body. What the mass still accelerates, <span class="nw"><span class="m">a_x</span>,</span> tells you the force it exerts on the robot, <span class="nw"><span class="m">-m_ba_x</span>.</span> Now take that force as known, apply it, and run the sweep again. The mass has less left to do:</p>
+<div class="mm">\lambda\leftarrow\lambda-m_b\,a_x,\qquad a_x^{\text{new}}=(I+m_bA)^{-1}a_x.</div>
+<p>With <span class="m">m_b</span> equal to 100 times the robot&#39;s mass, the error falls by a factor of a hundred or more in every round for a typical point, and a few rounds reach rounding error. The result is exact: when <span class="m">a_x=0</span> the mass exerts nothing, and it does not matter that it was there.</p>
+<div class="code"><div class="cap"><span>rbd/held.py</span><button type="button" class="copy">Copy</button></div><pre>def held_aba(model, q, v, tau, points, want=None, rounds=30):
+    <i>"""Forward dynamics with points held in place, by whatever force that takes. O(bodies + points).
+
+    Returns the acceleration and the world force on every point. `want` asks for other
+    accelerations of the points than zero.
+    """</i>
+    want = np.zeros((len(points), 3)) if want is None else want
+    ballast = 100 * sum(b.G[5, 5] for b in model.bodies)
+    T, bodies = fk(model, q), list(model.bodies)
+    for i, r in points:                                      <i># bolt a heavy mass to every point</i>
+        bodies[i] = replace(bodies[i], G=bodies[i].G + spatial_inertia(ballast, np.zeros((3, 3)), r))
+    heavy, f, last = Model(bodies, model.gravity), np.zeros((len(points), 3)), np.inf
+    for _ in range(rounds):
+        wrench = [np.zeros(6) for _ in bodies]
+        for (i, r), push in zip(points, f + ballast * (want - model.gravity)):
+            push = T[i][:3, :3].T @ push                     <i># carry the mass, and f on top</i>
+            wrench[i] += np.r_[np.cross(r, push), push]
+        a = aba(heavy, q, v, tau, wrench)
+        miss = point_accelerations(model, q, v, a, points) - want
+        f = f - ballast * miss                               <i># what the mass still did becomes force</i>
+        size = np.abs(miss).max(initial=0)
+        if size &lt; 1e-12 * (1 + np.abs(want).max(initial=0)) or size &gt; .9 * last:
+            break
+        last = size
+    return a, f</pre></div>
+<p>An optimiser would call this the method of multipliers: the mass is a penalty, <span class="m">\lambda</span> the multiplier. It is also the soft contact of the previous section, with the softness <span class="m">R</span> removed round by round. Two benefits follow. The cost grows linearly with bodies and points. And points that repeat each other, like the fourth leg of a table, cause no trouble: <span class="m">A</span> is singular, but <span class="m">I+m_bA</span> never is, and the forces come out shared evenly instead of infinite. <a href="https://simple-robotics.github.io/publications/constrainedABA">Sathya and Carpentier</a> develop the full algorithms, which factor the inertias once and repeat only the cheap part of the sweep. In C++ this takes:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Robot</th>
+<th>Free</th>
+<th>Held</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Quadruped, four feet</td>
+<td>11 µs</td>
+<td>19 µs</td>
+</tr>
+<tr>
+<td>Chain of 16 rods, last one held</td>
+<td>12 µs</td>
+<td>23 µs</td>
+</tr>
+<tr>
+<td>Chain of 64 rods, last one held</td>
+<td>47 µs</td>
+<td>84 µs</td>
+</tr>
+</tbody></table></div>
+<figure class="demo" data-demo="hooks" data-label="A chain of rods hanging between two hooks, with an arrow for the force of the right hook"><figcaption>The left end is the first joint of the chain, the right end is a held point. Wait until the chain comes to rest: the hook then carries half the weight and also pulls sideways. Then let go.</figcaption></figure>
+<p>Two things the equation does <strong>not</strong> do:</p>
+<ul>
+<li>It removes the acceleration of the point, not its velocity. If the point moves when you grab it, it keeps moving. Stop it first with an impulse, <span class="nw"><span class="m">A f=-J\dot q</span>,</span> which is the impact of this lecture with <span class="nw"><span class="m">e=0</span>.</span></li>
+<li>It does not see position errors, so integration errors add up to a slow drift. Watch the last line of the figure. Over long times, ask for the acceleration <span class="m">-2\alpha\dot x-\alpha^2(x-x_0)</span> instead of zero, or correct the velocity as <span class="m">\beta\varphi/h</span> did.</li>
+</ul>
+<p>It also never asks whether the force is possible. A hook may pull; a floor may not. If the answer has <span class="m">\lambda_n&lt;0</span> or leaves the friction cone, the point would really have let go or slipped, and the assumption was wrong. Lecture 12 turns that around: a planner <em>chooses</em> what sticks and then keeps the forces possible.</p>
 <h2>Worked example: a rod lands on one end</h2>
 <p>A uniform rod of mass <span class="m">m</span> and length <span class="m">l</span> falls flat with speed <span class="nw"><span class="m">w</span>,</span> and one tip strikes a ledge. What impulse stops the tip? The inverse inertia at the tip is</p>
 <div class="mm">A=\frac1m+\frac{(l/2)^2}{ml^2/12}=\frac4m.</div>
@@ -982,6 +1046,10 @@ def detect(model, q, points, plane, margin=0.01):
 <li>Show that all solutions of the QP give the same <span class="nw"><span class="m">\dot q^+</span>.</span></li>
 </ol>
 <details><summary>Solution</summary><p>If <span class="m">f_1,f_2</span> are both optimal, convexity makes the cost linear between them, so <span class="nw"><span class="m">(f_1-f_2)^\top A(f_1-f_2)=0</span>.</span> That is <span class="nw"><span class="m">|M^{-1/2}J_c^\top(f_1-f_2)|^2=0</span>,</span> hence <span class="nw"><span class="m">J_c^\top f_1=J_c^\top f_2</span>.</span></p>
+</details><ol start="4">
+<li>A point mass <span class="m">m</span> is held, with no other force than gravity. Do the rounds of <code>held_aba</code> by hand with a bolted mass <span class="nw"><span class="m">m_b</span>.</span> How does the error shrink?</li>
+</ol>
+<details><summary>Solution</summary><p>Round 1 starts from <span class="nw"><span class="m">\lambda=0</span>.</span> The two masses move together, and only the weight of <span class="m">m</span> is not carried: <span class="nw"><span class="m">a=mg/(m+m_b)</span>,</span> downwards. So <span class="nw"><span class="m">\lambda=m_b\,\frac{m}{m+m_b}g</span>,</span> upwards, a little less than the weight. Next, the missing part <span class="m">mg-\lambda=\frac{m}{m+m_b}\,mg</span> is again carried by both masses. Every round multiplies the error by <span class="nw"><span class="m">\frac{m}{m+m_b}</span>,</span> about <span class="m">\frac1{100}</span> for <span class="nw"><span class="m">m_b=100m</span>.</span> This agrees with <span class="nw"><span class="m">(1+m_bA)^{-1}</span>,</span> since <span class="nw"><span class="m">A=1/m</span>.</span></p>
 </details>
 
 </article>
@@ -1443,14 +1511,14 @@ def dlqr(A, B, Q, R, h, iters=20000):
     e, J = state_error(model, qs[N], vs[N], *task.goal(N)[:2])
     P, p = J.T * task.final @ J, J.T @ (task.final * e)      <i># cost to go: dx'P dx/2 + p'dx</i>
     for i in reversed(range(N)):
-        A, B = matrices[i]
+        A, B, r, rx, ru = matrices[i]
         q_goal, v_goal, u_goal = task.goal(i)
         e, J = state_error(model, qs[i], vs[i], q_goal, v_goal)
-        Qx = h * J.T @ (task.running * e) + A.T @ p
-        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p
-        Qxx = h * J.T * task.running @ J + A.T @ P @ A
-        Qux = B.T @ P @ A
-        Quu = h * np.diag(task.effort) + B.T @ P @ B
+        Qx = h * J.T @ (task.running * e) + A.T @ p + rx.T @ r
+        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p + ru.T @ r
+        Qxx = h * J.T * task.running @ J + A.T @ P @ A + rx.T @ rx
+        Qux = B.T @ P @ A + ru.T @ rx
+        Quu = h * np.diag(task.effort) + B.T @ P @ B + ru.T @ ru
         H = Quu + damping * np.eye(m)
         k[i], free = box_qp(H, Qu, task.low - us[i], task.high - us[i])
         if free.any():                                       <i># a motor at its limit gets no feedback</i>
@@ -1594,6 +1662,85 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <li><strong>Fix the schedule:</strong> decide in advance which feet touch and when, and optimise in between. Within each mode the problem is smooth.</li>
 <li><strong>Sample:</strong> reinforcement learning and sampling-based MPC average over noise, which smooths the landscape without derivatives. This is why fast parallel simulation matters so much.</li>
 </ul>
+<h2>Planning through contact with a fixed schedule</h2>
+<p>Take the second answer seriously: we say which feet stand at which step, and iLQR finds everything else. A standing foot sticks, so one step is the held-point problem of lecture 9, written for velocities:</p>
+<div class="mm">M\,\frac{\dot q^+-\dot q}{h}+b=\tau+J^\top\lambda,\qquad J\dot q^+=n\,u^*,\qquad q^+=q\oplus h\dot q^+.</div>
+<p>Here <span class="m">u^*</span> is the normal velocity that closes the gap, <span class="m">-\varphi/h</span> above the ground and <span class="m">-\beta\varphi/h</span> below it. This is exactly the simulator&#39;s step whenever its forces stay inside their cones, and nothing in it switches between sticking, slipping and letting go. A swinging foot is simply not in the list, and at touchdown its velocity jumps, as it should.</p>
+<p><strong>Its derivative</strong> is one more linear system with the same matrices. Differentiate both equations:</p>
+<div class="mm">\begin{bmatrix}M/h&amp;-J^\top\\J&amp;0\end{bmatrix}\begin{bmatrix}d\dot q^+\\d\lambda\end{bmatrix}=\begin{bmatrix}-\dfrac{\partial\,\mathrm{ID}}{\partial q}dq+\dfrac{\partial J^\top\lambda}{\partial q}dq+\Big(\dfrac Mh-\dfrac{\partial\,\mathrm{ID}}{\partial\dot q}\Big)d\dot q+d\tau\\[2ex]n\,du^*-\dfrac{\partial J\dot q^+}{\partial q}dq\end{bmatrix}</div>
+<p>The derivatives of <span class="m">\mathrm{ID}</span> are the table above. New is only how <span class="m">J</span> changes. Column <span class="m">k</span> of <span class="m">J</span> is the velocity of the foot when joint <span class="m">k</span> turns at unit speed. Now move joint <span class="nw"><span class="m">j</span>.</span> If <span class="m">j</span> is nearer the base, it carries joint <span class="m">k</span> and the foot along, so the whole column turns with it. If <span class="m">k</span> is nearer, then <span class="m">j</span> moves only the foot, and column <span class="m">k</span> changes because the foot has a new place. Both cases are one formula: with <span class="m">a</span> the joint nearer the base and <span class="m">b</span> the other,</p>
+<div class="mm">\frac{\partial J_k}{\partial q_j}=\omega_a\times J_b.</div>
+<div class="code"><div class="cap"><span>rbd/held.py</span><button type="button" class="copy">Copy</button></div><pre>def jacobian_changes(model, q, i, J, T):
+    <i>"""H[:, k, j]: how column k of a point's Jacobian changes when joint j moves. The point is on body i."""</i>
+    H, chain = np.zeros((3, model.nv, model.nv)), []
+    while i &gt;= 0:                                            <i># from the point to the base</i>
+        chain, i = chain + [i], model.bodies[i].parent
+    for a in chain:
+        for b in chain:
+            for k in range(model.nv)[model.idx[a]]:
+                for j in range(model.nv)[model.idx[b]]:
+                    low, high = (b, j), (a, k)               <i># the joint nearer the base turns the other</i>
+                    (body, s), (_, t) = (low, high) if b &lt;= a else (high, low)
+                    axis = T[body][:3, :3] @ model.bodies[body].S[:3, s - model.idx[body].start]
+                    H[:, k, j] = np.cross(axis, J[:, t])
+    return H</pre></div>
+<p><strong>Forces must stay possible.</strong> Nothing so far stops the plan from pulling on the floor. We add a cost on the part of each force outside its cone, <span class="nw"><span class="m">r=\max(0,\,|\lambda_t|-\mu\lambda_n)</span>.</span> The linear system gave <span class="m">d\lambda</span> as well, so <span class="m">r</span> gets a gradient and joins the backward pass as one more squared error. It is a cost, not a guarantee, which is one more reason to plan with a smaller <span class="m">\mu</span> than the floor has.</p>
+<p><strong>Keep the feedback, not only the plan.</strong> The flying robot could repeat its old controls as the first guess. A robot on its feet that was pushed soon falls when it does that. Its first guess has to follow the old motion with the old gains, <span class="nw"><span class="m">u_i+K_i(x\ominus x_i)</span>,</span> and the new last step starts from torques that carry the robot&#39;s weight.</p>
+<div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre>def mpc_on_ground(model, task, q, v, plan, iters=1):
+    <i>"""mpc for a robot on its feet, which falls if it repeats old controls: the plan keeps its feedback.
+
+    Start with an array of controls. Call it with a task whose goal and schedule begin now.
+    """</i>
+    now, K, _ = ilqr(model, task, q, v, plan, iters, want_gains=False)
+    qs, vs, us = now
+    extra = np.clip(task.goal(len(us))[2], task.low, task.high)     <i># the new last step: the goal's controls</i>
+    later = [*qs[1:], qs[-1]], [*vs[1:], vs[-1]], np.vstack([us[1:], extra])
+    return us[0], (later, np.concatenate([K[1:], 0 * K[:1]]))</pre></div>
+<figure class="demo" data-demo="trot" data-label="A quadruped trots forward, with arrows for the forces on its feet and a dashed line for the planned path of its torso"><figcaption>Only the timing of the feet is given. Forces, footholds and balance come from planning 16 steps of 20 ms ahead, once per step. Push it, change the speed while it walks, then lower the ground friction to 0.2: the planner still believes in 0.4, and the robot falls. A slow computer shows this in slow motion.</figcaption></figure>
+<p>No foothold is prescribed. The cost asks for a torso that moves at constant speed and for swinging legs that bend. When a push of 80 N comes, the robot steps sideways, because that is the cheapest way to have its feet where the forces are needed.</p>
+<p>On a slippery floor, it helps to know that it is slippery:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Friction of the floor</th>
+<th>Planned with</th>
+<th>6 s without a push</th>
+<th>With 80 N for 0.1 s</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0.6</td>
+<td>0.4</td>
+<td>walks</td>
+<td>walks</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td>0.2</td>
+<td>walks</td>
+<td>falls</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>0.15</td>
+<td>walks</td>
+<td>falls</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>0.4</td>
+<td>falls</td>
+<td>falls</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>0.07</td>
+<td>falls</td>
+<td>falls</td>
+</tr>
+</tbody></table></div>
+<p>On the floor of 0.6 it also survives a push of 110 N, and falls at 120 N. The complete program is <a href="https://github.com/tony83122822/temporary/blob/main/Rigid-Body-Dynamics/examples/quadruped_trot.py"><code>examples/quadruped_trot.py</code></a>. <a href="https://arxiv.org/abs/1909.04947">Crocoddyl</a> is a library built on this idea.</p>
+<p>The price is in the first sentence. A foot that touches down too early, or on a step that nobody announced, is outside the plan, and only the next tick can react. Choosing the schedule itself is a harder problem, with discrete choices.</p>
 <h2>Exercises</h2>
 <ol>
 <li>Show that the acrobot linearisation is consistent with <span class="m">M\ddot\delta=-\partial g/\partial q\,\delta</span>, using <span class="m">M=\begin{bmatrix}2.667&amp;0.833\\0.833&amp;0.333\end{bmatrix}</span>.</li>
@@ -1621,12 +1768,21 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <li>The robot in the MPC demo can thrust with 1.3 times its weight. From upside down, it falls below the floor. Why does a larger limit help so much?</li>
 </ol>
 <details><summary>Solution</summary><p>While it turns over it falls freely for a time <span class="m">t</span> and gains the speed <span class="nw"><span class="m">gt</span>.</span> To stop, it has only the thrust above its weight: a deceleration of <span class="nw"><span class="m">0.3g</span>,</span> which takes a distance <span class="nw"><span class="m">\frac{(gt)^2}{2\cdot0.3g}</span>.</span> At 2.5 times its weight the deceleration is <span class="m">1.5g</span> and the distance five times shorter.</p>
+</details><ol start="7">
+<li>Check <span class="m">\partial J_k/\partial q_j=\omega_a\times J_b</span> on the two-rod chain, both rods of length <span class="nw"><span class="m">l</span>,</span> for the tip and the case <span class="nw"><span class="m">j=1,k=2</span>,</span> then <span class="nw"><span class="m">j=2,k=1</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p>Both hinges have the same axis <span class="nw"><span class="m">\omega</span>.</span> With <span class="m">r_2</span> the vector from the elbow to the tip, <span class="m">J_2=\omega\times r_2</span> and <span class="nw"><span class="m">J_1=\omega\times(r_1+r_2)</span>,</span> where <span class="m">r_1</span> is the upper rod.</p>
+<p>Turning joint 1 turns <span class="nw"><span class="m">r_2</span>,</span> so <span class="m">dr_2=\omega\times r_2</span> and <span class="m">\partial J_2/\partial q_1=\omega\times(\omega\times r_2)=\omega\times J_2</span>: the axis of joint 1 times the column of joint 2. Turning joint 2 leaves <span class="m">r_1</span> and also turns <span class="nw"><span class="m">r_2</span>,</span> so <span class="m">\partial J_1/\partial q_2=\omega\times(\omega\times r_2)</span>, the same vector. That is no accident: <span class="m">J</span> is itself the derivative of the tip position, and here second derivatives commute.</p>
+</details><ol start="8">
+<li>A robot of mass <span class="m">m</span> trots with two feet on the ground at a time, or four, each phase planned with <span class="nw"><span class="m">\mu=0.4</span>.</span> It is pushed sideways with a force <span class="m">F</span> for a time <span class="nw"><span class="m">t</span>.</span> How long must it take, at least, to stop the sideways motion after the push? Use <span class="m">m=12.8</span> kg, <span class="m">F=80</span> N, <span class="m">t=0.1</span> s.</li>
+</ol>
+<details><summary>Solution</summary><p>Suppose the feet did nothing during the push. It leaves the momentum <span class="m">Ft=8</span> N s, a speed of <span class="m">0.63</span> m/s. The ground can push back with at most <span class="m">\mu mg=50</span> N, however many feet share the weight, so it takes at least <span class="m">8/50=0.16</span> s: eight steps of the plan. A horizon much shorter than that cannot see the robot stop.</p>
 </details>
 
 </article>
 <nav class="step wrap" aria-label="Next and previous lecture"><a href="#l11"><small>Previous</small>Control laws from the dynamics algorithms</a><a href="#l13" class="nx"><small>Next</small>Capstone: assembling the framework</a></nav></section>
 <section class="view" id="l13" data-title="Capstone: assembling the framework" hidden>
-<div class="top"><div class="wrap"><p class="num">Lecture 13 of 13</p><h1>Capstone: assembling the framework</h1><p class="lead">Twelve lectures fit in about 500 lines of Python, enough to stand a quadruped on frictional ground.</p></div></div>
+<div class="top"><div class="wrap"><p class="num">Lecture 13 of 13</p><h1>Capstone: assembling the framework</h1><p class="lead">Twelve lectures fit in about 1000 lines of Python, enough to make a quadruped stand and trot on frictional ground.</p></div></div>
 <article class="wrap">
 <h2>The architecture</h2>
 <figure>
@@ -1719,7 +1875,7 @@ def dlqr(A, B, Q, R, h, iters=20000):
 <li>Warm-start the contact solver with the previous step&#39;s impulses and measure the sweeps saved.</li>
 <li>Swing up the acrobot by pumping energy, then hand over to the LQR. Compare the torque it needs with the iLQR plan of lecture 12.</li>
 <li>Replace projected Gauss–Seidel with a Newton method on the regularised convex problem, and compare on a tall stack.</li>
-<li>Make the quadruped trot: alternate diagonal foot pairs and plan the swing feet.</li>
+<li>Make the trot of lecture 12 turn, then change its schedule to a walk, with three feet on the ground at any time.</li>
 </ol>
 <p><strong>Reading</strong></p>
 <ul>
@@ -2369,10 +2525,147 @@ def dlqr(A, B, Q, R, h, iters=20000):
         if np.abs(Pn - P).max() &lt; 1e-9 * np.abs(Pn).max():
             break
         P = Pn
-    return K</pre></div></details><details class="src"><summary>rbd/trajopt.py</summary><div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Iterative LQR with control limits, and model predictive control on top of it."""</i>
+    return K</pre></div></details><details class="src"><summary>rbd/held.py</summary><div class="code"><div class="cap"><span>rbd/held.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Points that are held: forward dynamics, one time step, and its derivatives when it is known what sticks."""</i>
+from dataclasses import dataclass, replace
+import numpy as np
+from .contact import Plane, contact_jacobian
+from .derivatives import right_jacobian, rnea_derivatives
+from .dynamics import aba, crba, fk, joint_transforms
+from .lie import Ad, ad, exp6, inv
+from .model import Model, spatial_inertia
+
+
+def point_accelerations(model, q, v, a, points):
+    <i>"""World acceleration of points given as (body, position in the body frame)."""</i>
+    V, A = [], []
+    for i, (b, T) in enumerate(zip(model.bodies, joint_transforms(model, q))):
+        X, vJ = Ad(inv(T)), b.S @ v[model.idx[i]]
+        V.append(vJ if b.parent &lt; 0 else X @ V[b.parent] + vJ)
+        A.append((0 if b.parent &lt; 0 else X @ A[b.parent]) + b.S @ a[model.idx[i]] + ad(V[i]) @ vJ)
+    T, out = fk(model, q), []
+    for i, r in points:
+        w, u = V[i][:3], V[i][3:]
+        out.append(T[i][:3, :3] @ (A[i][3:] + np.cross(A[i][:3], r) + np.cross(w, u + np.cross(w, r))))
+    return np.array(out).reshape(-1, 3)
+
+
+def held_aba(model, q, v, tau, points, want=None, rounds=30):
+    <i>"""Forward dynamics with points held in place, by whatever force that takes. O(bodies + points).
+
+    Returns the acceleration and the world force on every point. `want` asks for other
+    accelerations of the points than zero.
+    """</i>
+    want = np.zeros((len(points), 3)) if want is None else want
+    ballast = 100 * sum(b.G[5, 5] for b in model.bodies)
+    T, bodies = fk(model, q), list(model.bodies)
+    for i, r in points:                                      <i># bolt a heavy mass to every point</i>
+        bodies[i] = replace(bodies[i], G=bodies[i].G + spatial_inertia(ballast, np.zeros((3, 3)), r))
+    heavy, f, last = Model(bodies, model.gravity), np.zeros((len(points), 3)), np.inf
+    for _ in range(rounds):
+        wrench = [np.zeros(6) for _ in bodies]
+        for (i, r), push in zip(points, f + ballast * (want - model.gravity)):
+            push = T[i][:3, :3].T @ push                     <i># carry the mass, and f on top</i>
+            wrench[i] += np.r_[np.cross(r, push), push]
+        a = aba(heavy, q, v, tau, wrench)
+        miss = point_accelerations(model, q, v, a, points) - want
+        f = f - ballast * miss                               <i># what the mass still did becomes force</i>
+        size = np.abs(miss).max(initial=0)
+        if size &lt; 1e-12 * (1 + np.abs(want).max(initial=0)) or size &gt; .9 * last:
+            break
+        last = size
+    return a, f
+
+
+@dataclass
+class Schedule:
+    <i>"""Which points stand on the plane at which step, decided in advance."""</i>
+    points: list
+    plane: Plane             <i># its mu is what the planner may use</i>
+    standing: object         <i># standing(i) gives one bool per point for step i</i>
+    weight: float = 0.2      <i># cost per second and N^2 of a force outside its cone</i>
+    beta: float = 0.2
+
+
+def closing(schedule, gap, h):
+    <i>"""The normal velocity that a standing point gets, and its derivative by the gap."""</i>
+    rate = -(1 if gap &gt; 0 else schedule.beta) / h
+    return rate * gap, rate
+
+
+def held_step(model, q, v, tau, h, schedule, i):
+    <i>"""simulate.step when it is known that the points standing at step i stick. Returns q, v, world forces."""</i>
+    on = np.flatnonzero(schedule.standing(i))
+    points, T, n = [schedule.points[k] for k in on], fk(model, q), schedule.plane.normal
+    want = []
+    for b, r in points:                                      <i># J a = (new velocity - J v) / h</i>
+        gap = n @ (T[b][:3, :3] @ r + T[b][:3, 3]) - schedule.plane.offset
+        want.append((n * closing(schedule, gap, h)[0] - contact_jacobian(model, q, b, r, np.eye(3), T[b]) @ v) / h)
+    want = np.array(want).reshape(-1, 3) + point_accelerations(model, q, v, np.zeros(model.nv), points)
+    a, held = held_aba(model, q, v, tau, points, want)
+    f = np.zeros((len(schedule.points), 3))
+    f[on] = held
+    v = v + h * a
+    return model.integrate(q, h * v), v, f
+
+
+def jacobian_changes(model, q, i, J, T):
+    <i>"""H[:, k, j]: how column k of a point's Jacobian changes when joint j moves. The point is on body i."""</i>
+    H, chain = np.zeros((3, model.nv, model.nv)), []
+    while i &gt;= 0:                                            <i># from the point to the base</i>
+        chain, i = chain + [i], model.bodies[i].parent
+    for a in chain:
+        for b in chain:
+            for k in range(model.nv)[model.idx[a]]:
+                for j in range(model.nv)[model.idx[b]]:
+                    low, high = (b, j), (a, k)               <i># the joint nearer the base turns the other</i>
+                    (body, s), (_, t) = (low, high) if b &lt;= a else (high, low)
+                    axis = T[body][:3, :3] @ model.bodies[body].S[:3, s - model.idx[body].start]
+                    H[:, k, j] = np.cross(axis, J[:, t])
+    return H
+
+
+def held_step_derivatives(model, q, v, tau, h, schedule, i):
+    <i>"""held_step with its matrices: dx' = A dx + B dtau, and df = C (dq, dv, dtau) for the forces."""</i>
+    n, (q1, v1, f) = model.nv, held_step(model, q, v, tau, h, schedule, i)
+    on, T, M, normal = np.flatnonzero(schedule.standing(i)), fk(model, q), crba(model, q), schedule.plane.normal
+    dq, dv = rnea_derivatives(model, q, v, (v1 - v) / h)
+    rhs = np.hstack([-dq, M / h - dv, np.eye(n)])            <i># M dv1 / h - J' df = rhs</i>
+    J, closes = np.zeros((0, n)), np.zeros((0, 3 * n))       <i># J dv1 = closes</i>
+    for k in on:
+        b, r = schedule.points[k]
+        Jk = contact_jacobian(model, q, b, r, np.eye(3), T[b])
+        H = jacobian_changes(model, q, b, Jk, T)
+        gap = normal @ (T[b][:3, :3] @ r + T[b][:3, 3]) - schedule.plane.offset
+        rhs[:, :n] += np.einsum("a,akj-&gt;kj", f[k], H)
+        change = closing(schedule, gap, h)[1] * np.outer(normal, normal @ Jk) - np.einsum("akj,k-&gt;aj", H, v1)
+        J, closes = np.vstack([J, Jk]), np.vstack([closes, np.hstack([change, np.zeros((3, 2 * n))])])
+    free, MiJt = h * np.linalg.solve(M, rhs), h * np.linalg.solve(M, J.T)
+    S = J @ MiJt
+    df = np.linalg.solve(S + 1e-10 * np.trace(S) * np.eye(len(S)), closes - J @ free) if len(on) else closes
+    dv1 = free + MiJt @ df
+    dq1 = h * dv1 + np.eye(n, 3 * n)
+    for b, s in zip(model.bodies, model.idx):
+        if b.free:
+            dq1[s] = Ad(exp6(-h * v1[s])) @ np.eye(n, 3 * n)[s] + right_jacobian(h * v1[s]) @ (h * dv1[s])
+    C = np.zeros((3 * len(f), 3 * n))
+    for row, k in enumerate(on):
+        C[3 * k:3 * k + 3] = df[3 * row:3 * row + 3]
+    both = np.vstack([dq1, dv1])
+    return both[:, :2 * n], both[:, 2 * n:], C, f
+
+
+def outside_cone(f, normal, mu):
+    <i>"""How far a force is outside its friction cone, |tangent| - mu * normal part, or 0; and the slope by f."""</i>
+    along = normal @ f
+    tangent = f - along * normal
+    size = np.linalg.norm(tangent)
+    if size &lt;= mu * along:
+        return 0.0, np.zeros(3)
+    return size - mu * along, (tangent / size if size else 0 * f) - mu * normal</pre></div></details><details class="src"><summary>rbd/trajopt.py</summary><div class="code"><div class="cap"><span>rbd/trajopt.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Iterative LQR with control limits, and model predictive control on top of it, in the air and on the ground."""</i>
 from dataclasses import dataclass
 import numpy as np
 from .derivatives import right_jacobian, step_derivatives
+from .held import held_step, held_step_derivatives, outside_cone
 from .lie import inv, log6
 from .simulate import rkmk4
 
@@ -2391,11 +2684,32 @@ class Task:
     low: np.ndarray
     high: np.ndarray
     h: float
+    schedule: object = None  <i># a held.Schedule: the step is then held_step instead of rkmk4</i>
 
     def torque(self, model, u):
         tau = np.zeros(model.nv)
         tau[self.motors] = u
         return tau
+
+    def step(self, model, q, v, u, i):
+        <i>"""The state after step i, and the cost of contact forces outside their cones."""</i>
+        tau, s = self.torque(model, u), self.schedule
+        if s is None:
+            return *rkmk4(model, q, v, lambda *_: tau, self.h), 0.0
+        q, v, f = held_step(model, q, v, tau, self.h, s, i)
+        return q, v, self.h * s.weight / 2 * sum(outside_cone(fk, s.plane.normal, s.plane.mu)[0]**2 for fk in f)
+
+    def linearised(self, model, q, v, u, i):
+        <i>"""A and B of step i, and the cone cost as a residual: r, dr/dx, dr/du, one row per point."""</i>
+        tau, s, n = self.torque(model, u), self.schedule, 2 * model.nv
+        if s is None:
+            A, B = step_derivatives(model, q, v, tau, self.h)
+            return A, B[:, self.motors], np.zeros(0), np.zeros((0, n)), np.zeros((0, len(u)))
+        A, B, C, f = held_step_derivatives(model, q, v, tau, self.h, s, i)
+        cones = [outside_cone(fk, s.plane.normal, s.plane.mu) for fk in f]
+        scale = np.sqrt(self.h * s.weight)
+        slope = scale * np.array([g @ C[3 * k:3 * k + 3] for k, (_, g) in enumerate(cones)])
+        return A, B[:, self.motors], scale * np.array([c for c, _ in cones]), slope[:, :n], slope[:, n:][:, self.motors]
 
 
 def state_error(model, q, v, q_goal, v_goal):
@@ -2432,9 +2746,13 @@ def box_qp(H, g, low, high):
     return x, free
 
 
-def rollout(model, task, old, k=None, K=None, t=0.0):
-    <i>"""Simulates the controls u + t k + K dx around the old motion. Returns (qs, vs, us) and the cost."""</i>
-    qs, vs, us, cost = [old[0][0]], [old[1][0]], [], 0.0
+def rollout(model, task, old, k=None, K=None, t=0.0, start=None):
+    <i>"""Simulates the controls u + t k + K dx around the old motion. Returns (qs, vs, us) and the cost.
+
+    It begins where the old motion began, or at start = (q, v).
+    """</i>
+    q, v = (old[0][0], old[1][0]) if start is None else start
+    qs, vs, us, cost = [q], [v], [], 0.0
     for i in range(len(old[2]) + 1):
         q_goal, v_goal, u_goal = task.goal(i)
         e, _ = state_error(model, qs[i], vs[i], q_goal, v_goal)
@@ -2445,8 +2763,8 @@ def rollout(model, task, old, k=None, K=None, t=0.0):
             u = u + t * k[i] + K[i] @ state_error(model, qs[i], vs[i], old[0][i], old[1][i])[0]
         us.append(np.clip(u, task.low, task.high))
         cost += task.h / 2 * (task.running @ e**2 + task.effort @ (us[i] - u_goal)**2)
-        tau = task.torque(model, us[i])
-        q, v = rkmk4(model, qs[i], vs[i], lambda *_: tau, task.h)
+        q, v, outside = task.step(model, qs[i], vs[i], us[i], i)
+        cost += outside
         if not np.abs(v).max() &lt; 1e9:                        <i># it blew up: refused by its cost</i>
             return None, np.inf
         qs.append(q)
@@ -2461,14 +2779,14 @@ def backward(model, task, now, matrices, damping):
     e, J = state_error(model, qs[N], vs[N], *task.goal(N)[:2])
     P, p = J.T * task.final @ J, J.T @ (task.final * e)      <i># cost to go: dx'P dx/2 + p'dx</i>
     for i in reversed(range(N)):
-        A, B = matrices[i]
+        A, B, r, rx, ru = matrices[i]
         q_goal, v_goal, u_goal = task.goal(i)
         e, J = state_error(model, qs[i], vs[i], q_goal, v_goal)
-        Qx = h * J.T @ (task.running * e) + A.T @ p
-        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p
-        Qxx = h * J.T * task.running @ J + A.T @ P @ A
-        Qux = B.T @ P @ A
-        Quu = h * np.diag(task.effort) + B.T @ P @ B
+        Qx = h * J.T @ (task.running * e) + A.T @ p + rx.T @ r
+        Qu = h * task.effort * (us[i] - u_goal) + B.T @ p + ru.T @ r
+        Qxx = h * J.T * task.running @ J + A.T @ P @ A + rx.T @ rx
+        Qux = B.T @ P @ A + ru.T @ rx
+        Quu = h * np.diag(task.effort) + B.T @ P @ B + ru.T @ ru
         H = Quu + damping * np.eye(m)
         k[i], free = box_qp(H, Qu, task.low - us[i], task.high - us[i])
         if free.any():                                       <i># a motor at its limit gets no feedback</i>
@@ -2482,14 +2800,20 @@ def backward(model, task, now, matrices, damping):
 def ilqr(model, task, q, v, u, iters=100, want_gains=True):
     <i>"""Improves the controls u (steps x motors). Returns (qs, vs, us), the gains K and the costs.
 
+    u may also be a plan ((qs, vs, us), K): the first guess then follows it with its feedback.
     The best feedback around the result is us[i] + K[i] @ state_error(x, x[i]).
+    want_gains=False saves one backward pass: K is then that of the last improvement, nearly right.
     """</i>
     def linearised(now):
-        pairs = [step_derivatives(model, qi, vi, task.torque(model, ui), task.h)
-                 for qi, vi, ui in zip(*now)]
-        return [(A, B[:, task.motors]) for A, B in pairs]
+        return [task.linearised(model, *x, i) for i, x in enumerate(zip(*now))]
 
-    now, cost = rollout(model, task, ([q], [v], np.asarray(u, float)))
+    used = u[1] if isinstance(u, tuple) else None
+    if isinstance(u, tuple):
+        now, cost = rollout(model, task, u[0], np.zeros_like(u[0][2]), u[1], start=(q, v))
+    else:
+        now, cost = rollout(model, task, ([q], [v], np.asarray(u, float)))
+    if now is None:
+        raise ArithmeticError("the first guess blows up")
     history, damping = [cost], 0.0
     for _ in range(iters):
         matrices, better = linearised(now), False
@@ -2506,19 +2830,31 @@ def ilqr(model, task, q, v, u, iters=100, want_gains=True):
                 damping = max(10 * damping, 1e-6)
         if not better:                                       <i># nothing helps: this is the minimum</i>
             break
-        now = new
+        now, used = new, K
         history.append(cost)
         if history[-2] - cost &lt; 1e-7 * history[-2]:
             break
     <i># The last gains belong to the motion before the last one, and may be damped: compute them again.</i>
-    K = backward(model, task, now, linearised(now), 0.0)[1] if want_gains else None
+    K = backward(model, task, now, linearised(now), 0.0)[1] if want_gains else used
     return now, K, history
 
 
 def mpc(model, task, q, v, plan, iters=1):
     <i>"""Improves the plan from the state now. Returns the control to apply and the plan for the next tick."""</i>
     (_, _, u), _, _ = ilqr(model, task, q, v, plan, iters, want_gains=False)
-    return u[0], np.vstack([u[1:], u[-1:]])</pre></div></details><details class="src"><summary>rbd/robots.py</summary><div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Ready-made models used in the lectures."""</i>
+    return u[0], np.vstack([u[1:], u[-1:]])
+
+
+def mpc_on_ground(model, task, q, v, plan, iters=1):
+    <i>"""mpc for a robot on its feet, which falls if it repeats old controls: the plan keeps its feedback.
+
+    Start with an array of controls. Call it with a task whose goal and schedule begin now.
+    """</i>
+    now, K, _ = ilqr(model, task, q, v, plan, iters, want_gains=False)
+    qs, vs, us = now
+    extra = np.clip(task.goal(len(us))[2], task.low, task.high)     <i># the new last step: the goal's controls</i>
+    later = [*qs[1:], qs[-1]], [*vs[1:], vs[-1]], np.vstack([us[1:], extra])
+    return us[0], (later, np.concatenate([K[1:], 0 * K[:1]]))</pre></div></details><details class="src"><summary>rbd/robots.py</summary><div class="code"><div class="cap"><span>rbd/robots.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Ready-made models used in the lectures."""</i>
 import numpy as np
 from .lie import trans
 from .model import FREE, Body, Model, box_inertia, revolute, spatial_inertia
@@ -2628,10 +2964,88 @@ if __name__ == "__main__":
                   f"error {np.linalg.norm(err[:3]):.3f} rad {np.linalg.norm(err[3:]):.3f} m")
     foot1 = [T[:3, :3] @ r + T[:3, 3] for (i, r) in feet for T in [dyn.fk(model, q)[i]]]
     print("largest error after 1 s:", worst.round(4), "rad, m")
-    print("largest foot drift:", max(np.linalg.norm(a - b) for a, b in zip(foot0, foot1)).round(5), "m")</pre></div></details><details class="src"><summary>tests/test_rbd.py</summary><div class="code"><div class="cap"><span>tests/test_rbd.py</span><button type="button" class="copy">Copy</button></div><pre>import sys, pathlib
+    print("largest foot drift:", max(np.linalg.norm(a - b) for a, b in zip(foot0, foot1)).round(5), "m")</pre></div></details><details class="src"><summary>examples/quadruped_trot.py</summary><div class="code"><div class="cap"><span>examples/quadruped_trot.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Lecture 12: a quadruped trots by planning its foot forces again 50 times per second.
+
+Decided in advance: which feet stand when. Left to the planner: forces, footholds, balance.
+"""</i>
+import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, derivatives, dynamics as dyn, lie, robots, simulate, trajopt
+from rbd import dynamics as dyn, lie, robots
+from rbd.contact import Plane, contact_jacobian
+from rbd.held import Schedule
+from rbd.simulate import step
+from rbd.trajopt import Task, mpc_on_ground
+
+SPEED, H, HORIZON = 0.4, 1 / 50, 16
+SWING, STAND = 9, 1                      <i># ticks that two legs swing, then that all four stand</i>
+BEND = 0.4                               <i># rad that a swinging thigh bends; its knee bends twice as much</i>
+UP = np.array([0, 0, 1.0])
+floor, careful = Plane(UP, 0.0, 0.6), Plane(UP, 0.0, 0.4)      <i># plan inside the true cone</i>
+
+model, feet = robots.quadruped()         <i># front left, front right, rear left, rear right</i>
+stand = [lie.trans(0, 0, 0.5 * np.cos(0.7))] + [0.0, 0.7, -1.4] * 4
+rest = dyn.bias(model, stand, np.zeros(model.nv))
+own, weight = rest[6:], rest[5]
+per_newton = [-contact_jacobian(model, stand, i, r, np.eye(3))[2, 6:] for i, r in feet]
+
+
+def swing(tick, leg):
+    <i>"""How far a leg is through its swing, 0 to 1; -1 while it stands. Diagonal legs move together."""</i>
+    at, second = tick % (SWING + STAND), tick // (SWING + STAND) % 2 == 1
+    return at / SWING if at &lt; SWING and second == (leg in (1, 2)) else -1
+
+
+def standing(tick):
+    return [swing(tick, leg) &lt; 0 for leg in range(4)]
+
+
+def wanted(tick):
+    <i>"""Torso ahead at constant speed, swinging legs bent, torques that carry the weight."""</i>
+    q, v, on = list(stand), np.zeros(model.nv), standing(tick)
+    q[0], v[3] = lie.trans(SPEED * tick * H, 0, 0) @ stand[0], SPEED
+    for leg in range(4):
+        bend = BEND * np.sin(np.pi * max(0, swing(tick, leg)))
+        q[3 * leg + 2] += bend
+        q[3 * leg + 3] -= 2 * bend
+    return q, v, own + weight / sum(on) * sum(per_newton[leg] for leg in range(4) if on[leg])
+
+
+<i># weights on the torso's pose, the joints, the torso's twist and the joint speeds</i>
+weights = np.r_[20, 20, 20, 5, 20, 200, [4, 2, 2] * 4, .5, .5, .5, 5, 5, 1, [.02] * 12]
+
+
+def task(tick):
+    <i>"""The problem seen from this tick on."""</i>
+    return Task(list(range(6, 18)), lambda i: wanted(tick + i), weights, 0.3 * weights, np.full(12, 0.002),
+                np.full(12, -40.0), np.full(12, 40.0), H,
+                Schedule(feet, careful, lambda i: standing(tick + i), 0.2))
+
+
+def run(ticks, push=80.0, push_at=150):
+    <i>"""Trots, with a sideways push of 0.1 s. Yields the state after every tick."""</i>
+    q, v = stand, np.zeros(model.nv)
+    plan = np.array([wanted(i)[2] for i in range(HORIZON)])
+    for tick in range(ticks):
+        u, plan = mpc_on_ground(model, task(tick), q, v, plan, 20 if tick == 0 else 1)
+        tau = np.r_[np.zeros(6), u]
+        if push_at &lt;= tick &lt; push_at + 5:
+            tau[3:6] = q[0][:3, :3].T @ [0, push, 0]
+        for _ in range(5):               <i># the simulator knows nothing of the schedule</i>
+            q, v, _ = step(model, q, v, tau, H / 5, feet, floor, iters=60)
+        yield q, v
+
+
+if __name__ == "__main__":
+    tilt = 0
+    for tick, (q, v) in enumerate(run(300)):
+        tilt = max(tilt, np.linalg.norm(lie.log3(q[0][:3, :3])))
+        if tick % 50 == 49:
+            print(f"t={(tick + 1) * H:3.1f}  x {q[0][0, 3]:.2f} m  y {q[0][1, 3]:+.3f} m  height {q[0][2, 3]:.3f} m")
+    print(f"largest tilt {tilt:.3f} rad")</pre></div></details><details class="src"><summary>tests/test_rbd.py</summary><div class="code"><div class="cap"><span>tests/test_rbd.py</span><button type="button" class="copy">Copy</button></div><pre>import sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
+import numpy as np
+from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -2925,6 +3339,51 @@ def test_mpc_rights_a_flying_robot():
         assert (u &gt;= task.low).all() and (u &lt;= task.high).all()
         tau = task.torque(model, u); q, v = simulate.rkmk4(model, q, v, lambda *_: tau, task.h)
     assert np.abs(lie.log6(q[0])).max() &lt; .05, lie.log6(q[0])
+
+
+def standing_quadruped():
+    <i>"""A quadruped in motion with its feet near the ground, and two of them held."""</i>
+    model, feet = robots.quadruped()
+    q = [lie.trans(0, 0, .5*np.cos(.7)) @ lie.exp6(.05*rng.normal(size=6))]
+    q += [a + .1*rng.normal() for a in [0, .7, -1.4]*4]
+    s = held.Schedule(feet, contact.Plane(np.array([0, 0, 1.]), 0., .4), lambda i: [True, False, False, True])
+    return model, q, .3*rng.normal(size=18), np.r_[np.zeros(6), 5*rng.normal(size=12)], s
+
+
+def test_held_aba_solves_the_big_linear_system():
+    model, q, v, tau, s = standing_quadruped(); T = dyn.fk(model, q)
+    for points in (s.points[:1], s.points, []):
+        a, f = held.held_aba(model, q, v, tau, points)
+        J = np.vstack([np.zeros((0, 18))] + [contact.contact_jacobian(model, q, i, r, np.eye(3), T[i]) for i, r in points])
+        close(dyn.crba(model, q) @ a + dyn.bias(model, q, v) - J.T @ f.ravel(), tau, 1e-7)
+        close(held.point_accelerations(model, q, v, a, points), np.zeros((len(points), 3)), 1e-9)
+    <i># the same point three times: the forces are not unique, the motion is</i>
+    once, thrice = (held.held_aba(model, q, v, tau, k*s.points[:1]) for k in (1, 3))
+    close(once[0], thrice[0], 1e-8); close(once[1][0], thrice[1].sum(0), 1e-6)
+
+
+def test_held_step_is_the_simulator_while_feet_stick():
+    model, feet = robots.quadruped(); plane = contact.Plane(np.array([0, 0, 1.]), 0., .9)
+    q, v = [lie.trans(0, 0, .5*np.cos(.7))] + [0, .7, -1.4]*4, np.zeros(18)
+    tau = np.r_[np.zeros(6), dyn.bias(model, q, v)[6:]]; T = dyn.fk(model, q)
+    weight = 9.81*sum(b.G[5, 5] for b in model.bodies)
+    for i, r in feet:
+        tau[6:] -= (contact.contact_jacobian(model, q, i, r, np.eye(3), T[i]).T @ [0, 0, weight/4])[6:]
+    s = held.Schedule(feet, plane, lambda i: [True]*4)
+    q1, v1, f = held.held_step(model, q, v, tau, .01, s, 0)
+    q2, v2, impulse = simulate.step(model, q, v, tau, .01, feet, plane, iters=3000)
+    close(v1, v2, 1e-5); close(q1[0], q2[0], 1e-7); close(.01*f.sum(0)[2], impulse[2::3].sum(), 1e-4)
+
+
+def test_held_step_derivatives():
+    model, q, v, tau, s = standing_quadruped(); h, n = .02, 18
+    A, B, C, f = held.held_step_derivatives(model, q, v, tau, h, s, 0)
+
+    def after(d):
+        return held.held_step(model, model.integrate(q, d[:n]), v + d[n:2*n], tau + d[2*n:], h, s, 0)
+    q1, v1, _ = after(np.zeros(3*n))
+    close(np.hstack([A, B]), differences(lambda d: trajopt.state_error(model, *after(d)[:2], q1, v1)[0], 3*n), 1e-4)
+    close(C, differences(lambda d: after(d)[2].ravel(), 3*n), 3e-2)
 
 
 if __name__ == "__main__":
