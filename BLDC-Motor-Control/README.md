@@ -59,6 +59,11 @@
 25. [DPWM、SVPWM 與 ADC 取樣窗口](25.md) · [PDF](25.pdf)
 26. [SMO、PLL、EKF 與飛車觀測](26.md) · [PDF](26.pdf)
 27. [全橋、三相逆變器與六端繞組](27.md) · [PDF](27.pdf)
+28. [DC-link 回生吸收：架構選型、容量及失效邊界](28.md) · [Lesson 51 SPICE](../course/lessons/lesson-51-bldc-brake-chopper/README.md)
+29. [低能量斬波器：焊接、安裝、操作與驗收手冊](29.md) · [100Y 採購](brake-lab/procurement.md) · [BOM CSV](brake-lab/bom.csv) · [驗收表](brake-lab/acceptance.md)
+30. [電磁鐵：從斬波電流控制到吸合力](30.md)
+
+第 28–30 章為候選電路、模擬及無馬達台架教材，未收錄於舊 PDF 合訂本，未放行實機煞車。
 
 進入本目錄的 C 子目錄後執行
 

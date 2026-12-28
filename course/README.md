@@ -90,6 +90,10 @@ Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser.
 49. [A digital buck converter controller](lessons/lesson-49-qspice-digital-buck/lesson-49-qspice-digital-buck.pdf) ([circuits](lessons/lesson-49-qspice-digital-buck/circuits))
 50. [Mixed-mode simulation in ngspice](lessons/lesson-50-ngspice-mixed-mode/lesson-50-ngspice-mixed-mode.pdf) ([circuits](lessons/lesson-50-ngspice-mixed-mode/circuits))
 
+## Additional application lesson (not included in the original PDF/ZIP)
+
+51. [BLDC DC-link brake chopper / 回生卸能](lessons/lesson-51-bldc-brake-chopper/README.md) ([SPICE circuits](lessons/lesson-51-bldc-brake-chopper/circuits), [results](lessons/lesson-51-bldc-brake-chopper/results.json), [hardware study](../BLDC-Motor-Control/28.md)). Linux ngspice shared library tested; LTspice/QSPICE checks pending. No physical hardware release.
+
 ## Other folders
 
 - `outline`: the course outlines, version 2 is the current one

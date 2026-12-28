@@ -1,0 +1,70 @@
+{
+  "coast_no_sink": {
+    "vmax_V": 21.9771,
+    "ia_A": 0.0,
+    "ib_A": 0.0,
+    "dump_A_J": 0.0,
+    "dump_B_J": 0.0,
+    "residual_J": 2e-06
+  },
+  "single_05a": {
+    "vmax_V": 13.2025,
+    "ia_A": 1.3098,
+    "ib_A": 0.0,
+    "dump_A_J": 0.11684,
+    "dump_B_J": 0.0,
+    "residual_J": 0.0
+  },
+  "single_2a": {
+    "vmax_V": 19.0754,
+    "ia_A": 1.898,
+    "ib_A": 0.0,
+    "dump_A_J": 0.66423,
+    "dump_B_J": 0.0,
+    "residual_J": 0.0
+  },
+  "dual_2a": {
+    "vmax_V": 13.8031,
+    "ia_A": 1.3734,
+    "ib_A": 1.3694,
+    "dump_A_J": 0.36847,
+    "dump_B_J": 0.16307,
+    "residual_J": 0.0
+  },
+  "primary_open": {
+    "vmax_V": 13.8024,
+    "ia_A": 0.0,
+    "ib_A": 1.3693,
+    "dump_A_J": 0.0,
+    "dump_B_J": 0.11595,
+    "residual_J": 0.0
+  },
+  "dual_overload": {
+    "vmax_V": 19.9562,
+    "ia_A": 1.9857,
+    "ib_A": 1.9857,
+    "dump_A_J": 0.73415,
+    "dump_B_J": 0.7215,
+    "residual_J": 0.0
+  },
+  "dual_slow_small_c": {
+    "vmax_V": 14.8706,
+    "ia_A": 1.4797,
+    "ib_A": 1.4652,
+    "dump_A_J": 0.36527,
+    "dump_B_J": 0.17897,
+    "residual_J": 5e-06
+  },
+  "primary_short": {
+    "vmax_V": 11.9642,
+    "ia_A": 1.1905,
+    "ib_A": 0.0,
+    "dump_A_J": 0.41084,
+    "dump_B_J": 0.0,
+    "residual_J": -0.0
+  },
+  "schmitt_frontend": {
+    "von_V": 13.24,
+    "voff_V": 12.8599
+  }
+}

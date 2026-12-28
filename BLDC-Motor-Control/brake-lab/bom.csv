@@ -1,0 +1,25 @@
+tier,id,item,pack_quantity,order_packs,NTD_per_pack,NTD_total,Guangfu_stock,Longshan_stock,stock_basis,url
+A,166361,MOS trigger switch,1,1,25,25,10,10,2026-12-29,https://www.100y.com.tw/product/166361
+A,40873,RX24N 10ohm 50W,1,1,110,110,15,30,2026-12-29,https://www.100y.com.tw/product/40873
+A,96117,LM393DR2G SOIC8,5,1,50,50,1620,0,prior indexed listing,https://www.100y.com.tw/product/96117
+A,3994,SOIC8 DIP adapter,10,1,99,99,1060,170,prior indexed listing,https://www.100y.com.tw/product/3994
+A,96038,LM2596S module,1,1,98,98,12,45,2026-12-29,https://www.100y.com.tw/product/96038
+A,108694,Rubycon ZLH 1000uF 25V,5,1,75,75,190,20,2026-12-29,https://www.100y.com.tw/product/108694
+A,49210,SB560 Schottky,20,1,139,139,2030,0,2026-12-29,https://www.100y.com.tw/product/49210
+A,131279,ATS fuse holder,2,1,42,42,0,8,2026-12-29,https://www.100y.com.tw/product/131279
+A,98121,ATS 3A fuse,5,1,21,21,205,30,2026-12-29,https://www.100y.com.tw/product/98121
+A,139191,heatsink candidate,1,1,75,75,13,25,2026-12-29,https://www.100y.com.tw/product/139191
+A,132551,FR4 protoboard,1,1,65,65,0,13,2026-12-29,https://www.100y.com.tw/product/132551
+A,116019,ACS712 5A monitor,1,1,58,58,11,0,2026-12-29,https://www.100y.com.tw/product/116019
+A,103079,NTC 10k,1,1,90,90,179,304,2026-12-29,https://www.100y.com.tw/product/103079
+B,166361,second MOS trigger module,1,1,25,25,10,10,2026-12-29,https://www.100y.com.tw/product/166361
+B,40873,second 10ohm 50W,1,1,110,110,15,30,2026-12-29,https://www.100y.com.tw/product/40873
+B,96038,second supply,1,1,98,98,12,45,2026-12-29,https://www.100y.com.tw/product/96038
+B,131279,extra fuse holders,2,1,42,42,0,8,2026-12-29,https://www.100y.com.tw/product/131279
+B,139191,second heatsink candidate,1,1,75,75,13,25,2026-12-29,https://www.100y.com.tw/product/139191
+B,132551,second protoboard,1,1,65,65,0,13,2026-12-29,https://www.100y.com.tw/product/132551
+B,116019,second monitor,1,1,58,58,11,0,2026-12-29,https://www.100y.com.tw/product/116019
+B,103079,second temperature sensor,1,1,90,90,179,304,2026-12-29,https://www.100y.com.tw/product/103079
+C,131535,LM393 module alternative per channel,1,1,286,286,0,2,2026-12-29,https://www.100y.com.tw/product/131535
+C,28263,5ohm alternative load,1,1,110,110,5,27,2026-12-29,https://www.100y.com.tw/product/28263
+C,151102,voltage module observation only,1,1,50,50,14,2,2026-12-29,https://www.100y.com.tw/product/151102

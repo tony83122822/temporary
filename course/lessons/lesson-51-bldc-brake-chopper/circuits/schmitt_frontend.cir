@@ -1,0 +1,14 @@
+* Lesson 51: behavioral Schmitt front end (not LM393 vendor model)
+* 5 V ideal output; 42.2k/10k divider and 523k feedback, 2.5 V reference
+Vbus bus 0 PWL(0 11 10m 15 20m 11)
+Vref ref 0 2.5
+Rt bus sense 42.2k
+Rb sense 0 10k
+Rf out sense 523k
+Bcmp cmd 0 V=2.5*(1+tanh((V(sense)-V(ref))*1000))
+Rdelay cmd out 1k
+Cdelay out 0 5n IC=0
+.tran 1u 20m 0 1u uic
+.meas tran von FIND v(bus) WHEN v(out)=2.5 RISE=1
+.meas tran voff FIND v(bus) WHEN v(out)=2.5 FALL=1
+.end

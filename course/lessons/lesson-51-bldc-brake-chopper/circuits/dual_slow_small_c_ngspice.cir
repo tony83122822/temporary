@@ -1,0 +1,29 @@
+* Lesson 51: dual_slow_small_c -- synthetic current source, NOT hardware settings
+* Vbus thresholds (ideal switches) A 13.2/12.8 V, B 13.8/13.4 V.
+* No battery; supply source is deliberately lower than initial capacitor voltage.
+Vps ps 0 10.5
+Dblock ps bus DREV
+.model DREV D(Is=1u N=1 Rs=0.05 Bv=60)
+Iregen 0 inj PWL(0 0 1m 0 1.01m 2 21m 2 21.01m 0 40m 0)
+Vinj inj bus 0
+Resr bus cap 0.1
+Cbus cap 0 470u IC=12
+Rbleed bus 0 10k
+Rsa bus sa 1k
+Csa sa 0 0.5u IC=12
+Rsb bus sb 1k
+Csb sb 0 0.5u IC=12
+Vforce force 0 20
+Ra bus a 10
+Vma a da 0
+Sa da 0 sa 0 BRAKEA
+Rb bus b 10
+Vmb b db 0
+Sb db 0 sb 0 BRAKEB
+.model BRAKEA SW(Ron=0.05 Roff=1e10 Vt=13 Vh=0.2)
+.model BRAKEB SW(Ron=0.05 Roff=1e10 Vt=13.6 Vh=0.2)
+.tran 1u 40m 0 1u uic
+.meas tran vmax MAX v(bus)
+.meas tran ia_max MAX i(Vma)
+.meas tran ib_max MAX i(Vmb)
+.end
