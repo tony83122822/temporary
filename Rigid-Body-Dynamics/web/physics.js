@@ -158,6 +158,38 @@ const RBD = (() => {
     return [integrate(m, q, mix(k1, k2, k3, k4)), add(v, mix(a1, a2, a3, a4))];
   }
 
+  // ---- variational step: the world momentum a body carries from pose A to B, and its slope when B moves
+  function carried(b, A, B, h) {
+    const m = b.G[5][5], c = [b.G[2][4] / m, b.G[0][5] / m, b.G[1][3] / m], C = hat(c), I = madd(b.G.slice(0, 3).map(r => r.slice(0, 3)), mul(C, C), m);
+    const Q = rot(A), ca = act(A, c), cb = act(B, c), F = mul(T_(Q), rot(B)), out = (a, b) => a.map(x => b.map(y => x * y));
+    const x = scale([F[2][1] - F[1][2], F[0][2] - F[2][0], F[1][0] - F[0][1]], 2 / (1 + F[0][0] + F[1][1] + F[2][2])), mu = scale(mv(I, x), 1 / h);
+    const W = madd(madd(eye(3), hat(x), .5), out(x, x), .25), P = scale(add(cb, ca, -1), m / h);
+    const d = madd(madd(madd(mul(W, I).map(r => scale(r, 1 / h)), hat(mu), -.5), eye(3), dot(x, mu) / 4), out(x, mu), .25);
+    const turn = mul(mul(Q, d), mul(T_(W), T_(Q))), low = hat(cb).map((r, i) => [...scale(r, -m / h), ...eye(3)[i].map(e => e * m / h)]), up = mul(hat(ca), low);
+    return { H: [...add(mv(Q, mv(W, mu)), cross(ca, P)), ...P], K: [...up.map((r, i) => r.map((e, j) => e + (j < 3 ? turn[i][j] : 0))), ...low] };
+  }
+  function luSolve(A, b) { // the slope matrix is not symmetric
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]];
+      for (let i = k + 1; i < n; i++) { const f = M[i][k] / M[k][k]; if (f) for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+    const x = new Array(n); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; } return x;
+  }
+  function variational(m, q, v, h, tau) {
+    const still = v.map(() => 0), screws = T => m.bodies.map((b, i) => { const X = Ad(T[i]); return b.S.map(s => mv(X, s)); });
+    const up = []; m.bodies.forEach((b, i) => up.push(b.parent < 0 ? [i] : [...up[b.parent], i]));
+    const T0 = fk(m, q), J0 = screws(T0), M = crba(m, q), start = add(mv(M, v), add(tau, bias(m, q, still), -1), h / 2);
+    const felt = (J, c) => { const p = still.slice(); c.forEach(({ H }, i) => { for (const j of up[i]) J[j].forEach((s, a) => { p[m.bodies[j].at + a] += dot(s, H); }); }); return p; };
+    let next = integrate(m, q, scale(cholSolve(M, [start])[0], h));
+    for (let n = 0; ; n++) {
+      if (n === 20) throw Error('the step is too long for this motion');
+      const T1 = fk(m, next), J1 = screws(T1), c = m.bodies.map((b, i) => carried(b, T0[i], T1[i], h)), D = zeros(m.nv, m.nv);
+      c.forEach(({ K }, i) => { for (const k of up[i]) J1[k].forEach((s, b) => { const F = mv(K, s); for (const j of up[i]) J0[j].forEach((r, a) => { D[m.bodies[j].at + a][m.bodies[k].at + b] += dot(r, F); }); }); });
+      const dq = luSolve(D, add(start, felt(J0, c), -1)); next = integrate(m, next, dq); if (Math.max(...dq.map(Math.abs)) < 1e-9) break;
+    }
+    const T1 = fk(m, next), end = add(felt(screws(T1), m.bodies.map((b, i) => carried(b, T0[i], T1[i], h))), add(tau, bias(m, next, still), -1), h / 2);
+    return [next, cholSolve(crba(m, next), [end])[0]];
+  }
+
   // ---- contact
   function planeFrame(n) { // rows: t1, t2, n
     let t = cross(n, Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0]); t = scale(t, 1 / norm(t)); return [t, cross(n, t), n];
@@ -223,5 +255,5 @@ const RBD = (() => {
       feet.push([k + 2, [0, 0, -L]]); }
     return { m: model(bodies), feet }; };
 
-  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, rneaRates, abaRates, energy, rk4, moves, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
+  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, rneaRates, abaRates, energy, rk4, variational, moves, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
 })();
