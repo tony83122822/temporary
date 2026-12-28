@@ -3,8 +3,11 @@ extends Node2D
 ## synchronisation are the framework's C++ code, reached through GsfClient.
 ##
 ## Command line (after "--"): --host, or --join=IP; --port=N; --name=NAME
+## --web[=N] with --host also takes WebSocket players, for a tunnel (port 8910).
+## --join=wss://HOST joins through one.
 
 const NetClient := preload("res://client/net_client.gd")
+const Bridge := preload("res://client/ws_bridge.gd")
 const SERVER_PATH := "res://bin/gsf_server.exe"
 const CELL := 28.0
 const MAP_SIZE := 128
@@ -18,6 +21,8 @@ var client: NetClient
 var server_pid := -1
 var address := "127.0.0.1"
 var port := 7777
+var web_port := 0  # 0: no WebSocket players
+var bridge: Bridge
 
 var avatar := Vector2(8, 8)
 var others := {}  # player id -> smoothed position
@@ -41,6 +46,8 @@ func _ready() -> void:
 		var parts := argument.trim_prefix("--").split("=")
 		options[parts[0]] = parts[1] if parts.size() > 1 else ""
 	port = int(options.get("port", port))
+	if options.has("web"):
+		web_port = int(options.web) if int(options.web) > 0 else 8910
 	name_edit.text = options.get("name", "player")
 	address_edit.text = options.get("join", address)
 	if options.has("host") or options.has("join"):
@@ -50,6 +57,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if client:
 		client.disconnect_link()
+	if bridge:
+		bridge.stop()
 	if server_pid > 0:
 		OS.kill(server_pid)
 
@@ -63,6 +72,11 @@ func _start(host: bool) -> void:
 		# Its own console, so the host can see the server's log.
 		server_pid = OS.create_process(path, ["--port", str(port), "--report"], true)
 		address = "127.0.0.1"
+		if web_port > 0:
+			bridge = Bridge.new()
+			if bridge.start(web_port, port) != OK:
+				push_warning("Port %d is taken: no WebSocket players" % web_port)
+				bridge = null
 	else:
 		address = address_edit.text.strip_edges()
 	client = NetClient.new(name_edit.text)
@@ -74,6 +88,8 @@ func _start(host: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if bridge:
+		bridge.poll()
 	if client == null:
 		return
 	client.poll(delta)
@@ -143,7 +159,7 @@ func _update_hud() -> void:
 				sync.get_backlog(), stats.get("unconfirmed", 0)],
 		"snapshots %d  replays %d  desynced %d  repaired %d" % [stats.get("snapshots", 0),
 				stats.get("replays", 0), stats.get("desynced", 0), stats.get("repaired", 0)],
-		"players: " + ", ".join(names),
+		"players: " + ", ".join(names) + ("   web players: port %d" % web_port if bridge else ""),
 		"build: %s %s   [1-4] kind  [R] turn  LMB build  RMB remove" % [KINDS[selected],
 				["east", "south", "west", "north"][facing]],
 		"WASD walk   [X] drop / restore link   [C] corrupt tile under mouse",

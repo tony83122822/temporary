@@ -132,3 +132,26 @@ Each step is tried only if the one before fails:
 | `sudo node cloud/test/router.mjs` | Hole punching, UPnP and relay through a player, with simulated routers |
 
 The last three list what they need at the top of the file. Run them one at a time.
+
+## Play the Godot real-time mode online
+
+The Godot server speaks UDP, which web tunnels do not carry. A host can take WebSocket players too, through a bridge inside the game. Run these from this folder, with `godot` standing for your Godot console program, after [building](godot/README.md).
+
+On one computer, without any account:
+
+```powershell
+godot --path godot\framework-testing -- --host --web --name=ann
+godot --path godot\framework-testing -- --join=ws://127.0.0.1:8910 --name=bob
+```
+
+Through [ngrok](https://ngrok.com), with the host running as above (first stop other agents that use your free address):
+
+```powershell
+ngrok http 8910
+# the other player, with the address ngrok prints:
+godot --path godot\framework-testing -- --join=https://YOUR-NAME.ngrok-free.dev --name=bob
+```
+
+Anyone who has the address can join, so close the tunnel after playing. The free plan sends 1 GB a month, about 45 to 85 hours of five players by estimate, and stops without billing when it is used up.
+
+The local Firebase and Cloudflare emulators cover the card rooms, not this mode; see [local test setup](docs/local-test-setup.html). [Real-time play online](docs/realtime-online.html) compares the providers and has the full steps.

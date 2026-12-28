@@ -94,10 +94,15 @@ Keys: WASD walk, 1-4 pick a building, R turn it, left click build, right click
 remove, X drop or restore the link (shows replay), C corrupt the tile under the
 mouse (shows desync repair).
 
+To play over the internet without opening a router port, host with
+`-- --host --web`, run `ngrok http 8910`, and join with the address it prints.
+See [real-time play online](../docs/realtime-online.html).
+
 ## Test
 
 ```powershell
 Godot_v4.8-stable_win64_console.exe --headless --path framework-testing -s res://tests/sync_test.gd
+Godot_v4.8-stable_win64_console.exe --headless --path framework-testing -s res://tests/bridge_test.gd
 ..\out\native\tests\factory_test.exe
 ..\out\native\tests\sync_test.exe
 ```
@@ -114,8 +119,8 @@ for setup and tests (`tests/rooms_test.gd`).
 
 ## Limits
 
-- Direct IP or LAN only: no hole punching, UPnP, relay or lobby. For internet
-  play, forward UDP 7777 on the router.
+- No hole punching, UPnP or lobby. For internet play, forward UDP 7777 on the
+  router, or use a web tunnel with `--web`.
 - No password and no encryption. Anyone who can reach the port can join.
 - No client prediction: your own buildings appear after a round trip.
 - Turn-based mode, browser players and save files are not ported.

@@ -34,6 +34,7 @@
   <a href="how-it-works.html">1. How it works</a>
   <a href="sync-repair-and-traffic.html">2. Repair and traffic</a>
   <strong>3. Local test setup</strong>
+  <a href="realtime-online.html">4. Real-time play online</a>
 </nav>
 
 <h1>Test everything on one Windows computer</h1>
@@ -89,7 +90,7 @@ godot --path godot\framework-testing -- --join=127.0.0.1 --name=bob</code></pre>
 <tr><td><code>C</code> over a tile in window 2</td><td><em>desynced</em> rises, then <em>repaired</em>, within about 2 s</td></tr>
 <tr><td><code>X</code>, wait, build in window 1, <code>X</code> again</td><td><em>replays</em> rises, not <em>snapshots</em></td></tr>
 </table></div>
-<p>The server listens on UDP 7777. Another computer on the same network can join with the host's address.</p>
+<p>The server listens on UDP 7777. Another computer on the same network can join with the host's address. For players elsewhere, see <a href="realtime-online.html#local">real-time play online</a>.</p>
 
 <h2 id="firebase">5. Firebase emulators</h2>
 <p>In its own window:</p>
@@ -124,6 +125,7 @@ godot --path godot\framework-testing res://rooms/cards.tscn -- --backend=cloudfl
 <tr><td><code>godot --headless --path godot\framework-testing -s res://tests/rooms_test.gd -- firebase</code></td><td>Emulators</td><td>35 checks, 0 failures</td></tr>
 <tr><td>The same ending in <code>-- cloudflare</code></td><td>Worker</td><td>35 checks, 0 failures</td></tr>
 <tr><td><code>godot --headless --path godot\framework-testing -s res://tests/sync_test.gd</code></td><td>Server built</td><td>All checks pass</td></tr>
+<tr><td><code>godot --headless --path godot\framework-testing -s res://tests/bridge_test.gd</code></td><td>Server built, port 8910 free</td><td>All checks pass</td></tr>
 </table></div>
 
 <h2 id="stop">9. Stop and clean up</h2>
