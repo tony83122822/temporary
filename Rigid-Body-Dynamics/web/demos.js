@@ -95,6 +95,18 @@
           ['midpoint', 's4', run((Q, w) => { let n = add(w, fd(w), h); for (let i = 0; i < 10; i++) n = add(w, fd(scale(add(w, n), .5)), h); const a = scale(add(w, n), h / 4), k = 2 / (1 + dot(a, a)), H = R.hat(a), C = mul(H, H).map((r, i) => r.map((x, j) => (i === j) + k * (x + H[i][j]))); return [mul(Q, C), n]; })]]; },
       plot(s) { return { series: s.series.map(([n, c, d]) => ({ name: n, col: c, pts: d.map(([t, e]) => [t, Math.max(1e-16, e[s.k])]) })), x: [0, 20], y: [-16, 1], unit: ' s' }; } },
 
+    longrun: { cam: { dist: 9, zoom: 4.6, yaw: -1.2, pitch: .25, at: [0, 0, -.1] }, play: 1, controls: [pick('k', 'Start', ['wild', 'calm']), pick('d', 'Time step', ['1/64 s', '1/128 s']), slider('x', 'Playing speed', 1, 20, 8, 1, '×')],
+      start(s) { s.m = R.arm3(); s.h = s.d == 1 ? 1 / 128 : 1 / 64; s.t = s.acc = 0; s.run = ['rk4', 'variational'].map(step => ({ step, q: [0, s.k == 1 ? 0 : .5, .5], v: [3, 0, 0], off: [0] })); s.E = R.energy(s.m, s.run[0].q, s.run[0].v); s.L = this.spin(s, s.run[0]); },
+      spin: (s, r) => dot(R.crba(s.m, r.q)[0], r.v), // the momentum about the vertical
+      tick(dt, s) { s.acc += dt * s.x; while (s.acc >= .25) { s.acc -= .25; for (const r of s.run) { for (let i = 0; i < .25 / s.h; i++) [r.q, r.v] = R[r.step](s.m, r.q, r.v, s.h, [0, 0, 0]); r.off.push(R.energy(s.m, r.q, r.v) - s.E); } s.t += .25; }
+        for (const r of s.run) { r.now = r.q; if (s.acc > 0) { let q = r.q, v = r.v; for (let i = Math.round(s.acc / s.h); i > 0; i--) [q, v] = R[r.step](s.m, q, v, s.h, [0, 0, 0]); r.now = q; } } if (s.t >= 300) this.start(s); },
+      draw(V, s) { const cols = [ink.s3, ink.s4], names = ['RKMK4', 'variational'], list = [];
+        s.run.forEach((r, i) => { const T = R.fk(s.m, r.now || r.q).map(x => mul(trans(i ? 1.1 : -1.1, 0, .35), x)), col = cols[i]; list.push({ T: T[0], s: [.1, .1, .4], c: [0, 0, .2], col: ink.steel }, { T: T[1], s: [.5, .07, .07], c: [.25, 0, 0], col }, { T: T[2], s: [.4, .055, .055], c: [.2, 0, 0], col: ink.steel }); });
+        V.boxes(list); const g = V.g, l = 14, w = V.w - 28, top = V.h * .74, h = V.h * .22, all = s.run.flatMap(r => r.off), hi = Math.max(1e-9, ...all), lo = Math.min(-1e-9, ...all), n = Math.max(80, s.run[0].off.length - 1), Y = e => top + h * (hi - e) / (hi - lo);
+        g.lineWidth = 1; g.strokeStyle = ink.mute; g.beginPath(); g.moveTo(l, Y(0)); g.lineTo(l + w, Y(0)); g.stroke(); g.font = '600 14px Barlow, sans-serif'; g.fillStyle = ink.mute; g.fillText('energy change since the start', l, top - 8);
+        s.run.forEach((r, i) => { g.strokeStyle = cols[i]; g.lineWidth = 2; g.beginPath(); r.off.forEach((e, k) => { const x = l + w * k / n; k ? g.lineTo(x, Y(e)) : g.moveTo(x, Y(e)); }); g.stroke(); V.text([i ? 1.1 : -1.1, 0, 1.35], names[i], cols[i], -30, 0); });
+        return `after ${f(s.t, 0)} s      energy change  momentum\n` + s.run.map((r, i) => `${names[i].padEnd(15)}${f(r.off.at(-1), 4).padStart(9)} J   ${Math.abs(this.spin(s, r) / s.L - 1).toExponential(0)}`).join('\n'); } },
+
     drop: { cam: { dist: 6, zoom: 5.4, at: [.25, 0, .35] }, play: 1, controls: [slider('e', 'Bounciness e', 0, .9, .4, .1), slider('b', 'Push-out β', 0, 1, .2, .1), slider('h', 'Time step', 1, 10, 4, 1, ' ms')],
       start(s) { s.B = R.freeBox(); s.q = [pose(exp3([.5, .7, .2]), [0, 0, .9])]; s.v = [1, 0, 2, 0, 0, 0]; s.t = 0; s.hit = []; s.f = []; s.acc = 0; },
       tick(dt, s) { const h = s.h / 1000; s.acc += dt; while (s.acc > h) { s.acc -= h; const r = R.step(s.B.m, s.q, s.v, [0, 0, 0, 0, 0, 0], h, s.B.pts, { n: [0, 0, 1], d: 0, mu: .5 }, { e: +s.e, beta: +s.b, iters: 40 }); Object.assign(s, { q: r.q, v: r.v, hit: r.hit }); } s.t += dt; if (s.t > 6) this.start(s); },

@@ -49,7 +49,7 @@ With Node.js, `python tests/cross_check.py` checks that the simulations on the p
 | Folder | Contents |
 |---|---|
 | [`lectures/`](lectures) | The lectures, for reading on GitHub (generated) |
-| [`rbd/`](rbd) | The simulator: Lie groups, dynamics and their derivatives, contact, held points, integration, control, trajectory optimisation |
+| [`rbd/`](rbd) | The simulator: Lie groups, dynamics and their derivatives, contact, held points, integration (a variational step included), control, trajectory optimisation |
 | [`examples/`](examples), [`tests/`](tests) | The capstone, a trotting quadruped, and the checks |
 | [`web/`](web) | The interactive course page |
 | [`tool/`](tool) | Lecture sources and the script that builds `lectures/` and `web/index.html` |

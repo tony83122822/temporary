@@ -1,7 +1,7 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt
+from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt, variational
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -128,6 +128,44 @@ def test_free_flight_conserves_momentum():
     p = lambda q, v: lie.Ad(lie.inv(q[0])).T @ G @ v
     q1, v1 = rkmk_error(model, [np.eye(4)], v, 400, 4.0)
     close(p(q1, v1), p([np.eye(4)], v), 1e-7)
+
+
+def test_variational_step_is_second_order_and_runs_backwards():
+    for model in MODELS:
+        q0, tau = model.neutral(), .02 * np.sin(3. * np.arange(model.nv)); v0 = .5 * np.cos(2. * np.arange(model.nv) + 1)
+        def after(n, step):
+            q, v = q0, v0
+            for _ in range(n): q, v = step(q, v, .2 / n)
+            return q, v
+        ref = after(100, lambda q, v, h: simulate.rkmk4(model, q, v, lambda *_: tau, h))
+        run = lambda q, v, h: variational.variational_step(model, q, v, tau, h)
+        err = [np.abs(after(n, run)[1] - ref[1]).max() for n in (20, 40)]
+        assert 1.85 < np.log2(err[0] / err[1]) < 2.15, err
+        q, v = after(10, run)
+        for _ in range(10): q, v = variational.variational_step(model, q, -v, tau, .02); v = -v
+        close(v, v0, 1e-8)
+        for a, b in zip(q, q0): close(a, b, 1e-8)
+
+
+def test_variational_step_keeps_momentum():
+    model = robots.quadruped()[0]; rng_v = np.cos(2. * np.arange(18) + 1)
+    q, v, tau = model.neutral(), rng_v, np.r_[np.zeros(6), .05 * np.sin(3. * np.arange(12))]
+    p = lambda: lie.Ad(lie.inv(q[0])).T @ (dyn.crba(model, q) @ v)[:6]      # about the world origin
+    before, weight = p(), 9.81 * sum(b.G[5, 5] for b in model.bodies)
+    for _ in range(25): q, v = variational.variational_step(model, q, v, tau, .02)
+    close(p()[2:], before[2:] - np.array([0, 0, 0, .5 * weight]), 1e-10)    # vertical turning, sideways, up
+
+
+def test_variational_step_has_no_energy_drift():
+    model, late = robots.arm3(), []
+    for step in (lambda q, v: simulate.rkmk4(model, q, v, lambda *_: np.zeros(3), 1/64),
+                 lambda q, v: variational.variational_step(model, q, v, np.zeros(3), 1/64)):
+        q, v = [0., .5, .5], np.array([3., 0, 0]); start, off = dyn.energy(model, q, v), 0
+        for k in range(2560):
+            q, v = step(q, v)
+            if k >= 2048: off = max(off, abs(dyn.energy(model, q, v) - start))
+        late.append(off)
+    assert late[1] < .5 and late[0] > late[1], late
 
 
 def slope(theta, mu, law, T=1.0, h=.005):

@@ -828,6 +828,7 @@ def rnea_rates(model, q, rates):
 <li><strong>Momentum:</strong> rearrange the first line to <span class="m">(I_3+\tfrac h2\hat{\bar\omega})I\omega_{k+1}=(I_3-\tfrac h2\hat{\bar\omega})I\omega_k</span>. Multiplying by <span class="m">R_{k+1}</span> gives <span class="nw"><span class="m">R_{k+1}I\omega_{k+1}=R_kI\omega_k</span>.</span></li>
 </ul>
 <p>Both are exact for any step size.</p>
+<p>This recipe works because a free body has no potential energy and no joints. A robot needs the more general one after the next figure.</p>
 <figure class="demo" data-demo="integrators" data-label="Error of four integrators over twenty seconds on a logarithmic scale"><figcaption>A free body with I = (1, 2, 3) tumbling about its middle axis. Touch the chart to read values. The two Euler curves coincide for energy. Switch between the three invariants to see which method protects which one.</figcaption></figure>
 <p>The same run at <span class="m">h=10</span> ms, as measured after 20 s:</p>
 <div class="scroll"><div class="tbl"><table>
@@ -865,6 +866,116 @@ def rnea_rates(model, q, rates):
 </tr>
 </tbody></table></div>
 </div><p>Two lessons. First, the exponential fixes the geometry but not the accuracy: &quot;exp + Euler&quot; still has a 5% energy error. Second, exact conservation is not exact motion. Midpoint is second order, so its <strong>timing</strong> drifts even though its energy is perfect.</p>
+<h2>A variational step for any mechanism</h2>
+<p>Every scheme so far approximates the equations of motion. A <strong>variational integrator</strong> approximates one step earlier. Mechanics says that the true path makes the action, the time integral of the Lagrangian <span class="nw"><span class="m">L=K-U</span>,</span> stationary. So replace the action of one time step by a formula in its two end positions, <span class="nw"><span class="m">L_d(q_k,q_{k+1})</span>,</span> and ask that the <em>sum</em> over all steps is stationary. The result is a rule that takes <span class="m">q_{k-1},q_k</span> to <span class="nw"><span class="m">q_{k+1}</span>.</span> It is itself the motion of a mechanical system, only with a slightly different Lagrangian, and that explains what it can do:</p>
+<ul>
+<li><strong>Momentum.</strong> If turning or moving the whole system leaves <span class="m">L_d</span> unchanged, the matching momentum is constant. This is Noether&#39;s theorem for the sum, so it holds exactly, not to some order in <span class="nw"><span class="m">h</span>.</span></li>
+<li><strong>Energy.</strong> The computed motion follows, up to an exponentially small remainder, a system whose energy differs from the true one by <span class="nw"><span class="m">O(h^2)</span>.</span> That energy is constant, so the true energy wavers in a band instead of drifting, however long the run.</li>
+</ul>
+<p><strong>The step for a body.</strong> For the kinetic part of <span class="nw"><span class="m">L_d</span>,</span> let the centre of mass go straight from <span class="m">c</span> to <span class="m">c'</span> and let the body turn steadily from <span class="m">R</span> to <span class="nw"><span class="m">R'</span>.</span> As in the midpoint rule, measure the turn with the Cayley map: <span class="m">x</span> is the axis times <span class="m">2\tan(\text{angle}/2)</span> of <span class="nw"><span class="m">R^\top R'</span>.</span> Differentiating <span class="m">L_d</span> with respect to either end gives the same world momentum, because a free body would keep it:</p>
+<div class="mm">P=\frac mh(c'-c),\qquad \mu=\frac1h I_cx</div>
+<div class="mm">L=R\big(\mu+\tfrac12\,x\times\mu+\tfrac14\,x\,x^\top\mu\big)+c\times P</div>
+<div class="code"><div class="cap"><span>rbd/variational.py</span><button type="button" class="copy">Copy</button></div><pre>def carried(body, A, B, h):
+    <i>"""World momentum (about the origin, linear) of a body going from pose A to B in
+    time h, and the 6 x 6 matrix that says how it changes when B moves by a world twist."""</i>
+    m, c, I = mass_of(body)
+    R, ca, cb = A[:3, :3], A[:3, :3] @ c + A[:3, 3], B[:3, :3] @ c + B[:3, 3]
+    F = R.T @ B[:3, :3]                                      <i># the turn, seen from A</i>
+    x = 2 * np.array([F[2, 1] - F[1, 2], F[0, 2] - F[2, 0], F[1, 0] - F[0, 1]]) / (1 + np.trace(F))
+    mu, one = I @ x / h, np.eye(3)                           <i># x: axis * 2 tan(angle/2)</i>
+    W = one + hat(x) / 2 + np.outer(x, x) / 4
+    P = m * (cb - ca) / h
+    dP = m / h * np.hstack([-hat(cb), one])
+    dmu = (W @ I / h - hat(mu) / 2 + (x @ mu * one + np.outer(x, mu)) / 4) @ W.T @ R.T
+    turning = np.hstack([R @ dmu, np.zeros((3, 3))])
+    return np.r_[R @ W @ mu + np.cross(ca, P), P], np.vstack([turning + hat(ca) @ dP, dP])</pre></div>
+<p><strong>The step for a mechanism.</strong> Every body <span class="m">i</span> carries its momentum <span class="m">\pi_i=(L_i,P_i)</span> unchanged through the step. The joints feel these momenta through the transposed Jacobians, now with world-frame columns, at the old position and at the new one. Forces act as two half pushes, one at each end:</p>
+<aside><div class="mm">\sum_i J_i(q_k)^\top\pi_i=M(q_k)\,v_k+\tfrac h2\big(\tau-g(q_k)\big)</div>
+<div class="mm">M(q_{k+1})\,v_{k+1}=\sum_i J_i(q_{k+1})^\top\pi_i+\tfrac h2\big(\tau-g(q_{k+1})\big)</div>
+</aside><p>There are no Coriolis terms. They appear by themselves, because the same momenta meet different Jacobians at the two ends. The first line is an equation for <span class="nw"><span class="m">q_{k+1}</span>,</span> which sits inside <span class="nw"><span class="m">\pi_i</span>.</span> Newton&#39;s method solves it, usually in three rounds. The second line then gives the velocity.</p>
+<div class="code"><div class="cap"><span>rbd/variational.py</span><button type="button" class="copy">Copy</button></div><pre>def variational_step(model, q, v, tau, h, iters=20):
+    <i>"""One step of the discrete Euler-Lagrange equations, with half of the forces at each end."""</i>
+    still = np.zeros(model.nv)
+    chain = []                                               <i># every body with its ancestors</i>
+    for i, b in enumerate(model.bodies):
+        chain.append((chain[b.parent] if b.parent &gt;= 0 else []) + [i])
+    screws = lambda T: [Ad(Tb) @ b.S for Tb, b in zip(T, model.bodies)]    <i># in the world</i>
+    T0 = fk(model, q)
+    J0, M = screws(T0), crba(model, q)
+    start = M @ v + h / 2 * (tau - bias(model, q, still))    <i># momentum after the first half push</i>
+    new = model.integrate(q, h * np.linalg.solve(M, start))  <i># first guess</i>
+    for _ in range(iters):
+        T1 = fk(model, new)
+        J1 = screws(T1)
+        p, slope = np.zeros(model.nv), np.zeros((model.nv, model.nv))
+        for i, b in enumerate(model.bodies):
+            H, K = carried(b, T0[i], T1[i], h)
+            for j in chain[i]:
+                p[model.idx[j]] += J0[j].T @ H
+                for k in chain[i]:
+                    slope[model.idx[j], model.idx[k]] += J0[j].T @ K @ J1[k]
+        dq = np.linalg.solve(slope, start - p)               <i># Newton's method</i>
+        new = model.integrate(new, dq)
+        if np.abs(dq).max() &lt; 1e-9:
+            break
+    else:
+        raise RuntimeError("no solution: the step is too long for this motion")
+    T1, end, hold = fk(model, new), np.zeros(model.nv), bias(model, new, still)
+    J1 = screws(T1)
+    for i, b in enumerate(model.bodies):
+        H, _K = carried(b, T0[i], T1[i], h)
+        for j in chain[i]:
+            end[model.idx[j]] += J1[j].T @ H                 <i># the same momenta, felt at the new pose</i>
+    return new, aba(model, new, still, end + h / 2 * (tau - hold) + hold)  <i># M(new)^-1 momentum</i></pre></div>
+<p>This version solves a dense system, as CRBA does. In world coordinates the matrix has the same tree pattern as the mass matrix, so the elimination of lecture 7&#39;s ABA solves it in <span class="nw"><span class="m">O(n)</span>.</span> It only has to allow for a matrix that is not symmetric. ScriptLab&#39;s <code>rbd.variational</code> does that, and one step costs about 1.5 steps of RKMK4. Lee and co-authors, <a href="https://arxiv.org/abs/1609.02898"><em>A Linear-Time Variational Integrator for Multibody Systems</em></a>, reach linear time in another way.</p>
+<figure class="demo" data-demo="longrun" data-label="Two three-joint arms swinging freely side by side, one stepped with RKMK4 and one with the variational step, above a chart of their energy change"><figcaption>Two arms with the same start, swinging without friction or motors. In the wild start RKMK4 loses energy at every whip of the arm. The variational step goes up and down but stays. Then choose the calm start, and RKMK4 is the better one for minutes. The two motions part after a few seconds: they are chaotic, and neither is the true one for long.</figcaption></figure>
+<p>The arm of lecture 4 swinging for 200 s, 21 J of energy at the wild start and 17 J at the calm one:</p>
+<div class="scroll"><div class="tbl"><table>
+<thead>
+<tr>
+<th>Start</th>
+<th>Step</th>
+<th>RKMK4: worst energy error</th>
+<th>Variational: worst energy error</th>
+<th>RKMK4: momentum error at the end</th>
+<th>Variational: momentum error at the end</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>wild</td>
+<td>1/64 s</td>
+<td>3.0 J, growing</td>
+<td>0.51 J</td>
+<td>7 × 10⁻³</td>
+<td>3 × 10⁻¹²</td>
+</tr>
+<tr>
+<td>wild</td>
+<td>1/128 s</td>
+<td>0.26 J, growing</td>
+<td>0.10 J</td>
+<td>3 × 10⁻⁴</td>
+<td>3 × 10⁻¹⁰</td>
+</tr>
+<tr>
+<td>wild</td>
+<td>1/256 s</td>
+<td>0.005 J</td>
+<td>0.025 J</td>
+<td>2 × 10⁻⁵</td>
+<td>8 × 10⁻¹⁰</td>
+</tr>
+<tr>
+<td>calm</td>
+<td>1/64 s</td>
+<td>0.006 J, growing</td>
+<td>0.018 J</td>
+<td>2 × 10⁻³</td>
+<td>5 × 10⁻¹¹</td>
+</tr>
+</tbody></table></div>
+</div><p>The momentum is the one about the vertical, which gravity leaves alone. What remains of its error is rounding. The semi-implicit Euler step breaks down on this arm: at <span class="m">h=1/128</span> s its energy passes 1000 J after 13 s.</p>
+<p>So the choice depends on the length of the run and the size of the step. RKMK4 has the smaller error at first, and it grows without limit. The variational error is there from the start, shrinks by four when you halve <span class="nw"><span class="m">h</span>,</span> and does not grow. Two warnings. Keep <span class="m">h</span> constant: a step size that changes with the motion loses the energy behaviour. And friction, motors and feedback change the energy anyway, so the benefit is largest for motion that is nearly free.</p>
 <h2>Which one should you use?</h2>
 <div class="tbl"><table>
 <thead>
@@ -882,8 +993,12 @@ def rnea_rates(model, q, rates):
 <td>RKMK4</td>
 </tr>
 <tr>
-<td>Very long free motion, spacecraft</td>
-<td>Midpoint or another variational scheme</td>
+<td>Very long free motion of one body, spacecraft</td>
+<td>Midpoint</td>
+</tr>
+<tr>
+<td>Very long motion of a mechanism with little friction</td>
+<td>Variational step</td>
 </tr>
 <tr>
 <td>Stiff joints or strong damping</td>
@@ -904,6 +1019,14 @@ def rnea_rates(model, q, rates):
 <li>Why does the <span class="m">\tfrac12[\theta,V]</span> term matter for fourth order but not for first order?</li>
 </ol>
 <details><summary>Solution</summary><p>Within a step <span class="nw"><span class="m">\theta=O(h)</span>,</span> so the term changes <span class="m">\dot\theta</span> by <span class="m">O(h)</span> and <span class="m">\theta</span> by <span class="nw"><span class="m">O(h^2)</span>.</span> First-order methods already make local errors of that size. When <span class="m">V</span> is constant, <span class="m">\theta\parallel V</span> and the bracket is zero.</p>
+</details><ol start="4">
+<li>Show that the variational step moves a thrown body that does not turn exactly along its parabola.</li>
+</ol>
+<details><summary>Solution</summary><p>Without a turn only the centre of mass counts. The first line gives <span class="m">P=m(v_k+\tfrac h2g)</span> with <span class="m">g</span> the acceleration of gravity, so <span class="nw"><span class="m">c_{k+1}=c_k+hv_k+\tfrac{h^2}2g</span>.</span> The second gives <span class="nw"><span class="m">v_{k+1}=P/m+\tfrac h2g=v_k+hg</span>.</span> Both are the exact solution.</p>
+</details><ol start="5">
+<li>Run the variational step forwards, turn the velocity round and run it again. Where does the body arrive, and why does RKMK4 not do that?</li>
+</ol>
+<details><summary>Solution</summary><p>Exactly where it started, with the velocity reversed. Swapping <span class="m">q_k</span> and <span class="m">q_{k+1}</span> and changing the sign of <span class="m">v</span> and of every <span class="m">\pi_i</span> turns the first line of the step into the second, so the reversed step solves the same equations. RKMK4 takes its slopes from the starting end, so the way back uses other slopes than the way out and leaves an error of its usual size.</p>
 </details>
 
 </article>
@@ -2455,7 +2578,70 @@ def rkmk4(model, q, v, tau_fn, h):
     k3, a3 = rate(h / 2 * k2, v + h / 2 * a2)
     k4, a4 = rate(h * k3, v + h * a3)
     return (model.integrate(q, h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)),
-            v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4))</pre></div></details><details class="src"><summary>rbd/control.py</summary><div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Controllers written on top of the dynamics functions."""</i>
+            v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4))</pre></div></details><details class="src"><summary>rbd/variational.py</summary><div class="code"><div class="cap"><span>rbd/variational.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""A variational time step. It works with the momentum each body carries from one pose to the next."""</i>
+import numpy as np
+from .dynamics import aba, bias, crba, fk
+from .lie import Ad, hat
+
+
+def mass_of(body):
+    <i>"""Mass, centre of mass and inertia about it, out of the 6 x 6 matrix."""</i>
+    G = body.G
+    m = G[5, 5]
+    c = np.array([G[2, 4], G[0, 5], G[1, 3]]) / m            <i># from m*hat(c)</i>
+    return m, c, G[:3, :3] + m * hat(c) @ hat(c)
+
+
+def carried(body, A, B, h):
+    <i>"""World momentum (about the origin, linear) of a body going from pose A to B in
+    time h, and the 6 x 6 matrix that says how it changes when B moves by a world twist."""</i>
+    m, c, I = mass_of(body)
+    R, ca, cb = A[:3, :3], A[:3, :3] @ c + A[:3, 3], B[:3, :3] @ c + B[:3, 3]
+    F = R.T @ B[:3, :3]                                      <i># the turn, seen from A</i>
+    x = 2 * np.array([F[2, 1] - F[1, 2], F[0, 2] - F[2, 0], F[1, 0] - F[0, 1]]) / (1 + np.trace(F))
+    mu, one = I @ x / h, np.eye(3)                           <i># x: axis * 2 tan(angle/2)</i>
+    W = one + hat(x) / 2 + np.outer(x, x) / 4
+    P = m * (cb - ca) / h
+    dP = m / h * np.hstack([-hat(cb), one])
+    dmu = (W @ I / h - hat(mu) / 2 + (x @ mu * one + np.outer(x, mu)) / 4) @ W.T @ R.T
+    turning = np.hstack([R @ dmu, np.zeros((3, 3))])
+    return np.r_[R @ W @ mu + np.cross(ca, P), P], np.vstack([turning + hat(ca) @ dP, dP])
+
+
+def variational_step(model, q, v, tau, h, iters=20):
+    <i>"""One step of the discrete Euler-Lagrange equations, with half of the forces at each end."""</i>
+    still = np.zeros(model.nv)
+    chain = []                                               <i># every body with its ancestors</i>
+    for i, b in enumerate(model.bodies):
+        chain.append((chain[b.parent] if b.parent &gt;= 0 else []) + [i])
+    screws = lambda T: [Ad(Tb) @ b.S for Tb, b in zip(T, model.bodies)]    <i># in the world</i>
+    T0 = fk(model, q)
+    J0, M = screws(T0), crba(model, q)
+    start = M @ v + h / 2 * (tau - bias(model, q, still))    <i># momentum after the first half push</i>
+    new = model.integrate(q, h * np.linalg.solve(M, start))  <i># first guess</i>
+    for _ in range(iters):
+        T1 = fk(model, new)
+        J1 = screws(T1)
+        p, slope = np.zeros(model.nv), np.zeros((model.nv, model.nv))
+        for i, b in enumerate(model.bodies):
+            H, K = carried(b, T0[i], T1[i], h)
+            for j in chain[i]:
+                p[model.idx[j]] += J0[j].T @ H
+                for k in chain[i]:
+                    slope[model.idx[j], model.idx[k]] += J0[j].T @ K @ J1[k]
+        dq = np.linalg.solve(slope, start - p)               <i># Newton's method</i>
+        new = model.integrate(new, dq)
+        if np.abs(dq).max() &lt; 1e-9:
+            break
+    else:
+        raise RuntimeError("no solution: the step is too long for this motion")
+    T1, end, hold = fk(model, new), np.zeros(model.nv), bias(model, new, still)
+    J1 = screws(T1)
+    for i, b in enumerate(model.bodies):
+        H, _K = carried(b, T0[i], T1[i], h)
+        for j in chain[i]:
+            end[model.idx[j]] += J1[j].T @ H                 <i># the same momenta, felt at the new pose</i>
+    return new, aba(model, new, still, end + h / 2 * (tau - hold) + hold)  <i># M(new)^-1 momentum</i></pre></div></details><details class="src"><summary>rbd/control.py</summary><div class="code"><div class="cap"><span>rbd/control.py</span><button type="button" class="copy">Copy</button></div><pre><i>"""Controllers written on top of the dynamics functions."""</i>
 import numpy as np
 from .contact import solve_contacts
 from .derivatives import aba_derivatives
@@ -3045,7 +3231,7 @@ if __name__ == "__main__":
     print(f"largest tilt {tilt:.3f} rad")</pre></div></details><details class="src"><summary>tests/test_rbd.py</summary><div class="code"><div class="cap"><span>tests/test_rbd.py</span><button type="button" class="copy">Copy</button></div><pre>import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt
+from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt, variational
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -3172,6 +3358,44 @@ def test_free_flight_conserves_momentum():
     p = lambda q, v: lie.Ad(lie.inv(q[0])).T @ G @ v
     q1, v1 = rkmk_error(model, [np.eye(4)], v, 400, 4.0)
     close(p(q1, v1), p([np.eye(4)], v), 1e-7)
+
+
+def test_variational_step_is_second_order_and_runs_backwards():
+    for model in MODELS:
+        q0, tau = model.neutral(), .02 * np.sin(3. * np.arange(model.nv)); v0 = .5 * np.cos(2. * np.arange(model.nv) + 1)
+        def after(n, step):
+            q, v = q0, v0
+            for _ in range(n): q, v = step(q, v, .2 / n)
+            return q, v
+        ref = after(100, lambda q, v, h: simulate.rkmk4(model, q, v, lambda *_: tau, h))
+        run = lambda q, v, h: variational.variational_step(model, q, v, tau, h)
+        err = [np.abs(after(n, run)[1] - ref[1]).max() for n in (20, 40)]
+        assert 1.85 &lt; np.log2(err[0] / err[1]) &lt; 2.15, err
+        q, v = after(10, run)
+        for _ in range(10): q, v = variational.variational_step(model, q, -v, tau, .02); v = -v
+        close(v, v0, 1e-8)
+        for a, b in zip(q, q0): close(a, b, 1e-8)
+
+
+def test_variational_step_keeps_momentum():
+    model = robots.quadruped()[0]; rng_v = np.cos(2. * np.arange(18) + 1)
+    q, v, tau = model.neutral(), rng_v, np.r_[np.zeros(6), .05 * np.sin(3. * np.arange(12))]
+    p = lambda: lie.Ad(lie.inv(q[0])).T @ (dyn.crba(model, q) @ v)[:6]      <i># about the world origin</i>
+    before, weight = p(), 9.81 * sum(b.G[5, 5] for b in model.bodies)
+    for _ in range(25): q, v = variational.variational_step(model, q, v, tau, .02)
+    close(p()[2:], before[2:] - np.array([0, 0, 0, .5 * weight]), 1e-10)    <i># vertical turning, sideways, up</i>
+
+
+def test_variational_step_has_no_energy_drift():
+    model, late = robots.arm3(), []
+    for step in (lambda q, v: simulate.rkmk4(model, q, v, lambda *_: np.zeros(3), 1/64),
+                 lambda q, v: variational.variational_step(model, q, v, np.zeros(3), 1/64)):
+        q, v = [0., .5, .5], np.array([3., 0, 0]); start, off = dyn.energy(model, q, v), 0
+        for k in range(2560):
+            q, v = step(q, v)
+            if k &gt;= 2048: off = max(off, abs(dyn.energy(model, q, v) - start))
+        late.append(off)
+    assert late[1] &lt; .5 and late[0] &gt; late[1], late
 
 
 def slope(theta, mu, law, T=1.0, h=.005):
