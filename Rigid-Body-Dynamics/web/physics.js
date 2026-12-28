@@ -6,9 +6,8 @@ const RBD = (() => {
   const T_ = A => A[0].map((_, j) => A.map(r => r[j]));
   const mul = (A, B) => {
     const n = B[0].length, out = zeros(A.length, n);
-    for (let i = 0; i < A.length; i++) for (let k = 0; k < B.length; k++) {
-      const a = A[i][k]; if (a) for (let j = 0; j < n; j++) out[i][j] += a * B[k][j];
-    }
+    for (let i = 0; i < A.length; i++) { const Ai = A[i], o = out[i];
+      for (let k = 0; k < B.length; k++) { const a = Ai[k], Bk = B[k]; if (a) for (let j = 0; j < n; j++) o[j] += a * Bk[j]; } }
     return out;
   };
   const mv = (A, x) => A.map(r => { let s = 0; for (let j = 0; j < x.length; j++) s += r[j] * x[j]; return s; });
@@ -24,8 +23,8 @@ const RBD = (() => {
   function cholSolve(A, cols) {
     const n = A.length, L = zeros(n, n);
     for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
-      let s = A[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
-      L[i][j] = i === j ? Math.sqrt(s) : s / L[j][j];
+      const Li = L[i], Lj = L[j]; let s = A[i][j]; for (let k = 0; k < j; k++) s -= Li[k] * Lj[k];
+      Li[j] = i === j ? Math.sqrt(s) : s / L[j][j];
     }
     return cols.map(b => {
       const y = b.slice();
@@ -85,13 +84,13 @@ const RBD = (() => {
     return { bodies, nv, g };
   }
   const integrate = (m, q, dv) => m.bodies.map((b, i) => b.free ? mul(q[i], exp6(dv.slice(b.at, b.at + 6))) : q[i] + dv[b.at]);
-  const jointT = (m, q) => m.bodies.map((b, i) => mul(b.M, b.free ? q[i] : exp6(scale(b.S[0], q[i]))));
+  const jointT1 = (b, qi) => mul(b.M, b.free ? qi : exp6(scale(b.S[0], qi))), jointT = (m, q) => m.bodies.map((b, i) => jointT1(b, q[i]));
   function fk(m, q) { const out = []; jointT(m, q).forEach((T, i) => { const p = m.bodies[i].parent; out.push(p < 0 ? T : mul(out[p], T)); }); return out; }
   const sv = (b, v) => { const o = [0, 0, 0, 0, 0, 0]; b.S.forEach((s, k) => { for (let i = 0; i < 6; i++) o[i] += s[i] * v[b.at + k]; }); return o; };
 
   function jacCols(m, q, i) { // columns of the body Jacobian of body i
-    const J = Array.from({ length: m.nv }, () => [0, 0, 0, 0, 0, 0]), T = jointT(m, q); let X = eye(6);
-    for (let k = i; k >= 0; k = m.bodies[k].parent) { const b = m.bodies[k]; b.S.forEach((s, j) => { J[b.at + j] = mv(X, s); }); X = mul(X, Ad(inv(T[k]))); }
+    const J = Array.from({ length: m.nv }, () => [0, 0, 0, 0, 0, 0]); let X = eye(6);
+    for (let k = i; k >= 0; k = m.bodies[k].parent) { const b = m.bodies[k]; b.S.forEach((s, j) => { J[b.at + j] = mv(X, s); }); if (b.parent >= 0) X = mul(X, Ad(inv(jointT1(b, q[k])))); }
     return J;
   }
   const moves = (m, q) => jointT(m, q).map(T => Ad(inv(T)));
@@ -224,5 +223,5 @@ const RBD = (() => {
       feet.push([k + 2, [0, 0, -L]]); }
     return { m: model(bodies), feet }; };
 
-  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, rneaRates, abaRates, energy, rk4, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
+  return { zeros, eye, T: T_, mul, mv, tmv, add, scale, dot, norm, cross, hat, exp3, log3, exp6, inv, act, Ad, adV, pose, rot, pos, trans, inertia, boxI, hinge, model, integrate, fk, jacCols, rnea, bias, crba, accel, rneaRates, abaRates, energy, rk4, moves, planeFrame, pointJac, projectCone, solveContacts, step, distribute, FREE, chain, arm3, freeBox, quadruped, cholSolve };
 })();
