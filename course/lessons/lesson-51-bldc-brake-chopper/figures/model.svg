@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380">
+<rect width="920" height="380" fill="#f6f8fa"/>
+<g font-family="Noto Sans CJK TC,sans-serif" fill="#20384a" font-size="17">
+<text x="30" y="35" font-size="24" font-weight="bold">Synthetic DC-link circuit (SPICE)</text>
+<text x="30" y="62" font-size="15">Ideal sources and switches; no motor, battery, or physical gate driver</text>
+<g stroke="#335569" stroke-width="2.5" fill="none">
+<path d="M70 105 H850 M70 305 H850 M70 105 V135 M70 280 V305 M250 105 V135 M250 280 V305 M450 105 V135 M450 280 V305 M650 105 V135 M650 280 V305 M850 105 V135 M850 280 V305"/>
+</g><g fill="white" stroke="#236b82" stroke-width="2">
+<rect x="15" y="135" width="110" height="145" rx="5"/><rect x="190" y="135" width="120" height="145" rx="5"/>
+<rect x="390" y="135" width="120" height="145" rx="5"/><rect x="590" y="135" width="120" height="145" rx="5"/><rect x="790" y="135" width="120" height="145" rx="5"/>
+</g><g text-anchor="middle"><text x="70" y="170">10.5V PSU</text><text x="70" y="200">Dblock</text><text x="70" y="240" font-size="14">reverse diode</text>
+<text x="250" y="170">Iregen</text><text x="250" y="200">0.5 / 2 / 4 A</text><text x="250" y="240" font-size="14">20ms pulse ↑</text>
+<text x="450" y="170">ESR</text><text x="450" y="200">Cbus</text><text x="450" y="240" font-size="14">initial 12V</text>
+<text x="650" y="170">RA / Vma</text><text x="650" y="200">SA</text><text x="650" y="240" font-size="14">13.2 / 12.8V</text>
+<text x="850" y="170">RB / Vmb</text><text x="850" y="200">SB</text><text x="850" y="240" font-size="14">13.8 / 13.4V</text></g>
+<text x="15" y="98" fill="#b23637">BUS</text><text x="15" y="326">GND</text><text x="30" y="358" font-size="15">SA and SB sense BUS through independent RC lag; 10k bleeder is omitted from illustration.</text></g></svg>

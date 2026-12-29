@@ -8,17 +8,7 @@ Application supplement to the 50-lesson course; 90–120 minutes. Prerequisites:
 
 The bus capacitor accepts current from a synthetic motor regeneration source, positive into BUS. A reverse diode isolates a 10.5 V notional upstream source. Each branch uses a 10 ohm resistor, a 0 V current sensor, and a generic voltage-controlled switch of 50 milliohm on-resistance. Switches have independent nominal thresholds; the primary turns on at 13.2 V/off at 12.8 V, backup 13.8/13.4 V. A first-order sensing lag stands in for comparator response, with no claim of actual delay. The bus capacitor is initialized to 12 V (UIC), not charged from a battery. A 10k bleeder and 30 milliohm ESR are modeled.
 
-```text
-                        Iregen -->
-   Vps --|>|--- BUS -----+----------+----------+
-                         |          |          |
-                       ESR          RA         RB
-                         |          |          |
-                      Cbus          SA         SB
-                         |          |          |
-   GND ------------------+----------+----------+
-                 SA and SB controlled by independently filtered BUS.
-```
+![Synthetic current source and two independent dump switches](figures/model.svg)
 
 There is no motor torque or phase current calculation. A finite pulse is a deliberately controllable test, not a full BLDC model. The ideal switch is intentionally distinct from the manufacturer-specific MOS module; driver and switch dynamics, temperature, parasitic diode spikes, bus power supply loss, EMI and threshold tolerance remain to be modeled.
 
@@ -38,6 +28,8 @@ The generator [source/lesson51.py](../../source/lesson51.py) uses portable relat
 - Reproduce from course root: `python source/lesson51.py`, `python source/lesson51.py --check`; with Python 3/numpy and ngspice CLI: `python lessons/lesson-51-bldc-brake-chopper/verify.py`. Linux shared lib fallback: add `--shared` (uses libngspice.so.0). Captures numerical data via wrdata, checks completed run, finite samples, energy and qualitative predictions. It needs no network and does not drive GPIO.
 
 ## 4. Results (executed in Linux libngspice)
+
+![Actual ngspice traces: bus and branch currents](figures/waveforms.svg)
 
 All 9 decks ran; 40 ms current injection tests and 20 ms comparator ramp. See [machine-readable results](results.json). Values rounded here.
 

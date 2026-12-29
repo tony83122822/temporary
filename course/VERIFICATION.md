@@ -85,3 +85,5 @@ need the cloud project's paths.
 ## Application supplement 51 (2026-12-29)
 
 Nine new generated decks in [Lesson 51](lessons/lesson-51-bldc-brake-chopper/README.md) were executed with Linux libngspice via the Python verification script. Eight bus cases plus one behavioral Schmitt comparator were checked, including expected overload/failure results and bus energy conservation. See [results.json](lessons/lesson-51-bldc-brake-chopper/results.json). LTspice and QSPICE were not available for this run; the generic .cir decks are candidates only, not verified schematics. Original 50-lesson book and archive remain unchanged. No physical hardware tested.
+
+2026-12-29: regenerated actual synthetic bus/branch-current waveform SVG from libngspice, and published illustrated Lesson 51 PDF. Existing qualification limits unchanged; LTspice/QSPICE and physical validation pending.

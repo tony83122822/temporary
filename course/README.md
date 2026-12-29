@@ -92,7 +92,7 @@ Each lesson has a PDF and a `circuits` folder. GitHub shows PDFs in the browser.
 
 ## Additional application lesson (not included in the original PDF/ZIP)
 
-51. [BLDC DC-link brake chopper / 回生卸能](lessons/lesson-51-bldc-brake-chopper/README.md) ([SPICE circuits](lessons/lesson-51-bldc-brake-chopper/circuits), [results](lessons/lesson-51-bldc-brake-chopper/results.json), [hardware study](../BLDC-Motor-Control/28.md)). Linux ngspice shared library tested; LTspice/QSPICE checks pending. No physical hardware release.
+51. [BLDC DC-link brake chopper / 回生卸能](lessons/lesson-51-bldc-brake-chopper/README.md) ([Illustrated PDF](lessons/lesson-51-bldc-brake-chopper/lesson-51-bldc-brake-chopper.pdf), [SPICE circuits](lessons/lesson-51-bldc-brake-chopper/circuits), [results](lessons/lesson-51-bldc-brake-chopper/results.json), [hardware study](../BLDC-Motor-Control/28.md)). Linux ngspice shared library tested; LTspice/QSPICE checks pending. No physical hardware release.
 
 ## Other folders
 
