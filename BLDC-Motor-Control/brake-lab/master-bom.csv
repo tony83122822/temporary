@@ -1,0 +1,46 @@
+group,100Y_ID,item,quantity_packs,NTD_min_total,NTD_max_total,Guangfu_stock,Longshan_stock,price_basis,url,decision
+P0A,166361,MOS trigger switch,1,25,25,10,10,2026-12-29,https://www.100y.com.tw/product/166361,previous BOM; prototype only
+P0A,40873,RX24N 10ohm 50W,1,110,110,15,30,2026-12-29,https://www.100y.com.tw/product/40873,previous BOM; prototype only
+P0A,96117,LM393DR2G SOIC8,1,50,50,1620,0,prior indexed listing,https://www.100y.com.tw/product/96117,previous BOM; prototype only
+P0A,3994,SOIC8 DIP adapter,1,99,99,1060,170,prior indexed listing,https://www.100y.com.tw/product/3994,previous BOM; prototype only
+P0A,96038,LM2596S module,1,98,98,12,45,2026-12-29,https://www.100y.com.tw/product/96038,previous BOM; prototype only
+P0A,108694,Rubycon ZLH 1000uF 25V,1,75,75,190,20,2026-12-29,https://www.100y.com.tw/product/108694,previous BOM; prototype only
+P0A,49210,SB560 Schottky,1,139,139,2030,0,2026-12-29,https://www.100y.com.tw/product/49210,previous BOM; prototype only
+P0A,131279,ATS fuse holder,1,42,42,0,8,2026-12-29,https://www.100y.com.tw/product/131279,previous BOM; prototype only
+P0A,98121,ATS 3A fuse,1,21,21,205,30,2026-12-29,https://www.100y.com.tw/product/98121,previous BOM; prototype only
+P0A,139191,heatsink candidate,1,75,75,13,25,2026-12-29,https://www.100y.com.tw/product/139191,previous BOM; prototype only
+P0A,132551,FR4 protoboard,1,65,65,0,13,2026-12-29,https://www.100y.com.tw/product/132551,previous BOM; prototype only
+P0A,116019,ACS712 5A monitor,1,58,58,11,0,2026-12-29,https://www.100y.com.tw/product/116019,previous BOM; prototype only
+P0A,103079,NTC 10k,1,90,90,179,304,2026-12-29,https://www.100y.com.tw/product/103079,previous BOM; prototype only
+P0B,166361,second MOS trigger module,1,25,25,10,10,2026-12-29,https://www.100y.com.tw/product/166361,previous BOM; prototype only
+P0B,40873,second 10ohm 50W,1,110,110,15,30,2026-12-29,https://www.100y.com.tw/product/40873,previous BOM; prototype only
+P0B,96038,second supply,1,98,98,12,45,2026-12-29,https://www.100y.com.tw/product/96038,previous BOM; prototype only
+P0B,131279,extra fuse holders,1,42,42,0,8,2026-12-29,https://www.100y.com.tw/product/131279,previous BOM; prototype only
+P0B,139191,second heatsink candidate,1,75,75,13,25,2026-12-29,https://www.100y.com.tw/product/139191,previous BOM; prototype only
+P0B,132551,second protoboard,1,65,65,0,13,2026-12-29,https://www.100y.com.tw/product/132551,previous BOM; prototype only
+P0B,116019,second monitor,1,58,58,11,0,2026-12-29,https://www.100y.com.tw/product/116019,previous BOM; prototype only
+P0B,103079,second temperature sensor,1,90,90,179,304,2026-12-29,https://www.100y.com.tw/product/103079,previous BOM; prototype only
+OPT,131535,LM393 module alternative per channel,1,286,286,0,2,2026-12-29,https://www.100y.com.tw/product/131535,optional alternative; exclude baseline
+OPT,28263,5ohm alternative load,1,110,110,5,27,2026-12-29,https://www.100y.com.tw/product/28263,optional alternative; exclude baseline
+OPT,151102,voltage module observation only,1,50,50,14,2,2026-12-29,https://www.100y.com.tw/product/151102,optional alternative; exclude baseline
+P0,,Shared consumables including extra protoboards and wiring,1,600,1000,,,estimate,,excludes previous reserve; total quantities in shopping-guide.md
+P0,117295,INA219,1,150,150,21,10,previous 2026-12-29,https://www.100y.com.tw/product/117295,slow bus monitor
+P0,112224,MAX31855,1,200,200,1,3,previous lookup,https://www.100y.com.tw/product/112224,thermal monitor
+P0,,compatible isolated K probe,1,100,250,,,estimate,,verify compatibility
+P0,,Independent OVP reference gate driver PCB initial reserve,1,500,1000,,,estimate,,not final BOM; no motor release
+P1,115056,slot optical sensor,1,38,38,23,14,previous 2026-12-29,https://www.100y.com.tw/product/115056,shared low-speed fixture
+P1,97459,logic level shifter,1,80,80,36,25,previous 2026-12-29,https://www.100y.com.tw/product/97459,low speed only
+P2a,,existing Pololu2507 L298 N20 AB,1,0,0,,,existing per repo,,verify actual owned stock
+P2a,,dedicated harness and mounting fixture,1,100,200,,,estimate,,not full bench power protection
+P2b,90072,HCNE1-0530,1,132,132,21,23,2026-12-29,https://www.100y.com.tw/product/90072,solenoid not fluid valve
+P2b,125459,HX711 1kg,1,120,120,11,1,2026-12-29,https://www.100y.com.tw/product/125459,force fixture
+P2b,,force fixture screws and guarding,1,150,300,,,estimate,,shared monitor spares not active protection
+P3,128188,NC 12V vent valve,1,399,399,1,0,2026-12-29,https://www.100y.com.tw/product/128188,optional valve
+P3,,valve fittings tubing fixture,1,100,250,,,estimate,,no pressure until verified
+OPT,166697,TB6612,1,78,78,2,2,2026-12-29,https://www.100y.com.tw/product/166697,low-voltage auxiliary H-bridge
+OPT,166501,DRV8833,1,,,10,0,2026-12-29 query price,https://www.100y.com.tw/product/166501,not 3S
+OPT,130357,140 brushed motors pack5,1,95,95,8,5,2026-12-29,https://www.100y.com.tw/product/130357,3-6 V verify current
+OPT,142897,HCNE1-0416,1,116,116,2,1,2026-12-29,https://www.100y.com.tw/product/142897,alternative solenoid
+OPT,92925,LS-P25/20,1,284,284,8,10,2026-12-29,https://www.100y.com.tw/product/92925,holding electromagnet
+OPT,100693,KY-040,1,75,75,12,31,previous 2026-12-29,https://www.100y.com.tw/product/100693,human input
+OPT,111562,MCP2515,2,360,360,9,14,previous 2026-12-29,https://www.100y.com.tw/product/111562,Classical CAN

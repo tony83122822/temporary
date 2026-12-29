@@ -61,3 +61,6 @@ A 共 268 元；A+B 共 543 元；含 C 共 903 元（另計熱電偶、線束�
 每塊板各自確認供電、3.3V I/O、pin mux、I²C 上拉電壓與 UART debug port；不要盲接 5V 模組，不用轉換模組當隔離器。所有地線/隔離方式先判讀，不把示波器地夾接相線。初始先低速資料紀錄、CPU 斷線與通訊測試，再延伸至斬波觀察；硬體 comparator、trip 及能量路徑獨立於軟體/通訊。
 
 資料：[TI INA219](https://www.ti.com/product/INA219)、[ADI MAX31855](https://www.analog.com/en/products/max31855.html)、[Microchip MCP2515](https://www.microchip.com/en-us/product/MCP2515)；模組售價/庫存以各商品頁為依據。
+
+
+**最新合併版：** [回生優先整合採購](master-plan.md) · [PDF](master-plan.pdf) · [主 BOM CSV](master-bom.csv)。舊分組總額供歷史參考，採購以新版為準；保留個別料件價格記錄。

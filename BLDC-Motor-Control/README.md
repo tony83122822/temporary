@@ -81,6 +81,9 @@ python3 check.py
 
 第 13–15 章以 STM32F401RE、F429ZI 與 Pololu #2507 ash02b 為例。[原廠資料與假設](SOURCES.md) · [C 模擬](C/vnh.c) · [測試](C/verify_vnh.py)。兩個有刷 DC 全橋與兩路 CS 無法直接取代前述三相模型的逆變器與相電流回授。舊版 pad.c 保留為理想化對照。
 
+
+**[回生優先整合採購與研究缺口總盤點](brake-lab/master-plan.md)** · [圖解 PDF](brake-lab/master-plan.pdf) · [合併 BOM CSV](brake-lab/master-bom.csv)。包含既有 Full H-bridge、有刷馬達、電磁鐵及流體電磁閥的分組預算；本版優先於舊採購總額。
+
 ## 兩板驅動三相的研究結論
 
 |馬達|兩塊 2507 的候選分工|板載 CS|目前判定|

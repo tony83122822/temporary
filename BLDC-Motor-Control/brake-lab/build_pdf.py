@@ -37,6 +37,8 @@ FILES=[
 (R/'BLDC-Motor-Control/brake-lab/shopping-guide.md',R/'BLDC-Motor-Control/brake-lab/shopping-guide.pdf'),
 (R/'course/lessons/lesson-51-bldc-brake-chopper/README.md',R/'course/lessons/lesson-51-bldc-brake-chopper/lesson-51-bldc-brake-chopper.pdf'),
 ]
+FILES.append((R/'BLDC-Motor-Control/brake-lab/master-plan.md',R/'BLDC-Motor-Control/brake-lab/master-plan.pdf'))
+if '--master-only' in __import__('sys').argv: FILES=FILES[-1:]
 W=A4[0]-84
 def style(name,size=10,leading=15,col='#233b4b',before=0,after=5,**kw):
     return ParagraphStyle(name,fontName='CJK',fontSize=size,leading=leading,textColor=colors.HexColor(col),spaceBefore=before,spaceAfter=after,wordWrap='CJK',**kw)

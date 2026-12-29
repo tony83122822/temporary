@@ -44,3 +44,6 @@
 ## 門市通用物料與 MCU 加購
 
 [新版門市採購補充](shopping-guide.md) · [PDF](shopping-guide.pdf)：洞洞板、各線徑、端子、工具與現貨周邊。通用耗材預留 NT$600–1,000 取代舊補件估算，不重複加總。
+
+
+**最新合併版：** [回生優先整合採購](master-plan.md) · [PDF](master-plan.pdf) · [主 BOM CSV](master-bom.csv)。舊分組總額供歷史參考，採購以新版為準；保留個別料件價格記錄。
