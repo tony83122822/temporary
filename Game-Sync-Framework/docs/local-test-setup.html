@@ -46,11 +46,14 @@
 <tr><td>Godot</td><td>4.8 stable</td><td>Client and tests</td></tr>
 <tr><td>llvm-mingw (clang)</td><td>clang 23.1.8, ucrt</td><td>C++ build. Visual Studio 2022 also works</td></tr>
 <tr><td>Python with SCons</td><td>SCons 4.11.1</td><td>C++ build</td></tr>
-<tr><td>Node.js</td><td>24 (22 is the minimum)</td><td>Emulators</td></tr>
-<tr><td>JDK</td><td>21 (Android Studio's <code>jbr</code> folder has one)</td><td>Firebase emulators only</td></tr>
+<tr><td>Node.js</td><td>24 (22.19 is the minimum)</td><td>Emulators</td></tr>
+<tr><td>JDK</td><td>25 (Eclipse Temurin), on <code>PATH</code></td><td>Firebase emulators only</td></tr>
+<tr><td><code>firebase-tools</code>, global</td><td>16.0.1</td><td>Firebase emulators</td></tr>
+<tr><td><code>cf</code>, global</td><td>1.4.0</td><td>Cloudflare Worker</td></tr>
+<tr><td><code>typescript</code>, global</td><td>7.1.2</td><td>Type check of the Worker only</td></tr>
 <tr><td>git</td><td>any</td><td>Fetching dependencies</td></tr>
 </table></div>
-<p><code>firebase-tools</code> 15 and the <code>cf</code> CLI are installed per project by <code>npm install</code>. Version 16 of <code>firebase-tools</code> asks for JDK 25, so the project pins 15. The Cloudflare steps were run on a computer already signed in to <code>cf</code>; running them signed out was not checked.</p>
+<p>Install the global tools once: <code>npm install -g firebase-tools cf typescript</code>. The Cloudflare folder still has its own <code>npm install</code>, because <code>cf dev</code> runs a <code>wrangler</code> that the project itself declares. The Cloudflare steps were run on a computer already signed in to <code>cf</code>; running them signed out was not checked.</p>
 <p>In the commands below, run everything from the <code>Game-Sync-Framework</code> folder, and replace <code>godot</code> with the full path of your Godot <em>console</em> program, for example <code>Godot_v4.8-stable_win64_console.exe</code>.</p>
 
 <h2 id="build">2. Build the C++ parts (once)</h2>
@@ -95,9 +98,6 @@ godot --path godot\framework-testing -- --join=127.0.0.1 --name=bob</code></pre>
 <h2 id="firebase">5. Firebase emulators</h2>
 <p>In its own window:</p>
 <pre><code>cd rooms\firebase
-npm install
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 npm run dev        # leave running</code></pre>
 <p>Authentication listens on <code>127.0.0.1:9099</code>, the database on <code>127.0.0.1:9000</code>. The project id <code>demo-gsf</code> is a demo project: it cannot touch a real one.</p>
 
@@ -135,7 +135,7 @@ godot --path godot\framework-testing res://rooms/cards.tscn -- --backend=cloudfl
 <div class="wide"><table>
 <tr><th>Message or symptom</th><th>Cause and fix</th></tr>
 <tr><td><code>llvm-mingw not found</code></td><td>Put its <code>bin</code> folder on <code>PATH</code>, set <code>MINGW_PREFIX</code>, or use <code>scons use_mingw=no</code></td></tr>
-<tr><td>Firebase asks for a newer Java</td><td>Set <code>JAVA_HOME</code> to a JDK 21 and use the project's <code>npm</code> scripts, not a global <code>firebase</code></td></tr>
+<tr><td>Firebase asks for a newer Java</td><td>Put a JDK 25 <code>bin</code> folder first on <code>PATH</code>; check with <code>java -version</code></td></tr>
 <tr><td>A port is already in use</td><td>Another emulator is still running: find it with <code>Get-NetTCPConnection -LocalPort 9000</code></td></tr>
 <tr><td><code>This build cannot host</code></td><td>The extension is not built or not registered (section 2)</td></tr>
 <tr><td><code>Server not built</code></td><td>Run <code>scons</code></td></tr>

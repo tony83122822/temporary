@@ -31,17 +31,20 @@ whether the move was accepted. The same checks exist twice, in
 
 ## Run locally
 
-Needs Node.js 22 or later, and for Firebase a JDK. `firebase-tools` is pinned to
-version 15 here because it runs on JDK 21 (Android Studio's `jbr` folder has
-one); version 16 asks for JDK 25.
+Needs Node.js 22.19 or later, and two command line tools installed globally:
+
+```powershell
+npm install -g firebase-tools cf
+```
+
+`firebase-tools` 16 also needs JDK 25 on `PATH`. The Cloudflare folder still has
+its own `npm install`: `cf dev` runs a `wrangler` that the project itself
+declares. `npm run check` there also needs a global `typescript`.
 
 In one PowerShell window, from `Game-Sync-Framework`:
 
 ```powershell
 cd rooms\firebase
-npm install
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 npm run dev        # leave running
 ```
 
