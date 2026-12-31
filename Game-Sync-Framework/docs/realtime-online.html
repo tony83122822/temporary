@@ -65,13 +65,14 @@
 <div class="wide"><table>
 <tr><th>Option</th><th>Server runs on</th><th>Free allowance</th><th>Card needed</th><th>Past the allowance</th><th>State here</th></tr>
 <tr><td><strong>ngrok, HTTP endpoint</strong> + bridge</td><td>Your PC</td><td>1 GB out, 20,000 requests a month; 3 agents; 1 dev domain</td><td>No</td><td>Endpoint stops until next month. Not billed</td><td>Bridge tested locally; tunnel itself not run</td></tr>
+<tr><td><strong>Private network</strong>: Radmin VPN (Windows only) or Tailscale (6 users)</td><td>Your PC</td><td>No traffic limit found in the pages read</td><td>None mentioned</td><td>None mentioned</td><td>Carries UDP, so no bridge. Simulated only; <a href="../README.md#play-over-a-private-network">steps</a></td></tr>
 <tr><td>ngrok, TCP endpoint</td><td>Your PC</td><td>5,000 connections, same 1 GB</td><td><strong>Yes</strong>, to verify</td><td>As above</td><td>No use here: ENet is UDP</td></tr>
 <tr><td>Cloudflare Quick Tunnel + bridge</td><td>Your PC</td><td>No account. 200 requests in flight. For testing only, no uptime guarantee, new address each time</td><td>No</td><td>429 errors</td><td>Not tested; <code>cloudflared</code> not installed. The page read does not mention WebSocket</td></tr>
-<tr><td>Cloudflare Worker + TURN (browser mode, <code>cloud/</code>)</td><td>Your PC (<code>gsf_host</code>)</td><td>TURN: 1,000 GB a month, shared with the SFU</td><td>For the relay, assume yes</td><td>$0.05 per GB, <strong>no cap of its own</strong>; the Worker stops at 500 GB</td><td>Not used by the Godot client</td></tr>
+<tr><td>Cloudflare Worker + TURN (browser mode, <code>cloud/</code>)</td><td>Your PC (<code>gsf_host</code>)</td><td>TURN: 1,000 GB a month, shared with the SFU</td><td><strong>Yes</strong>, for the relay only (<a href="cloudflare-costs.md">details</a>)</td><td>$0.05 per GB, <strong>no cap of its own</strong>; the Worker stops at 100 GB a month or 5 GB a day</td><td>Not used by the Godot client</td></tr>
 <tr><td>Durable Object running the world</td><td>Cloudflare</td><td>100,000 requests and 13,000 GB-s a day; 20 incoming messages count as 1 request</td><td>No on Free</td><td>Calls fail on Free</td><td>Not built. A running timer prevents hibernation</td></tr>
 <tr><td>Cloud Run + bridge</td><td>Google</td><td>240,000 vCPU-seconds, 450,000 GiB-seconds, 1 GiB out (North America) a month</td><td>Billing account</td><td>Billed; budgets only warn</td><td>Needs a Linux build. Connections end after 60 minutes at most; billed while any socket is open</td></tr>
 <tr><td>Compute Engine e2-micro</td><td>Google</td><td>One VM in three US regions, 30 GB disk, 1 GB out a month</td><td>Billing account</td><td>Billed; no hard cap found</td><td>Needs a Linux build</td></tr>
-<tr><td>Oracle Always Free VM</td><td>Oracle</td><td>2 small AMD or up to 2 OCPU / 12 GB Arm; 10 TB out a month</td><td>Yes, at sign-up</td><td>Not billed while on Free Tier</td><td>Needs a Linux (or Arm) build. Idle machines may be reclaimed</td></tr>
+<tr><td>Oracle Always Free VM</td><td>Oracle</td><td>2 small AMD or up to 2 OCPU / 12 GB Arm; 10 TB out a month</td><td>Yes, at sign-up</td><td>Not billed while on Free Tier</td><td>Built, not yet run on a real machine (<code>oracle/</code>). Idle machines may be reclaimed</td></tr>
 </table></div>
 <p>Also looked at: Cloudflare Spectrum carries UDP to your own address only as an Enterprise add-on, and the Containers pages name no inbound UDP. Firebase has no way on the free Spark plan to run a long-lived server.</p>
 
@@ -87,8 +88,9 @@
 
 <h3>Which to choose</h3>
 <ul>
-<li><strong>Friends, now:</strong> ngrok with the bridge. No card, and running out only stops the tunnel.</li>
-<li><strong>A server that stays up:</strong> an Oracle Always Free VM, after making a Linux build of <code>gsf_server</code>. It keeps UDP, so no bridge is needed.</li>
+<li><strong>Friends who can install a program:</strong> a private network, Radmin VPN or Tailscale. No bridge is needed.</li>
+<li><strong>Friends who cannot:</strong> ngrok with the bridge. No card, and running out only stops the tunnel.</li>
+<li><strong>A server that stays up:</strong> an Oracle Always Free VM, set up by <code>oracle/deploy.ps1</code> once a free machine can be had. It keeps UDP, so no bridge is needed.</li>
 <li><strong>Browser players:</strong> the Cloudflare Worker in <code>cloud/</code>.</li>
 <li><strong>Turn-based games:</strong> none of these; use the card rooms (<a href="local-test-setup.html#firebase">test steps</a>).</li>
 </ul>

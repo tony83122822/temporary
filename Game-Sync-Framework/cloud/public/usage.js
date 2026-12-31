@@ -3,7 +3,7 @@ const STATES = { on: "Relay is on", off: "Relay is off", stopped: "Relay is stop
 
 function show(s) {
   $("state").textContent = STATES[s.state];
-  const key = s.state !== "stopped" ? "" : s.keyDeleted ? ". Its key is deleted." : ". Its key is NOT deleted yet: delete it in the Cloudflare dashboard.";
+  const key = s.state !== "stopped" ? "" : s.keyDeleted ? ". All keys are deleted." : ". Some keys are NOT deleted yet: delete them in the Cloudflare dashboard.";
   $("why").textContent = s.why + key;
   $("month").textContent = `${s.monthGB.toFixed(2)} of ${s.monthLimitGB} GB`;
   $("today").textContent = `${s.todayGB.toFixed(2)} of ${s.dayLimitGB} GB`;

@@ -183,7 +183,7 @@ else:       send a snapshot of the whole world</code></pre>
 <ol>
   <li><strong>Directly</strong>: same network, IPv6, hole punching, or a router port opened with UPnP or by hand.</li>
   <li><strong>Through another player</strong> running <code>gsf_join --relay</code>. It forwards encrypted UDP on three "lanes", and only after it sees the expected connection check.</li>
-  <li><strong>Through Cloudflare's relay</strong>, if set up. The Worker hands out access only while monthly use is below its limit and can be read, because that service bills past its free allowance.</li>
+  <li><strong>Through Cloudflare's relay</strong>, if set up. The Worker hands out access only while use is below its monthly and daily limits and can be read, and only in rooms whose host has the relay code. At a limit it deletes every relay key, because that service bills past its free allowance.</li>
 </ol>
 <p>The network library calls back on its own threads; a <code>Mailbox</code> moves those calls to the one game thread, so the core needs no locks. Browser players run the same C++ client compiled to WebAssembly (<code>cloud/wasm/factory_client.cpp</code>).</p>
 

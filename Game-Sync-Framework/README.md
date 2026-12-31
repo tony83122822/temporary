@@ -5,7 +5,7 @@ A C++20 framework that keeps a game world in sync between about five players, bu
 - **Player-hosted, real time.** One player's computer runs the game, and the others connect to it directly. For games like Factorio or Mindustry. The session ends when the host leaves.
 - **Cloud-hosted, turn based.** A free Cloudflare Worker runs the match. For board and card games with a few actions per second at most.
 
-Study documents, open in a browser: [how it works](docs/how-it-works.html), [repair and traffic](docs/sync-repair-and-traffic.html), [local test setup](docs/local-test-setup.html).
+Study documents, open in a browser: [how it works](docs/how-it-works.html), [repair and traffic](docs/sync-repair-and-traffic.html), [local test setup](docs/local-test-setup.html), [real-time play online](docs/realtime-online.html). Also: [Cloudflare with and without a card](docs/cloudflare-costs.md).
 
 Both modes accept browser players. Two sample games are included: a small factory with miners, belts and assemblers, and the card game Crazy Eights.
 
@@ -20,13 +20,19 @@ Both modes accept browser players. Two sample games are included: a small factor
 | Relay through Cloudflare, with limits that delete its key | Done; off until you set it up |
 | Lobby and cloud-hosted matches | Done |
 | Browser players for both modes | Done |
+| Godot client and dedicated server | Done, on Windows |
+| Everything on one Oracle Cloud machine | Built; [not yet run on a real one](oracle/README.md) |
+| Guards against cloud charges | Done; see [guard](guard/README.md) |
 
 Not tested yet:
 
 - a real Cloudflare deployment. The Worker was tested in Cloudflare's local runtime, and the relay with a local TURN server and a fake usage service. Cloudflare's TURN and SFU services themselves were tried from a browser, without the Worker;
-- real home routers. The tests simulate them on one Linux computer;
-- real Windows. The Windows programs were cross-built on Linux and run under Wine. Building on Windows itself is untested;
+- the relay's limits against Cloudflare's live usage figures;
+- two real homes. The tests simulate home routers on one Linux computer;
+- a real private network such as Radmin VPN or Tailscale, or a real ngrok tunnel;
 - browsers other than Chromium.
+
+Tested on real Windows on 2026-12-28, with both players on one computer: the core's tests, `gsf_host` with `gsf_join`, and the Godot client.
 
 ## Build
 
@@ -84,16 +90,16 @@ Then use `--service wss://game-sync.YOUR-NAME.workers.dev`. Anyone with this add
 
 Without the relay, a player who has no other way to reach the host cannot join. It serves `gsf_host` with native and browser players; the Godot server does not use it.
 
-Cloudflare gives 1,000 GB of relay traffic a month, needs a payment card to turn it on, and **charges $0.05 for each GB above that, with no hard stop of its own**. The Worker therefore stops far below that:
+Cloudflare gives 1,000 GB of relay traffic a month, needs a payment card to turn it on, and **charges $0.05 for each GB above that, with no hard stop of its own** ([what a card adds](docs/cloudflare-costs.md)). The Worker therefore stops far below that:
 
 | Guard | What it does |
 | --- | --- |
-| Monthly limit, 100 GB (`RELAY_MONTHLY_LIMIT_GB`, never above 500) | Refuses new players near the limit. At the limit it cuts off everyone and **deletes the relay key** |
+| Monthly limit, 100 GB (`RELAY_MONTHLY_LIMIT_GB`, never above 500) | Refuses new players near the limit. At the limit it stops the relay |
 | Daily limit, 5 GB (`RELAY_DAILY_LIMIT_GB`) | The same, so a problem is caught within a day |
 | Per player, 200 MB for an hour's access | Revokes that player's access, which is not immediate (see below). Normal play needs about 25 MB an hour |
 | At most 10 relayed players, 8 in one room | Refuses more |
 | Relay code | Only rooms whose host knows the code can use the relay |
-| Traffic the Worker did not allow, above 1 GB in the month | Deletes the key, because it must have leaked |
+| Traffic the Worker did not allow, above 1 GB in the month | Stops the relay, because a key must have leaked |
 | Any stop: a limit, leaked traffic, unreadable usage, or by hand | **Deletes every TURN key and SFU app in the account**, other projects' included, since they all spend the same 1,000 GB |
 | Usage cannot be read | Refuses new players at once. After 15 minutes, stops the relay for good |
 | Emergency stop not proven to work | Refuses to start |
@@ -131,6 +137,22 @@ Open `https://YOUR-SERVICE/usage.html` to see the use so far, or to stop the rel
 
 The Worker watches only while it is deployed with its secrets. Outside it, `node guard/free-only.js` **deletes every TURN key and SFU app in the account**. While you use the relay, run it with `--keep-keys`, or `--check` to only look.
 
+## Play over a private network
+
+Friends can join one private network and play as if they were in one house. This needs no Cloudflare account and no payment card, and the network's own relay helps when a direct link fails.
+
+| Tool | Free for | Runs on |
+| --- | --- | --- |
+| [Radmin VPN](https://www.radmin-vpn.com/) | Any number of players | Windows only |
+| [Tailscale](https://tailscale.com/pricing) | 6 users, not for business | Windows, Linux, phones and more |
+
+Choose Radmin VPN if everyone is on Windows, and Tailscale otherwise. With WSL2, install Tailscale [on Windows only](https://tailscale.com/docs/install/windows/wsl2).
+
+- **Godot:** the host presses **Host**, and the others join with the host's private network address. The host allows UDP 7777 in Windows Firewall.
+- **`gsf_host` and browser players:** the host runs the service too, with `npx wrangler dev --ip 0.0.0.0` in `cloud`, and allows TCP 8787 and `gsf_host` in the firewall. The others use `--service ws://HOST-ADDRESS:8787`, or open `http://HOST-ADDRESS:8787`.
+
+There is no password on these servers, so whoever is in the network can join: give the network a strong password. The second way was tested in a simulated network without internet; a real VPN was not tried.
+
 ## How a player connects
 
 Each step is tried only if the one before fails:
@@ -154,6 +176,8 @@ Each step is tried only if the one before fails:
 | `cloud/src`, `cloud/wasm` | The Worker: lobby, connection setup, relay limit, matches |
 | `cloud/public` | The browser pages |
 | `docs`, `out` | Study documents; build output (not tracked) |
+| `oracle` | Both modes on one free Oracle Cloud machine; see its [README](oracle/README.md) |
+| `guard` | Scripts that keep the cloud accounts from billing; see its [README](guard/README.md) |
 | `godot` | Godot 4.8 client and ENet dedicated server for the real-time mode; see its [README](godot/README.md) |
 
 ## Tests

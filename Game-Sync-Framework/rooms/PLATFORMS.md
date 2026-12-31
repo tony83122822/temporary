@@ -8,7 +8,7 @@ pricing pages before relying on a number.
 | | Firebase (Spark) | Cloudflare (Workers Free) | Oracle Cloud (Always Free) |
 | --- | --- | --- | --- |
 | Fits "database only, no server of mine" | Yes | Yes | No, you run the server (`oracle/`) |
-| Card needed to start | No | No | Yes, for most users |
+| Card needed to start | No | No; [only for extras](../docs/cloudflare-costs.md) such as the TURN relay | Yes, for most users |
 | At the free limit | That product stops until next month | Requests fail until 00:00 UTC | Depends on the resource; see below |
 | Can the free setup bill you | No, unless the project is moved to Blaze | No, unless you subscribe to Workers Paid | Not until you upgrade to Pay As You Go |
 | Hard spending cap once paying | Not for the database | Yes, a Workers spending limit | None described in the pages read |
