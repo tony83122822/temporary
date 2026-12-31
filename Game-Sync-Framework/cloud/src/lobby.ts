@@ -1,7 +1,7 @@
 // The single list of open rooms, and the gatekeeper for the relay.
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
-import { CHECK_INTERVAL_MS, RelayGuard, type RelayResult } from "./relay";
+import { RelayGuard, type RelayResult, type RelayStatus } from "./relay";
 
 export type RoomInfo = {
   id: string;
@@ -52,18 +52,22 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async issueRelay(room: string, client: string): Promise<RelayResult> {
-    const result = await this.relay.issue(room, client);
-    if (result.ok && (await this.ctx.storage.getAlarm()) === null) {
-      await this.ctx.storage.setAlarm(Date.now() + CHECK_INTERVAL_MS);
-    }
-    return result;
+    return this.relay.issue(room, client);
   }
 
   async reportRelay(room: string, client: string, bytes: number): Promise<void> {
     await this.relay.report(room, client, bytes);
   }
 
-  override async alarm(): Promise<void> {
-    if (await this.relay.check()) await this.ctx.storage.setAlarm(Date.now() + CHECK_INTERVAL_MS);
+  async checkRelay(): Promise<void> {
+    await this.relay.check();
+  }
+
+  async stopRelay(): Promise<void> {
+    await this.relay.stop("stopped by hand");
+  }
+
+  async relayStatus(): Promise<RelayStatus> {
+    return this.relay.status();
   }
 }

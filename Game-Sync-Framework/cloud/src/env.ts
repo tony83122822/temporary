@@ -9,11 +9,13 @@ export interface Env {
 
   RELAY_ENABLED: string;
   RELAY_MONTHLY_LIMIT_GB: string;
-  // Secrets, set with `wrangler secret put`. All four are needed for the relay.
+  RELAY_DAILY_LIMIT_GB: string;
+  // Secrets, set with `wrangler secret put`. All five are needed for the relay.
   TURN_KEY_ID?: string;
   TURN_KEY_API_TOKEN?: string;
   CF_ACCOUNT_ID?: string;
-  CF_ANALYTICS_TOKEN?: string;
+  RELAY_API_TOKEN?: string;
+  RELAY_HOST_CODE?: string;
 }
 
 export function randomId(bytes: number): string {

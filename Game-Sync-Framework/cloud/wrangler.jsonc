@@ -14,10 +14,13 @@
   },
   // SQLite storage is the only kind available on the Free plan.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Match"] }],
+  // Reads the relay's use. Does nothing while no relay key is set up.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    // The relay stays off until this is "true" and the four secrets in
-    // README.md are set.
+    // The relay stays off until this is "true" and the five secrets in
+    // README.md are set. Passing either limit deletes the relay key.
     "RELAY_ENABLED": "false",
-    "RELAY_MONTHLY_LIMIT_GB": "500"
+    "RELAY_MONTHLY_LIMIT_GB": "100",
+    "RELAY_DAILY_LIMIT_GB": "5"
   }
 }

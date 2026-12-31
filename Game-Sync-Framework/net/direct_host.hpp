@@ -15,6 +15,7 @@ struct DirectHostOptions {
   std::string game;     // players see only rooms of the same game
   std::string roomName;
   std::string playerName;
+  std::string relayCode;  // lets players use the service's relay
   bool listed = true;
   uint16_t localPort = 0;   // set both for a router port opened by hand
   uint16_t publicPort = 0;
@@ -38,6 +39,8 @@ class DirectHost {
   const std::string& room() const { return room_; }
   // Empty while the router is being asked, and if it is not asked.
   const std::string& routerStatus() const { return routerStatus_; }
+  // Empty until the service has answered about the relay code, if there is one.
+  const std::string& relayStatus() const { return relayStatus_; }
 
  private:
   // A place on another player's PlayerRelay.
@@ -78,7 +81,7 @@ class DirectHost {
   ConnectionId nextConnection_ = 1;
   Host host_;
   std::unique_ptr<ServiceSocket> service_;
-  std::string publicAddress_, routerStatus_;
+  std::string publicAddress_, routerStatus_, relayStatus_;
   std::string room_, key_;
   std::vector<rtc::IceServer> iceServers_;
   bool serviceUp_ = false;

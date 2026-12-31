@@ -17,7 +17,7 @@ Both modes accept browser players. Two sample games are included: a small factor
 | Direct links by hole punching | Done |
 | Router port, by UPnP or by hand | Done for the host |
 | Relay through another player | Done; the relaying player uses `gsf_join --relay` and needs UPnP |
-| Relay through Cloudflare, with a monthly limit | Done; off until you set it up |
+| Relay through Cloudflare, with limits that delete its key | Done; off until you set it up |
 | Lobby and cloud-hosted matches | Done |
 | Browser players for both modes | Done |
 
@@ -82,19 +82,44 @@ Then use `--service wss://game-sync.YOUR-NAME.workers.dev`. Anyone with this add
 
 ### Cloudflare relay
 
-Without the relay, a player who has no other way to reach the host cannot join. Cloudflare gives 1,000 GB of relay traffic a month and **bills for more, with no spending cap of its own**. The Worker therefore stops giving out relay access at 500 GB (`RELAY_MONTHLY_LIMIT_GB`), and whenever it cannot read the usage. This limit has not been checked against Cloudflare's live usage figures, so watch them after turning it on.
+Without the relay, a player who has no other way to reach the host cannot join. It serves `gsf_host` with native and browser players; the Godot server does not use it.
 
-1. In the Cloudflare dashboard, create a TURN key under Realtime, and an API token with the *Account Analytics: Read* permission.
-2. Store the four secrets with `npx wrangler secret put NAME`:
+Cloudflare gives 1,000 GB of relay traffic a month, needs a payment card to turn it on, and **charges $0.05 for each GB above that, with no hard stop of its own**. The Worker therefore stops far below that:
+
+| Guard | What it does |
+| --- | --- |
+| Monthly limit, 100 GB (`RELAY_MONTHLY_LIMIT_GB`, never above 500) | Refuses new players near the limit. At the limit it cuts off everyone and **deletes the relay key** |
+| Daily limit, 5 GB (`RELAY_DAILY_LIMIT_GB`) | The same, so a problem is caught within a day |
+| Per player, 200 MB for an hour's access | Cuts off that player. Normal play needs about 25 MB an hour |
+| At most 10 relayed players, 8 in one room | Refuses more |
+| Relay code | Only rooms whose host knows the code can use the relay |
+| Traffic the Worker did not allow, above 1 GB in the month | Deletes the key, because it must have leaked |
+| Usage cannot be read | Refuses new players at once, and cuts off everyone after 15 minutes |
+| Emergency stop not proven to work | Refuses to start |
+
+Usage is read from Cloudflare every five minutes. A stop is final for that key: the relay stays off until you set up a new one.
+
+**What this cannot promise.** Cloudflare says that traffic is not billed after access expires (here at most an hour), and that a deleted key can give no new access. It does not say how fast open connections are cut, or how late its usage figures are. The gap between 100 and 1,000 GB is there to cover that. The figures were tested with a stand-in, not with the live service. Traffic from Cloudflare's SFU shares the 1,000 GB but is not counted here, so do not use both.
+
+To set it up:
+
+1. Activate Realtime in the Cloudflare dashboard and create a TURN key. Stay on the Workers Free plan.
+2. Create an API token for your account with the permissions *Account Analytics: Read* and *Realtime: Edit* (older name: *Calls*). Do not give it any billing permission.
+3. Think of a relay code of at least 16 characters, for example from `openssl rand -hex 16`.
+4. In `cloud`, store the five secrets with `npx wrangler secret put NAME`. Never put them in a file in this repository.
 
    | Name | Value |
    | --- | --- |
    | `TURN_KEY_ID` | the TURN key's id |
-   | `TURN_KEY_API_TOKEN` | the TURN key's API token |
+   | `TURN_KEY_API_TOKEN` | the TURN key's secret |
    | `CF_ACCOUNT_ID` | your account id |
-   | `CF_ANALYTICS_TOKEN` | the API token from step 1 |
+   | `RELAY_API_TOKEN` | the API token from step 2 |
+   | `RELAY_HOST_CODE` | the relay code |
 
-3. Set `RELAY_ENABLED` to `"true"` in `wrangler.jsonc` and deploy again.
+5. Set `RELAY_ENABLED` to `"true"` in `wrangler.jsonc` and run `npm run deploy`.
+6. Start the host with `--relay-code CODE`. It prints `relay allowed`.
+
+Open `https://YOUR-SERVICE/usage.html` to see the use so far, or to stop the relay at once with the code. After the first relayed game, compare it with the usage in the Cloudflare dashboard. If the two differ, stop the relay. When you no longer need the relay, delete the TURN key too.
 
 ## How a player connects
 
@@ -102,7 +127,7 @@ Each step is tried only if the one before fails:
 
 1. **Directly**, on the same network, over IPv6, or by hole punching. `gsf_host` also asks its router over UPnP to open a port. Use `--no-upnp` to turn that off, or `--port` (and `--public-port`) for a port you opened by hand.
 2. **Through another player** who started `gsf_join --relay`. This opens six ports on that player's router, shows their internet address to the player they help, and uses their upload. The packets stay encrypted from end to end.
-3. **Through Cloudflare's relay**, if it is set up and below its limit.
+3. **Through Cloudflare's relay**, if it is set up, below its limits, and the host gave the relay code.
 
 ## Write your own game
 

@@ -76,11 +76,11 @@ try {
     "--no-tls", "--no-dtls", "--no-cli", "--log-file", "stdout"]);
   const worker = run("service", join(cloud, "node_modules", ".bin", "wrangler"), [
     "dev", "test/e2e-worker.ts", "--ip", "0.0.0.0", "--port", String(port), "--persist-to", mkdtempSync(join(tmpdir(), "gsf-")),
-    ...["RELAY_ENABLED:true", "TURN_KEY_ID:k", `TURN_KEY_API_TOKEN:${relay}`, "CF_ACCOUNT_ID:a", "CF_ANALYTICS_TOKEN:t"].flatMap((v) => ["--var", v]),
+    ...["RELAY_ENABLED:true", "TURN_KEY_ID:k", `TURN_KEY_API_TOKEN:${relay}`, "CF_ACCOUNT_ID:a", "RELAY_API_TOKEN:t", "RELAY_HOST_CODE:e2e-relay-code-01"].flatMap((v) => ["--var", v]),
   ], { cwd: cloud, detached: true, env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } });
   await waitFor(worker, /Ready on/, 30_000);
 
-  const host = inside(home, "host", "gsf_host", ["--report", "--seconds", String(seconds)]);
+  const host = inside(home, "host", "gsf_host", ["--report", "--relay-code", "e2e-relay-code-01", "--seconds", String(seconds)]);
   const room = (await waitFor(host, /^room (\w+)$/m, 10_000))[1];
   const player = (n, name, ...extra) => inside(n, name, "gsf_join", ["--room", room, "--player", name, "--report", ...extra]);
   const steady = player(home, "steady", "--bot", "1");
