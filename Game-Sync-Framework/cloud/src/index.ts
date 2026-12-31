@@ -7,7 +7,10 @@
 //   WS   /rooms/ID               a joining player's link
 //   POST /matches                {seats} -> {match}
 //   WS   /matches/ID             a cloud-hosted match
+//   GET  /relay                  the relay's state and use
+//   POST /relay/stop             {code} -> stops the relay and deletes its key
 import { type Env, randomId, text } from "./env";
+import { isRelayCode, relayIsConfigured } from "./relay";
 
 export { Lobby } from "./lobby";
 export { Match } from "./match";
@@ -34,7 +37,16 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     const url = new URL(request.url);
     const [, kind, id, extra] = url.pathname.split("/");
-    if (extra !== undefined || (kind !== "rooms" && kind !== "matches")) return reply({ error: "not found" }, 404);
+    if (extra !== undefined || (kind !== "rooms" && kind !== "matches" && kind !== "relay")) return reply({ error: "not found" }, 404);
+
+    if (kind === "relay") {
+      const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+      if (!id && request.method === "GET") return reply(await lobby.relayStatus());
+      if (id !== "stop" || request.method !== "POST") return reply({ error: "not found" }, 404);
+      if (!(await isRelayCode(env, (await readJson(request)).code))) return reply({ error: "wrong code" }, 403);
+      await lobby.stopRelay();
+      return reply(await lobby.relayStatus());
+    }
 
     if (kind === "rooms" && id === "new") {
       if (request.headers.get("Upgrade") !== "websocket") return reply({ error: "a WebSocket is needed" }, 426);
@@ -72,5 +84,11 @@ export default {
     }
 
     return reply({ error: "not found" }, 404);
+  },
+
+  // Every five minutes. The watch goes on while a relay key is set up, so a
+  // leaked key is noticed even when nobody is playing.
+  async scheduled(_event, env): Promise<void> {
+    if (relayIsConfigured(env)) await env.LOBBY.get(env.LOBBY.idFromName("main")).checkRelay();
   },
 } satisfies ExportedHandler<Env>;

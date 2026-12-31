@@ -88,6 +88,9 @@ void DirectHost::onService(const Json& m) {
       serviceUp_ = true;
       retryDelay_ = std::chrono::seconds(1);
       nextStatus_ = {};
+      if (!options_.relayCode.empty()) service_->send({{"t", "allowRelay"}, {"code", options_.relayCode}});
+    } else if (type == "relayAllowed") {
+      relayStatus_ = m.at("ok").get<bool>() ? "allowed" : "refused: wrong code";
     } else if (type == "signal") {
       const std::string client = m.at("from").get<std::string>();
       const Json& data = m.at("data");

@@ -5,16 +5,17 @@
 //   {t:"signal", to, data}           passed to that client
 //   {t:"status", players}            send only when it changes, or every 5 minutes
 //   {t:"relayUsed", client, bytes}   total received by a relayed client
+//   {t:"allowRelay", code}           lets players of this room use Cloudflare's relay
 //   {t:"close"}                      the session is over
 // Client to server:
 //   {t:"signal", data}               passed to the host
 //   {t:"relay"}                      no direct link, and no other player to go through
 // Server to both:
 //   {t:"welcome", id?, room?, key?, ice}  {t:"joining", from}  {t:"signal", from?, data}
-//   {t:"relay", ok, ice?, why?}  {t:"gone", from}
+//   {t:"relay", ok, ice?, why?}  {t:"gone", from}  {t:"relayAllowed", ok}
 import { DurableObject } from "cloudflare:workers";
 import { type Env, parseMessage, randomId, text } from "./env";
-import type { IceServer } from "./relay";
+import { type IceServer, isRelayCode } from "./relay";
 
 interface Meta {
   id: string;
@@ -24,6 +25,7 @@ interface Meta {
   players: number;
   maxPlayers: number;
   listed: boolean;
+  relayAllowed: boolean;
 }
 type Peer = { role: "host" } | { role: "client"; id: string; messages: number; relayed: boolean };
 
@@ -46,7 +48,7 @@ export class Room extends DurableObject<Env> {
 
   async create(id: string, game: string, name: string, maxPlayers: number, listed: boolean): Promise<string> {
     const hostKey = randomId(16);
-    this.meta = { id, hostKey, game, name, players: 1, maxPlayers, listed };
+    this.meta = { id, hostKey, game, name, players: 1, maxPlayers, listed, relayAllowed: false };
     this.save();
     // Removed unless the host connects in time.
     await this.ctx.storage.setAlarm(Date.now() + HOST_GRACE_MS);
@@ -94,7 +96,9 @@ export class Room extends DurableObject<Env> {
       } else if (m.t === "relay" && !peer.relayed) {
         peer.relayed = true;
         ws.serializeAttachment(peer);
-        const result = await this.lobby().issueRelay(this.meta.id, peer.id);
+        const result = this.meta.relayAllowed
+          ? await this.lobby().issueRelay(this.meta.id, peer.id)
+          : ({ ok: false, why: "the host has not turned on the relay" } as const);
         send(ws, result.ok ? { t: "relay", ok: true, ice: result.iceServers } : { t: "relay", ok: false, why: result.why });
       }
       return;
@@ -119,6 +123,15 @@ export class Room extends DurableObject<Env> {
       case "relayUsed": {
         const client = text(m.client, 32);
         if (client && typeof m.bytes === "number") await this.lobby().reportRelay(this.meta.id, client, m.bytes);
+        break;
+      }
+      case "allowRelay": {
+        const ok = await isRelayCode(this.env, m.code);
+        if (ok && this.meta) {
+          this.meta.relayAllowed = true;
+          this.save();
+        }
+        send(ws, { t: "relayAllowed", ok });
         break;
       }
       case "close":

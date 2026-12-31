@@ -7,7 +7,7 @@ export { Lobby, Match, Room };
 globalThis.fetch = async (input, init) => {
   const url = String(input);
   if (url.endsWith("/graphql")) {
-    return Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [] }] } } });
+    return Response.json({ data: { viewer: { accounts: [{ month: [], today: [], users: [] }] } } });
   }
   if (url.endsWith("/generate-ice-servers")) {
     const relay = JSON.parse(String(init?.headers && (init.headers as Record<string, string>)["Authorization"]!.slice(7)));

@@ -21,6 +21,7 @@ constexpr const char* kUsage =
     "  --port N          use this UDP port, for a router port opened by hand\n"
     "  --no-upnp         do not ask the router to open a port\n"
     "  --public-port N   the port opened on the router, if different\n"
+    "  --relay-code CODE let players use the service's relay, if it is set up\n"
     "  --save FILE       load this save if it exists, and write it on exit\n"
     "  --seconds N       stop after this long\n"
     "  --report          print a world hash every 5 seconds\n";
@@ -47,6 +48,7 @@ int main(int argc, char** argv) {
   options.game = "factory";
   options.roomName = get(o, "room", "Factory");
   options.playerName = get(o, "player", "host");
+  options.relayCode = get(o, "relay-code", "");
   options.listed = !o.contains("unlisted");
   options.localPort = static_cast<uint16_t>(std::atoi(get(o, "port", "0").c_str()));
   options.publicPort = static_cast<uint16_t>(std::atoi(get(o, "public-port", "0").c_str()));
@@ -71,7 +73,7 @@ int main(int argc, char** argv) {
   const long seconds = std::atol(get(o, "seconds", "0").c_str());
   const auto start = gsf::net::Clock::now();
   auto next = start;
-  std::string announced, router;
+  std::string announced, router, relay;
   size_t online = 1;
   while (!stopRequested && (seconds == 0 || gsf::net::Clock::now() - start < std::chrono::seconds(seconds))) {
     session.update();
@@ -84,6 +86,10 @@ int main(int argc, char** argv) {
     if (session.routerStatus() != router) {
       router = session.routerStatus();
       std::printf("router port %s\n", router.c_str());
+    }
+    if (session.relayStatus() != relay) {
+      relay = session.relayStatus();
+      std::printf("relay %s\n", relay.c_str());
     }
     size_t now = 0;
     for (const auto& p : session.host().players()) now += p.connected;
