@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game sync framework</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Game sync framework</h1>
+  <label class="panel row">Your name <input id="name" class="grow" maxlength="32" autocomplete="nickname"></label>
+  <section class="panel">
+    <h2>Factory</h2>
+    <p class="quiet">Real time, hosted on a player's computer with <code>gsf_host</code>.</p>
+    <ul id="rooms"></ul>
+    <p id="rooms-note" class="quiet" role="status">Looking for open rooms…</p>
+    <button id="refresh">Refresh</button>
+  </section>
+  <section class="panel">
+    <h2>Crazy Eights</h2>
+    <p class="quiet">Turn based, hosted in the cloud. Share the link of a new match with the others.</p>
+    <div class="row">
+      <label>Players <select id="seats"><option>2<option>3<option>4<option>5</select></label>
+      <button id="create" class="main">New match</button>
+      <span id="create-note" role="status"></span>
+    </div>
+  </section>
+</main>
+<script type="module" src="index.js"></script>
+</html>

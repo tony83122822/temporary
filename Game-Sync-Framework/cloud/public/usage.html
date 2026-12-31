@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay use</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Relay use</h1>
+  <section class="panel">
+    <h2 id="state" role="status">Loading…</h2>
+    <p id="why" class="quiet"></p>
+    <p>This month: <span id="month"></span></p>
+    <p>Today (UTC): <span id="today"></span></p>
+    <p>Players on the relay: <span id="active"></span></p>
+    <p class="quiet">Last read from Cloudflare: <span id="checked"></span></p>
+    <button id="refresh">Refresh</button>
+  </section>
+  <section class="panel">
+    <h2>Emergency stop</h2>
+    <p class="quiet">Deletes every relay key and SFU app in the Cloudflare account, other projects' included. Players already on the relay may keep going for up to an hour. To use the relay again you must set up a new key. Direct play is not affected.</p>
+    <form id="stop" class="row">
+      <label>Relay code <input id="code" type="password" required autocomplete="off"></label>
+      <button>Stop the relay</button>
+      <span id="note" role="status"></span>
+    </form>
+  </section>
+</main>
+<script type="module" src="usage.js"></script>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game sync framework: real-time play online</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d2126; --dim:#5d6570; --line:#d8d4ca; --panel:#fff; --code:#f1eee6; --a:#0f6d63; --b:#9a4d12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15181c; --fg:#e4e6e9; --dim:#9aa3ae; --line:#343a42; --panel:#1c2025; --code:#22272e; --a:#5cc8ba; --b:#e59a5c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,Segoe UI,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:24px 20px 64px; }
+  nav { display:flex; flex-wrap:wrap; gap:16px; font-size:14px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  a { color:var(--a); }
+  h1 { font-size:30px; line-height:1.25; margin:24px 0 8px; }
+  h2 { font-size:22px; margin:40px 0 10px; border-bottom:2px solid var(--a); padding-bottom:4px; }
+  h3 { font-size:17px; margin:24px 0 6px; }
+  p.lead { color:var(--dim); margin-top:0; }
+  .wide { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--code); }
+  code { background:var(--code); border-radius:3px; padding:1px 4px; font-size:.9em; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:12px; overflow-x:auto; font-size:13.5px; line-height:1.45; }
+  pre code { background:none; padding:0; }
+  .note { border-left:4px solid var(--b); background:var(--panel); padding:10px 14px; margin:14px 0; }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <a href="how-it-works.html">1. How it works</a>
+  <a href="sync-repair-and-traffic.html">2. Repair and traffic</a>
+  <a href="local-test-setup.html">3. Local test setup</a>
+  <strong>4. Real-time play online</strong>
+</nav>
+
+<h1>Playing the factory game over the internet</h1>
+<p class="lead">What each provider offers for the real-time mode, what its free allowance covers, and steps to try it: first on one computer, then through ngrok. Provider pages were read on 27 December 2026; check them again before relying on a number.</p>
+
+<h2 id="need">1. What the real-time mode needs</h2>
+<ul>
+<li>A process that runs all the time and steps the world (<code>gsf_server</code>, or <code>gsf_host</code> in browser mode).</li>
+<li>A way for players to reach it. The Godot server speaks ENet, which is <strong>UDP</strong>.</li>
+<li>Low delay. Traffic is small: with five players, each joiner receives about 0.8 KB/s.</li>
+</ul>
+<p>A home router usually blocks incoming connections. So either a port is opened on the router, or something outside passes the traffic on, or the server moves to a rented machine. Most web tunnels carry no UDP, so the Godot host now has a <strong>bridge</strong>:</p>
+<pre><code>joiner's game --wss--&gt; tunnel service --&gt; agent on host PC --ws--&gt; bridge --ENet--&gt; gsf_server
+                                                           (inside the host's game)</code></pre>
+<p>Each WebSocket message is one channel byte plus what ENet would have carried. The server and the C++ synchronisation are unchanged, so joining, repair, and reconnect by replay work as before. ENet players and bridge players share one world.</p>
+<div class="note"><strong>Cost of the bridge.</strong> A WebSocket runs over TCP, which delivers in order. One lost packet delays everything behind it, including player positions that ENet would have simply skipped. Use ENet directly on a LAN or where a port can be opened.</div>
+
+<h2 id="compare">2. Similar services, provider by provider</h2>
+<div class="wide"><table>
+<tr><th>Kind of service</th><th>ngrok</th><th>Cloudflare</th><th>Google / Firebase</th><th>Oracle</th></tr>
+<tr><th>Tunnel to your own PC</th><td>HTTP, TLS and TCP endpoints. No UDP endpoint documented</td><td>Tunnel and Quick Tunnel. No UDP from the public internet</td><td>Not looked into</td><td>Not looked into</td></tr>
+<tr><th>Relay between players</th><td>The tunnel itself</td><td>Realtime TURN (used by browser mode)</td><td>Realtime Database could pass messages; not built</td><td>Run your own on a machine</td></tr>
+<tr><th>Hosted game process</th><td>None</td><td>Durable Object (needs WASM); Containers (paid)</td><td>Cloud Run; Compute Engine</td><td>Compute VM</td></tr>
+<tr><th>Carries the ENet server as it is</th><td>No</td><td>No</td><td>Compute Engine VM only</td><td>VM only</td></tr>
+</table></div>
+
+<h3>Options that fit this project</h3>
+<div class="wide"><table>
+<tr><th>Option</th><th>Server runs on</th><th>Free allowance</th><th>Card needed</th><th>Past the allowance</th><th>State here</th></tr>
+<tr><td><strong>ngrok, HTTP endpoint</strong> + bridge</td><td>Your PC</td><td>1 GB out, 20,000 requests a month; 3 agents; 1 dev domain</td><td>No</td><td>Endpoint stops until next month. Not billed</td><td>Bridge tested locally; tunnel itself not run</td></tr>
+<tr><td><strong>Private network</strong>: Radmin VPN (Windows only) or Tailscale (6 users)</td><td>Your PC</td><td>No traffic limit found in the pages read</td><td>None mentioned</td><td>None mentioned</td><td>Carries UDP, so no bridge. Simulated only; <a href="../README.md#play-over-a-private-network">steps</a></td></tr>
+<tr><td>ngrok, TCP endpoint</td><td>Your PC</td><td>5,000 connections, same 1 GB</td><td><strong>Yes</strong>, to verify</td><td>As above</td><td>No use here: ENet is UDP</td></tr>
+<tr><td>Cloudflare Quick Tunnel + bridge</td><td>Your PC</td><td>No account. 200 requests in flight. For testing only, no uptime guarantee, new address each time</td><td>No</td><td>429 errors</td><td>Not tested; <code>cloudflared</code> not installed. The page read does not mention WebSocket</td></tr>
+<tr><td>Cloudflare Worker + TURN (browser mode, <code>cloud/</code>)</td><td>Your PC (<code>gsf_host</code>)</td><td>TURN: 1,000 GB a month, shared with the SFU</td><td><strong>Yes</strong>, for the relay only (<a href="cloudflare-costs.md">details</a>)</td><td>$0.05 per GB, <strong>no cap of its own</strong>; the Worker stops at 100 GB a month or 5 GB a day</td><td>Not used by the Godot client</td></tr>
+<tr><td>Durable Object running the world</td><td>Cloudflare</td><td>100,000 requests and 13,000 GB-s a day; 20 incoming messages count as 1 request</td><td>No on Free</td><td>Calls fail on Free</td><td>Not built. A running timer prevents hibernation</td></tr>
+<tr><td>Cloud Run + bridge</td><td>Google</td><td>240,000 vCPU-seconds, 450,000 GiB-seconds, 1 GiB out (North America) a month</td><td>Billing account</td><td>Billed; budgets only warn</td><td>Needs a Linux build. Connections end after 60 minutes at most; billed while any socket is open</td></tr>
+<tr><td>Compute Engine e2-micro</td><td>Google</td><td>One VM in three US regions, 30 GB disk, 1 GB out a month</td><td>Billing account</td><td>Billed; no hard cap found</td><td>Needs a Linux build</td></tr>
+<tr><td>Oracle Always Free VM</td><td>Oracle</td><td>2 small AMD or up to 2 OCPU / 12 GB Arm; 10 TB out a month</td><td>Yes, at sign-up</td><td>Not billed while on Free Tier</td><td>Built, not yet run on a real machine (<code>oracle/</code>). Idle machines may be reclaimed</td></tr>
+</table></div>
+<p>Also looked at: Cloudflare Spectrum carries UDP to your own address only as an Enterprise add-on, and the Containers pages name no inbound UDP. Firebase has no way on the free Spark plan to run a long-lived server.</p>
+
+<h3>How long an allowance lasts</h3>
+<p>Measured through the bridge on this computer, five players moving (one on ENet, four through the bridge): each bridge player is sent <strong>806 B/s in 30 messages a second</strong> and sends 171 B/s.</p>
+<div class="wide"><table>
+<tr><th>Session</th><th>Sent out by the host</th><th>ngrok's 1 GB lasts about</th></tr>
+<tr><td>Host + 4 joiners, message bytes only</td><td>3.2 KB/s</td><td>86 hours a month</td></tr>
+<tr><td>Same, adding about 24 B a message for WebSocket and TLS (estimate)</td><td>6.1 KB/s</td><td>45 hours a month</td></tr>
+<tr><td>Host + 1 joiner, message bytes only</td><td>0.47 KB/s</td><td>590 hours a month</td></tr>
+</table></div>
+<p>How ngrok counts the bytes was not checked; watch its dashboard after the first session.</p>
+
+<h3>Which to choose</h3>
+<ul>
+<li><strong>Friends who can install a program:</strong> a private network, Radmin VPN or Tailscale. No bridge is needed.</li>
+<li><strong>Friends who cannot:</strong> ngrok with the bridge. No card, and running out only stops the tunnel.</li>
+<li><strong>A server that stays up:</strong> an Oracle Always Free VM, set up by <code>oracle/deploy.ps1</code> once a free machine can be had. It keeps UDP, so no bridge is needed.</li>
+<li><strong>Browser players:</strong> the Cloudflare Worker in <code>cloud/</code>.</li>
+<li><strong>Turn-based games:</strong> none of these; use the card rooms (<a href="local-test-setup.html#firebase">test steps</a>).</li>
+</ul>
+
+<h2 id="local">3. Test on one computer (no account, no tunnel)</h2>
+<p>Build first (<a href="local-test-setup.html#build">setup, section 2</a>). Run from the <code>Game-Sync-Framework</code> folder, with <code>godot</code> standing for your Godot console program. The local WebSocket address takes the tunnel's place.</p>
+<pre><code># window 1: host, with the bridge on 127.0.0.1:8910
+godot --path godot\framework-testing -- --host --web --name=ann
+# window 2: join the way a tunnel player would
+godot --path godot\framework-testing -- --join=ws://127.0.0.1:8910 --name=bob</code></pre>
+<div class="wide"><table>
+<tr><th>Do this</th><th>Expect</th></tr>
+<tr><td>Look at window 1</td><td><em>web players: port 8910</em> on the players line</td></tr>
+<tr><td>Build in either window</td><td>Both show it</td></tr>
+<tr><td><code>C</code> over a tile in window 2</td><td><em>repaired</em> rises within about 2 s</td></tr>
+<tr><td><code>X</code>, build in window 1, <code>X</code> again</td><td><em>replays</em> rises, not <em>snapshots</em></td></tr>
+</table></div>
+<p>Automated, with its own server and bridge (close the game first, as it uses port 8910):</p>
+<pre><code>godot --headless --path godot\framework-testing -s res://tests/bridge_test.gd</code></pre>
+
+<h2 id="ngrok">4. Play through ngrok</h2>
+<ol>
+<li>Check the agent and its sign-in:
+<pre><code>ngrok version
+ngrok config check</code></pre></li>
+<li>Stop any other agent that is using your free address (for example an <code>ngrok http 8080</code> left running). A free account has one dev domain.</li>
+<li>Start the host, from the project: an exported game does not find the server.
+<pre><code>godot --path godot\framework-testing -- --host --web --name=ann</code></pre></li>
+<li>In another window, open the tunnel to the bridge (not to the server's port 7777):
+<pre><code>ngrok http 8910</code></pre></li>
+<li>Send the <em>Forwarding</em> address to your friend. Their game must be the same version. They paste it in the address box and press <strong>Join</strong>, or run:
+<pre><code>godot --path godot\framework-testing -- --join=https://YOUR-NAME.ngrok-free.dev --name=bob</code></pre></li>
+<li>To run the automated checks with the joining player going through the tunnel (close the game first, keep the agent running):
+<pre><code>godot --headless --path godot\framework-testing -s res://tests/bridge_test.gd -- https://YOUR-NAME.ngrok-free.dev</code></pre></li>
+<li>See requests at <code>http://127.0.0.1:4040</code>. Press <code>Ctrl+C</code> to close the tunnel when you finish.</li>
+</ol>
+<p>ngrok's browser warning page does not affect WebSocket connections.</p>
+<div class="note"><strong>Anyone who has the address can join</strong> and build or remove things: the server has no password. The bridge accepts at most 16 links, closes one that sends no game message in 10 seconds, and listens only on this computer. TLS ends at ngrok, so ngrok can read the game traffic. Close the tunnel after playing.</div>
+<div class="wide"><table>
+<tr><th>Symptom</th><th>Cause and fix</th></tr>
+<tr><td>Agent says the address is already online</td><td>Another agent holds your dev domain (step 2)</td></tr>
+<tr><td>Joiner stays <em>joining</em> or <em>offline</em></td><td>Host started without <code>--web</code>, or the tunnel points at another port</td></tr>
+<tr><td><code>ERR_NGROK_725</code></td><td>The month's 1 GB is used up</td></tr>
+<tr><td><code>Port 8910 is taken</code></td><td>Use <code>--web=8911</code> and <code>ngrok http 8911</code></td></tr>
+</table></div>
+
+<h2 id="emulators">5. Local cloud emulators</h2>
+<div class="wide"><table>
+<tr><th>Emulator (command-line tool)</th><th>Covers</th><th>Steps</th></tr>
+<tr><td>Firebase emulators (<code>firebase</code>)</td><td>Card rooms only. The factory game has no Firebase path</td><td><a href="local-test-setup.html#firebase">setup, section 5</a></td></tr>
+<tr><td>Cloudflare local Worker (<code>cf dev</code>)</td><td>Card rooms only</td><td><a href="local-test-setup.html#cloudflare">setup, section 6</a></td></tr>
+<tr><td>Cloudflare local runtime (<code>wrangler dev</code>) for <code>cloud/</code></td><td>Factory game, browser mode</td><td>Below. <strong>Not run here</strong></td></tr>
+</table></div>
+<p>The <code>cloud/</code> Worker compiles C++ to WebAssembly, which needs Clang with WASI libraries. Neither this Windows setup nor its Ubuntu 24.04 in WSL has them now. On Linux or WSL, with Node.js 22 or newer:</p>
+<pre><code>sudo apt install clang lld cmake ninja-build git libclang-rt-18-dev \
+                 wasi-libc libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32
+cmake --preset clang &amp;&amp; cmake --build --preset clang
+cd cloud &amp;&amp; npm install &amp;&amp; npm test      # the Worker in the local runtime
+npm run dev                               # leave running, port 8787
+# another terminal, in Game-Sync-Framework
+build/clang/gsf_host --service ws://localhost:8787</code></pre>
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li>ngrok.com/docs/pricing-limits/free-plan-limits, /docs/universal-gateway/tcp, /docs/faq/browser-warning, /pricing</li>
+<li>developers.cloudflare.com: Quick Tunnels, Tunnel routing, /realtime/sfu/pricing, /durable-objects/platform/pricing, /containers/pricing, /spectrum/protocols-per-plan</li>
+<li>docs.cloud.google.com/run/docs/triggering/websockets, cloud.google.com/run/pricing, docs.cloud.google.com/free/docs/free-cloud-features, firebase.google.com/pricing</li>
+<li>Oracle figures: see <a href="../rooms/PLATFORMS.md">the platform comparison</a></li>
+</ul>
+</main>
+</body>
+</html>

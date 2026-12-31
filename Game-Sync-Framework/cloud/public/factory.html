@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory</title>
+<link rel="stylesheet" href="style.css">
+<body class="game">
+  <div class="bar row">
+    <a href="./">Leave</a>
+    <span id="players" class="grow"></span>
+    <span id="link" class="quiet" role="status"></span>
+  </div>
+  <div class="stage">
+    <canvas id="map" aria-label="Factory map"></canvas>
+    <div id="notice" class="notice" role="status">Connecting…</div>
+  </div>
+  <div class="bar">
+    <div class="row" id="tools">
+      <button data-tool="move">Move</button>
+      <button data-tool="1">Miner</button>
+      <button data-tool="2">Belt</button>
+      <button data-tool="3">Assembler</button>
+      <button data-tool="4">Chest</button>
+      <button data-tool="remove">Remove</button>
+      <button id="turn" title="Shortcut: R">Facing →</button>
+    </div>
+    <div id="info" class="quiet"></div>
+  </div>
+<script type="module" src="factory.js"></script>
+</body>
+</html>

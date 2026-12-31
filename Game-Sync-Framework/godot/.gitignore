@@ -1,0 +1,17 @@
+# Fetched dependencies (see README.md)
+native/godot-cpp/
+native/enet/
+
+# Build output (object files and exports go to ../out)
+*.obj
+*.o
+*.os
+*.a
+*.lib
+*.exp
+*.pdb
+*.dll
+*.exe
+*.pck
+# Copies Godot makes of a loaded extension
+*.TMP
