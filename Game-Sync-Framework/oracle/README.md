@@ -37,6 +37,18 @@ Worker, or when your own internet address changes (SSH is open only to it).
 
 The SSH key is `~/.ssh/gsf_oracle`, made on the first run.
 
+## Refuse anything paid
+
+```powershell
+powershell -File oracle\free-only.ps1          # add -Check to only look
+```
+
+It puts the quota `gsf-free-only` on the account: no compute, database, storage
+or load balancer beyond the Always Free allowance, and no paid services. It was
+accepted by a Free Tier account on 2026-12-31 and read back as 0 for paid
+shapes. Creating a free Autonomous Database under it has not been tried. To lift
+it, delete the quota in the console.
+
 ## Play
 
 - Real-time: `godot --path godot\framework-testing -- --join=IP --name=ann`
@@ -65,7 +77,8 @@ network `gsf-vcn`.
   hostile player can make it upload continuously. Card rooms do limit messages.
 - **Real-time traffic is not encrypted.** Card rooms use TLS.
 - **Billing:** a Free Tier account is not charged. After upgrading to Pay As You
-  Go, anything past the free allowance is, and there is no hard cap.
+  Go, anything past the free allowance is, and there is no spending cap; run
+  `free-only.ps1` first.
 - **Idle machines** may be reclaimed: Oracle counts under 20% use over 7 days,
   which a quiet game server is.
 - **`workerd` storage is experimental.** A newer version may not read old rooms;

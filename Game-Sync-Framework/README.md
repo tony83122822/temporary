@@ -94,6 +94,7 @@ Cloudflare gives 1,000 GB of relay traffic a month, needs a payment card to turn
 | At most 10 relayed players, 8 in one room | Refuses more |
 | Relay code | Only rooms whose host knows the code can use the relay |
 | Traffic the Worker did not allow, above 1 GB in the month | Deletes the key, because it must have leaked |
+| Past either limit, or leaked traffic | **Deletes every other TURN key in the account too**, since they all spend the same 1,000 GB |
 | Usage cannot be read | Refuses new players at once, and cuts off everyone after 15 minutes |
 | Emergency stop not proven to work | Refuses to start |
 
@@ -120,6 +121,8 @@ To set it up:
 6. Start the host with `--relay-code CODE`. It prints `relay allowed`.
 
 Open `https://YOUR-SERVICE/usage.html` to see the use so far, or to stop the relay at once with the code. After the first relayed game, compare it with the usage in the Cloudflare dashboard. If the two differ, stop the relay. When you no longer need the relay, delete the TURN key too.
+
+The Worker watches only while it is deployed with its secrets. `node guard/free-only.js --check` reports any TURN key in the account, and `node guard/free-only.js --delete-turn-keys` removes them all.
 
 ## How a player connects
 

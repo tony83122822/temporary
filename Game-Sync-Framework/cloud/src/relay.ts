@@ -3,6 +3,7 @@
 // Cloudflare charges for relay traffic above 1,000 GB a month and has no hard
 // stop for it. So access is given out only while there is clearly room left and
 // everything below works, and the relay's key is deleted when a limit is passed.
+// The allowance is the whole account's, so every other TURN key goes with it.
 //
 // What Cloudflare guarantees, and this relies on: traffic is not billed after a
 // credential expires, and no credentials can be made with a deleted key. How
@@ -161,14 +162,18 @@ export class RelayGuard {
     if (!relayIsConfigured(this.env)) return;
     const byUser = await this.refreshUsage();
     const now = Date.now();
+    let leaked = false;
     if (byUser) {
       const known = new Set(this.sql.exec<{ username: string }>("SELECT username FROM relay_access").toArray().map((r) => r.username));
       let unknown = 0;
       for (const [username, bytes] of byUser) if (!known.has(username)) unknown += bytes;
-      if (unknown > UNKNOWN_BYTES) await this.stop("traffic from access this service did not give out");
+      leaked = unknown > UNKNOWN_BYTES;
+      if (leaked) await this.stop("traffic from access this service did not give out");
     }
     await this.enforceLimits();
     if (this.stopped()) await this.finishStop();
+    // Asked again on every check, so a key made later or one that would not go is caught.
+    if (leaked || this.limitPassed()) await this.deleteOtherKeys();
 
     const cutAll = this.whyOff() !== null || now - this.lastCheck() > BLIND_MS;
     for (const a of this.active(now)) {
@@ -215,11 +220,33 @@ export class RelayGuard {
 
   private async enforceLimits(): Promise<void> {
     if (!relayIsConfigured(this.env)) return;
+    const why = this.limitPassed();
+    if (why) await this.stop(why);
+  }
+
+  private limitPassed(): string | null {
     const used = this.used(Date.now());
     // A limit that is missing or unreadable is not a reason to delete the key;
     // whyOff keeps the relay off.
-    if (this.monthLimit() > 0 && used.month >= this.monthLimit()) await this.stop("monthly limit reached");
-    else if (this.dayLimit() > 0 && used.today >= this.dayLimit()) await this.stop("daily limit reached");
+    if (this.monthLimit() > 0 && used.month >= this.monthLimit()) return "monthly limit reached";
+    if (this.dayLimit() > 0 && used.today >= this.dayLimit()) return "daily limit reached";
+    return null;
+  }
+
+  private async deleteOtherKeys(): Promise<void> {
+    try {
+      const list = await this.manageKey("GET", undefined, "");
+      if (!list.ok) throw new Error(`status ${list.status}`);
+      const { result } = await list.json<{ result: { uid: string }[] }>();
+      for (const { uid } of result) {
+        if (uid === this.env.TURN_KEY_ID) continue;
+        const response = await this.manageKey("DELETE", undefined, `/${uid}`);
+        if (response.ok || response.status === 404) console.error("another TURN key was deleted:", uid);
+        else console.error("another TURN key could not be deleted:", uid, response.status);
+      }
+    } catch (error) {
+      console.error("other TURN keys could not be deleted:", error); // the next check tries again
+    }
   }
 
   private monthLimit(): number {
@@ -357,9 +384,10 @@ export class RelayGuard {
     });
   }
 
-  private manageKey(method: "PUT" | "DELETE", body?: object): Promise<Response> {
-    const { CF_ACCOUNT_ID: account, TURN_KEY_ID: key, RELAY_API_TOKEN: token } = this.env;
-    return fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/realtime/turn_keys/${key}`, {
+  /** `path` is below the account's TURN keys: this service's key unless told otherwise. */
+  private manageKey(method: "GET" | "PUT" | "DELETE", body?: object, path = `/${this.env.TURN_KEY_ID}`): Promise<Response> {
+    const { CF_ACCOUNT_ID: account, RELAY_API_TOKEN: token } = this.env;
+    return fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/realtime/turn_keys${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body && JSON.stringify(body),

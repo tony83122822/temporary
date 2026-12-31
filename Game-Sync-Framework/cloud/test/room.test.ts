@@ -13,6 +13,8 @@ const CODE = "test-host-code-0123"; // as in vitest.config.ts
 const fresh = () => ({
   usage: {} as Record<string, number>, today: 0, usageFails: false, tokenFails: false, deleteFails: false,
   issued: 0, revoked: [] as string[], checks: 0, deleted: 0,
+  // Keys of the account that this service was not set up with.
+  otherKeys: [] as string[], otherDeleted: [] as string[],
 });
 let cloud = fresh();
 
@@ -37,6 +39,16 @@ beforeEach(async () => {
         ++cloud.deleted;
         return Response.json({});
       }
+    }
+    if (url.endsWith("/accounts/test-account/realtime/turn_keys")) {
+      return Response.json({ result: ["test-key", ...cloud.otherKeys].map((uid) => ({ uid })) });
+    }
+    const other = /\/realtime\/turn_keys\/([^/]+)$/.exec(url);
+    if (other && init?.method === "DELETE") {
+      if (cloud.deleteFails) return new Response("{}", { status: 500 });
+      cloud.otherDeleted.push(other[1]!);
+      cloud.otherKeys = cloud.otherKeys.filter((k) => k !== other[1]);
+      return Response.json({});
     }
     if (url.endsWith("/generate-ice-servers")) {
       const username = `user-${++cloud.issued}`;
@@ -227,8 +239,11 @@ it.each([
   const { id } = await openRelayRoom();
   await askRelay(id);
   await askRelay(id);
+  cloud.otherKeys = ["other-key"];
   happen();
   await lobby().checkRelay();
+  // The allowance is the account's, so another key would keep spending it.
+  expect(cloud.otherDeleted).toEqual(["other-key"]);
   expect(cloud.revoked.sort()).toEqual(["user-1", "user-2"]);
   expect(cloud.deleted).toBe(1);
   expect(await status()).toMatchObject({ state: "stopped", why, keyDeleted: true, active: 0 });
@@ -252,6 +267,18 @@ it("keeps trying until the key is deleted", async () => {
   expect(cloud.deleted).toBe(1);
 });
 
+it("deletes a key made after the stop, while the limit is still passed", async () => {
+  cloud.today = 6 * GB;
+  await lobby().checkRelay();
+  cloud.otherKeys = ["new-key"];
+  cloud.deleteFails = true;
+  await lobby().checkRelay();
+  expect(cloud.otherDeleted).toEqual([]);
+  cloud.deleteFails = false;
+  await lobby().checkRelay();
+  expect(cloud.otherDeleted).toEqual(["new-key"]);
+});
+
 it("cuts everyone off when usage has been unreadable for a while", async () => {
   const { id } = await openRelayRoom();
   await askRelay(id);
@@ -270,6 +297,10 @@ it("stops by hand, with the relay code only", async () => {
   expect(cloud.deleted).toBe(0);
   expect(await post("/relay/stop", { code: CODE })).toMatchObject({ status: 200, state: "stopped", keyDeleted: true });
   expect(cloud.revoked).toEqual(["user-1"]);
+  // Stopping by hand is about this service: other keys are not touched.
+  cloud.otherKeys = ["other-key"];
+  await lobby().checkRelay();
+  expect(cloud.otherDeleted).toEqual([]);
 });
 
 it("reads the usage on a schedule", async () => {

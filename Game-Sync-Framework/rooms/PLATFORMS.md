@@ -73,6 +73,8 @@ the account, and stored-data charges continue.
 
 Separate warning for the existing `cloud/` relay: Cloudflare's TURN relay
 **bills** past 1,000 GB a month with no cap of its own. These rooms do not use it.
+The relay's Worker deletes the TURN keys long before that, and
+[`guard/free-only.js`](../guard/free-only.js) reports any key left in the account.
 
 ## Oracle Cloud Infrastructure
 
@@ -103,11 +105,63 @@ out of capacity; resources are tied to your home region.
 **Billing risk: none while the account stays Free Tier, real after upgrading.**
 The card is not charged unless you upgrade. After the 30-day, $300 trial, paid
 resources are reclaimed. On Pay As You Go anything above the free allowance is
-billed, and the pages read describe no hard spending cap (compartment quotas
-limit what can be created; whether that stops all charges was not confirmed).
+billed, and there is no spending cap. Compartment quotas stop the creation of
+paid resources (see *Stopping charges* below); they do not cap traffic on
+something that already exists.
 
 Not checked: whether API Gateway and Functions have free allowances, and
 Oracle's marketing page and FAQ, which refused automated reading.
+
+## Oracle without a machine of your own
+
+Studied on 2026-12-31 for a Free Tier account in Osaka. Limits were read from
+that account with the OCI CLI; another account or region may differ.
+
+| Service | Available there | Use for this framework |
+| --- | --- | --- |
+| Autonomous Database with ORDS (REST) | 2 free | Turn-based rooms, or a lobby |
+| Object Storage | 20 GB, 50,000 requests a month | Downloads, a web build, replays |
+| Email Delivery, Notifications | Yes | Invitations and alerts only |
+| Identity domains | 2 free | Sign-in with real accounts |
+| Load balancers | Yes, but they need a server behind them | None |
+| Functions, API Gateway, NoSQL, Queue, Streaming, Redis, Kubernetes | Limit 0 | None |
+
+Container Instances is not on the Always Free list, so it is no free way around a
+shortage of machines. Always Free NoSQL exists only in Oracle's Phoenix region.
+
+**Turn-based rooms on Autonomous Database** are possible but not built. Tables
+would hold the room, PL/SQL REST handlers would enforce the access rules (a
+third copy of them), and the Godot client would get one more store that polls.
+HTTPS comes with it. Against it:
+
+- Oracle allows about 3 to 6 simultaneous users on a free database's web
+  interface, then errors such as 429. That is one small room.
+- No push to clients is known (not checked), so moves arrive at polling speed.
+- A free database stops after 7 idle days and may be deleted after 90 days
+  stopped.
+
+**Object Storage as a room store fits badly:** at one poll every 2 seconds,
+50,000 requests are about 28 player-hours a month, and it has no per-player rules.
+
+**The real-time mode needs a program that keeps running and receives UDP.** Only
+a machine does that. A database can at most be a lobby (room code to the host's
+address) while a player's computer hosts.
+
+So: keep turn-based play on Cloudflare or Firebase, and use Oracle for the
+dedicated server when a free machine can be had.
+
+Not verified: whether upgrading to Pay As You Go raises the zero limits.
+
+## Stopping charges
+
+| Service | What stops a bill |
+| --- | --- |
+| Oracle Cloud | Free Tier takes no charges. [`oracle/free-only.ps1`](../oracle/free-only.ps1) also refuses paid shapes and services by quota, even after an upgrade |
+| Cloudflare | The Free plan fails requests instead of charging. [`guard/free-only.js`](../guard/free-only.js) also sets spend limits that block Workers and Durable Objects at one cent |
+| Firebase | Spark holds no payment details. Do not link a billing account; the same script checks that none is linked |
+
+AI agents working on this project can also be kept from turning anything paid on
+without you: see [`guard/`](../guard/README.md).
 
 ## Recommendation
 
@@ -128,3 +182,6 @@ Spark. Consider Oracle only for hosting the real-time dedicated server.
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
 - https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
 - https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm
+- https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/autonomous-always-free.html
+- https://docs.oracle.com/iaas/Content/Quotas/Concepts/quota_policy_syntax.htm
+- https://www.oracle.com/cloud/free/faq/
