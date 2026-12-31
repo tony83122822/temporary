@@ -27,14 +27,27 @@ const SERVERS := {
 		"local": {"url": "ws://127.0.0.1:8787"},
 		"online": {"url": ""},  # wss://gsf-rooms.YOUR-NAME.workers.dev
 	},
+	# The same Worker on your own machine (oracle/README.md), so the same client.
+	# The environment variable GSF_ORACLE_URL overrides both entries.
+	"oracle": {
+		"local": {"url": "ws://127.0.0.1:8787"},
+		"online": {"url": ""},  # wss://1-2-3-4.sslip.io, printed by oracle/deploy.ps1
+	},
 }
 
 
+static func _server(backend: String, where: String) -> Dictionary:
+	var override := OS.get_environment("GSF_ORACLE_URL")
+	if backend == "oracle" and override != "":
+		return {"url": override}
+	return SERVERS[backend][where]
+
+
 static func is_set_up(backend: String, where: String) -> bool:
-	var server: Dictionary = SERVERS[backend][where]
+	var server := _server(backend, where)
 	return server.get("url", server.get("database_url", "")) != ""
 
 
 static func create(backend: String, where: String) -> Node:
-	var server: Dictionary = SERVERS[backend][where]
+	var server := _server(backend, where)
 	return FirebaseStore.new(server) if backend == "firebase" else CloudflareStore.new(server)

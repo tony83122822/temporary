@@ -3,14 +3,14 @@ extends Node3D
 ## itself: a dragged card is asked for, and the next view from the referee says
 ## where every card is.
 ##
-## Command line (after "--"): --backend=firebase|cloudflare --server=local|online
+## Command line (after "--"): --backend=firebase|cloudflare|oracle --server=local|online
 ## --name=NAME, then --host [--game=ID --seats=N] or --join=CODE
 
 const RoomSession := preload("res://rooms/room_session.gd")
 const Backends := preload("res://rooms/backends.gd")
 const NetCard := preload("res://addons/card_3d/examples/online/net_card.gd")
 
-const BACKENDS := ["firebase", "cloudflare"]
+const BACKENDS := ["firebase", "cloudflare", "oracle"]
 const PLACES := ["local", "online"]
 const GAMES := ["crazy_eights", "goofspiel"]
 const SUITS := "CDHS"
@@ -313,7 +313,7 @@ func _build_menu() -> void:
 	side.custom_minimum_size.x = 260
 	ui.add_child(side)
 	side.add_child(_menu)
-	for label: String in ["Firebase", "Cloudflare"]:
+	for label: String in ["Firebase", "Cloudflare", "Oracle"]:
 		_backend.add_item(label)
 	for label: String in ["Local emulator", "Online"]:
 		_place.add_item(label)

@@ -7,12 +7,12 @@ pricing pages before relying on a number.
 
 | | Firebase (Spark) | Cloudflare (Workers Free) | Oracle Cloud (Always Free) |
 | --- | --- | --- | --- |
-| Fits "database only, no server of mine" | Yes | Yes | No, not without building one |
+| Fits "database only, no server of mine" | Yes | Yes | No, you run the server (`oracle/`) |
 | Card needed to start | No | No | Yes, for most users |
 | At the free limit | That product stops until next month | Requests fail until 00:00 UTC | Depends on the resource; see below |
 | Can the free setup bill you | No, unless the project is moved to Blaze | No, unless you subscribe to Workers Paid | Not until you upgrade to Pay As You Go |
 | Hard spending cap once paying | Not for the database | Yes, a Workers spending limit | None described in the pages read |
-| Implemented here | Yes | Yes | No |
+| Implemented here | Yes | Yes | Yes; not yet run on a real machine |
 
 ## Firebase (Realtime Database and anonymous sign-in)
 
@@ -76,12 +76,16 @@ Separate warning for the existing `cloud/` relay: Cloudflare's TURN relay
 
 ## Oracle Cloud Infrastructure
 
-Not implemented. There is no hosted database with per-player rules and push
+Implemented in [`oracle/`](../oracle/README.md): one free machine runs the
+dedicated server and the Cloudflare Worker (under `workerd`). On 2026-12-31 the
+Osaka region had no capacity for either free shape.
+
+There is no hosted database with per-player rules and push
 updates like the two above, as far as the pages read show, so using it here
 means running your own program: the thing this design avoids.
 
-**For:** generous free hardware, which could run the real-time mode's dedicated
-server (it would first need a Linux build).
+**For:** generous free hardware, which can run the real-time mode's dedicated
+server.
 
 | Always Free item | Allowance |
 | --- | --- |
