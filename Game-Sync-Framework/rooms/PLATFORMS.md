@@ -73,8 +73,9 @@ the account, and stored-data charges continue.
 
 Separate warning for the existing `cloud/` relay: Cloudflare's TURN relay
 **bills** past 1,000 GB a month with no cap of its own. These rooms do not use it.
-The relay's Worker deletes the TURN keys long before that, and
-[`guard/free-only.js`](../guard/free-only.js) reports any key left in the account.
+The relay's Worker deletes every key long before that (not an immediate cutoff,
+see the [main README](../README.md)), and
+[`guard/free-only.js`](../guard/free-only.js) deletes any key or SFU app left.
 
 ## Oracle Cloud Infrastructure
 

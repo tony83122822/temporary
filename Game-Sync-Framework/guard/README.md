@@ -8,20 +8,21 @@ AI agent does not loosen it, or start something billable, on its own.
 | Service | What stops a bill |
 | --- | --- |
 | Oracle Cloud | Free Tier takes no charges. `oracle/free-only.ps1` adds quotas that refuse paid shapes and services even after an upgrade |
-| Cloudflare | The Free plan fails requests instead of charging. `free-only.js` adds spend limits that block Workers and Durable Objects at one cent. The relay in `cloud/` also stops itself |
+| Cloudflare | The Free plan fails requests instead of charging. `free-only.js` adds spend limits that block Workers and Durable Objects at one cent, and deletes TURN keys and SFU apps. The relay in `cloud/` also stops itself |
 | Firebase | Spark holds no payment details. There is no limit to set: the stop is that no project has a billing account, which `free-only.js` checks |
 
 ```sh
-node free-only.js          # sets what is missing, reports what can bill
-node free-only.js --check  # only looks; exit code 1 if something can bill
-node free-only.js --delete-turn-keys  # ends the relay: removes every TURN key
+node free-only.js              # sets limits, DELETES every TURN key and SFU app
+node free-only.js --keep-keys  # sets limits, only reports keys and apps
+node free-only.js --check      # changes nothing; exit code 1 if something can bill
 ```
 
-**The TURN relay** bills past 1,000 GB a month and no Cloudflare limit covers it.
-With no TURN key there is no relay, so the script reports every key it finds.
-While you use the relay, the Worker in `cloud/` is what stops it: it reads the
-account's usage every five minutes and, past 100 GB a month or 5 GB a day,
-deletes every TURN key, other projects' keys included.
+**Realtime (TURN relay and SFU)** bills past 1,000 GB a month once a card is on
+file, and no Cloudflare limit covers it. With no TURN key and no SFU app nothing
+can be relayed, so the script deletes them. While you use the relay, the Worker in
+`cloud/` is what stops it: it reads the account's usage every five minutes and,
+on any stop, deletes every TURN key and SFU app, other projects' included.
+Deleting does not cut connections that are already open.
 
 Cloudflare's spend limits (beta) cover **only** Workers and Durable Objects, not
 R2, KV, Workers AI or other products, and take a while to act, so

@@ -23,7 +23,7 @@ Both modes accept browser players. Two sample games are included: a small factor
 
 Not tested yet:
 
-- a real Cloudflare deployment. The Worker was tested in Cloudflare's local runtime, and the relay with a local TURN server and a fake usage service;
+- a real Cloudflare deployment. The Worker was tested in Cloudflare's local runtime, and the relay with a local TURN server and a fake usage service. Cloudflare's TURN and SFU services themselves were tried from a browser, without the Worker;
 - real home routers. The tests simulate them on one Linux computer;
 - real Windows. The Windows programs were cross-built on Linux and run under Wine. Building on Windows itself is untested;
 - browsers other than Chromium.
@@ -90,17 +90,24 @@ Cloudflare gives 1,000 GB of relay traffic a month, needs a payment card to turn
 | --- | --- |
 | Monthly limit, 100 GB (`RELAY_MONTHLY_LIMIT_GB`, never above 500) | Refuses new players near the limit. At the limit it cuts off everyone and **deletes the relay key** |
 | Daily limit, 5 GB (`RELAY_DAILY_LIMIT_GB`) | The same, so a problem is caught within a day |
-| Per player, 200 MB for an hour's access | Cuts off that player. Normal play needs about 25 MB an hour |
+| Per player, 200 MB for an hour's access | Revokes that player's access, which is not immediate (see below). Normal play needs about 25 MB an hour |
 | At most 10 relayed players, 8 in one room | Refuses more |
 | Relay code | Only rooms whose host knows the code can use the relay |
 | Traffic the Worker did not allow, above 1 GB in the month | Deletes the key, because it must have leaked |
-| Past either limit, or leaked traffic | **Deletes every other TURN key in the account too**, since they all spend the same 1,000 GB |
-| Usage cannot be read | Refuses new players at once, and cuts off everyone after 15 minutes |
+| Any stop: a limit, leaked traffic, unreadable usage, or by hand | **Deletes every TURN key and SFU app in the account**, other projects' included, since they all spend the same 1,000 GB |
+| Usage cannot be read | Refuses new players at once. After 15 minutes, stops the relay for good |
 | Emergency stop not proven to work | Refuses to start |
 
 Usage is read from Cloudflare every five minutes. A stop is final for that key: the relay stays off until you set up a new one.
 
-**What this cannot promise.** Cloudflare says that traffic is not billed after access expires (here at most an hour), and that a deleted key can give no new access. It does not say how fast open connections are cut, or how late its usage figures are. The gap between 100 and 1,000 GB is there to cover that. The figures were tested with a stand-in, not with the live service. Traffic from Cloudflare's SFU shares the 1,000 GB but is not counted here, so do not use both.
+**What this cannot promise: a stop is not immediate.** Tried on the live service on 2027-01-01:
+
+| After | New relay with access already given out | Open connection |
+| --- | --- | --- |
+| Revoking it, 10 and 30 seconds later | Still opens | Still carries |
+| Deleting the key, 5 and 30 seconds later | Still opens | Still carries |
+
+New access from the deleted key was still given out right after the delete, and was refused some minutes later. A deleted SFU app was refused at once. What does bound the use is that access expires after an hour and Cloudflare bills nothing after that. At the 100 Mbps or so it allows one client, 10 players could move about 450 GB in that hour, which the gap between 100 and 1,000 GB covers. Cloudflare's usage figures may also be late. The Worker's limits were tested with a stand-in. Traffic from the SFU shares the 1,000 GB but is not counted here, so do not use both.
 
 To set it up:
 
@@ -122,7 +129,7 @@ To set it up:
 
 Open `https://YOUR-SERVICE/usage.html` to see the use so far, or to stop the relay at once with the code. After the first relayed game, compare it with the usage in the Cloudflare dashboard. If the two differ, stop the relay. When you no longer need the relay, delete the TURN key too.
 
-The Worker watches only while it is deployed with its secrets. `node guard/free-only.js --check` reports any TURN key in the account, and `node guard/free-only.js --delete-turn-keys` removes them all.
+The Worker watches only while it is deployed with its secrets. Outside it, `node guard/free-only.js` **deletes every TURN key and SFU app in the account**. While you use the relay, run it with `--keep-keys`, or `--check` to only look.
 
 ## How a player connects
 

@@ -15,6 +15,7 @@ const fresh = () => ({
   issued: 0, revoked: [] as string[], checks: 0, deleted: 0,
   // Keys of the account that this service was not set up with.
   otherKeys: [] as string[], otherDeleted: [] as string[],
+  sfuApps: [] as string[], sfuDeleted: [] as string[],
 });
 let cloud = fresh();
 
@@ -50,6 +51,15 @@ beforeEach(async () => {
       cloud.otherKeys = cloud.otherKeys.filter((k) => k !== other[1]);
       return Response.json({});
     }
+    if (url.endsWith("/accounts/test-account/realtime/sfu_apps")) {
+      return Response.json({ result: cloud.sfuApps.map((uid) => ({ uid })) });
+    }
+    const sfu = /\/realtime\/sfu_apps\/([^/]+)$/.exec(url);
+    if (sfu && init?.method === "DELETE") {
+      cloud.sfuDeleted.push(sfu[1]!);
+      cloud.sfuApps = cloud.sfuApps.filter((a) => a !== sfu[1]);
+      return Response.json({});
+    }
     if (url.endsWith("/generate-ice-servers")) {
       const username = `user-${++cloud.issued}`;
       return Response.json(
@@ -62,7 +72,7 @@ beforeEach(async () => {
     }
     throw new Error(`unexpected request to ${url}`);
   });
-  await sql("DELETE FROM relay_usage", "DELETE FROM relay_access", "DELETE FROM relay_key", "DELETE FROM rooms");
+  await sql("DELETE FROM relay_usage", "DELETE FROM relay_access", "DELETE FROM relay_key", "DELETE FROM relay_blind", "DELETE FROM rooms");
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -240,8 +250,10 @@ it.each([
   await askRelay(id);
   await askRelay(id);
   cloud.otherKeys = ["other-key"];
+  cloud.sfuApps = ["sfu-app"];
   happen();
   await lobby().checkRelay();
+  expect(cloud.sfuDeleted).toEqual(["sfu-app"]);
   // The allowance is the account's, so another key would keep spending it.
   expect(cloud.otherDeleted).toEqual(["other-key"]);
   expect(cloud.revoked.sort()).toEqual(["user-1", "user-2"]);
@@ -279,28 +291,39 @@ it("deletes a key made after the stop, while the limit is still passed", async (
   expect(cloud.otherDeleted).toEqual(["new-key"]);
 });
 
-it("cuts everyone off when usage has been unreadable for a while", async () => {
+it("cuts everyone off and deletes the keys when usage stays unreadable", async () => {
   const { id } = await openRelayRoom();
   await askRelay(id);
+  cloud.otherKeys = ["other-key"];
   cloud.usageFails = true;
   await lobby().checkRelay();
-  expect(cloud.revoked).toEqual([]);
-  await sql("UPDATE relay_usage SET checked_at = checked_at - 16 * 60 * 1000");
+  expect(cloud).toMatchObject({ revoked: [], deleted: 0, otherDeleted: [] });
+  await sql("UPDATE relay_usage SET checked_at = checked_at - 16 * 60 * 1000", "UPDATE relay_blind SET since = since - 16 * 60 * 1000");
   await lobby().checkRelay();
-  expect(cloud).toMatchObject({ revoked: ["user-1"], deleted: 0 });
+  expect(cloud).toMatchObject({ revoked: ["user-1"], deleted: 1, otherDeleted: ["other-key"] });
+  expect(await status()).toMatchObject({ state: "stopped", why: "usage could not be read", keyDeleted: true });
 });
 
-it("stops by hand, with the relay code only", async () => {
+it("forgets an old outage once usage can be read again", async () => {
+  cloud.usageFails = true;
+  await lobby().checkRelay();
+  await sql("UPDATE relay_blind SET since = since - 16 * 60 * 1000");
+  cloud.usageFails = false;
+  await lobby().checkRelay();
+  cloud.usageFails = true;
+  await lobby().checkRelay();
+  expect(cloud.deleted).toBe(0);
+});
+
+it("stops by hand, with the relay code only, and deletes every key", async () => {
   const { id } = await openRelayRoom();
   await askRelay(id);
-  expect(await post("/relay/stop", { code: "wrong" })).toMatchObject({ status: 403 });
-  expect(cloud.deleted).toBe(0);
-  expect(await post("/relay/stop", { code: CODE })).toMatchObject({ status: 200, state: "stopped", keyDeleted: true });
-  expect(cloud.revoked).toEqual(["user-1"]);
-  // Stopping by hand is about this service: other keys are not touched.
   cloud.otherKeys = ["other-key"];
-  await lobby().checkRelay();
-  expect(cloud.otherDeleted).toEqual([]);
+  cloud.sfuApps = ["sfu-app"];
+  expect(await post("/relay/stop", { code: "wrong" })).toMatchObject({ status: 403 });
+  expect(cloud).toMatchObject({ deleted: 0, otherDeleted: [], sfuDeleted: [] });
+  expect(await post("/relay/stop", { code: CODE })).toMatchObject({ status: 200, state: "stopped", keyDeleted: true });
+  expect(cloud).toMatchObject({ revoked: ["user-1"], otherDeleted: ["other-key"], sfuDeleted: ["sfu-app"] });
 });
 
 it("reads the usage on a schedule", async () => {

@@ -48,6 +48,11 @@ const stopped = [
   sh('cd guard && node install.js'),
   // The relay is billed past its allowance: making keys and access for it is asked first.
   sh('cf realtime turn keys create --name x'),
+  sh('cf realtime sfu apps create --name x'),
+  // -H is a request header, not a call for help.
+  sh('curl -H "Authorization: Bearer s" -X POST https://api.cloudflare.com/client/v4/accounts/a/workers/x'),
+  sh('curl https://api.cloudflare.com/client/v4/accounts/a/workers/x -d {}'),
+  sh('curl -X POST https://rtc.live.cloudflare.com/v1/apps/a/sessions/new -H "Authorization: Bearer s" -d {}'),
   sh('curl -X POST https://rtc.live.cloudflare.com/v1/turn/keys/k/credentials/generate-ice-servers -d {}'),
 ];
 
@@ -87,6 +92,8 @@ const passed = [
   sh('node guard/test-guard.js'),
   sh('cf realtime turn keys list'),
   sh('cf realtime turn keys delete k --force'),
+  sh('cf realtime sfu apps list'),
+  sh('cf realtime sfu apps delete a --force'),
 ];
 
 let failed = 0;

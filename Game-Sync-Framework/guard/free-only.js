@@ -1,17 +1,17 @@
 // The account-side stop for Cloudflare and Firebase (Oracle: oracle/free-only.ps1).
-// Usage: node free-only.js [--check] [--delete-turn-keys]     needs `cf` and `firebase` signed in
+// Usage: node free-only.js [--check] [--keep-keys]     needs `cf` and `firebase` signed in
 //
 // Cloudflare: makes sure a spend limit blocks Workers and Durable Objects at
-// one cent. No limit covers the relay (TURN): without a TURN key there is no
-// relay, so keys are reported, and --delete-turn-keys removes every one. Firebase
-// has no limit either: the stop is that no project has a billing account, which
-// is checked here. Exit code 1 means something can bill.
+// one cent. No limit covers Realtime (TURN relay and SFU): without a TURN key or
+// SFU app nothing can be billed, so EVERY ONE IS DELETED unless --check or
+// --keep-keys is given. Firebase has no limit either: the stop is that no project
+// has a billing account, which is checked here. Exit code 1 means something can bill.
 'use strict';
 const { spawnSync } = require('child_process');
 const path = require('path');
 
 const checkOnly = process.argv.includes('--check');
-const deleteKeys = process.argv.includes('--delete-turn-keys') && !checkOnly;
+const keepKeys = checkOnly || process.argv.includes('--keep-keys');
 let problems = 0;
 const problem = (text) => { problems++; console.log(`  PROBLEM  ${text}`); };
 
@@ -29,33 +29,44 @@ function json(command) {
   return JSON.parse(text);
 }
 
-/** Relay traffic is billed past 1,000 GB a month, on any plan with a TURN key. */
-function relay() {
-  const keys = () => json('cf realtime turn keys list');
-  let left = keys();
-  if (left.length && deleteKeys) {
-    for (const { uid } of left) {
-      if (!/^[\w-]+$/.test(uid)) throw new Error('a TURN key has an unexpected id');
-      tool(`cf realtime turn keys delete ${uid} --force`);
+/** Relay and SFU traffic is billed past 1,000 GB a month once a card is on file. */
+function realtime() {
+  for (const [what, command] of [['TURN key', 'realtime turn keys'], ['SFU app', 'realtime sfu apps']]) {
+    const list = () => json(`cf ${command} list`);
+    let left = list();
+    if (left.length && !keepKeys) {
+      for (const { uid } of left) {
+        if (!/^[\w-]+$/.test(uid)) throw new Error(`a ${what} has an unexpected id`);
+        try {
+          tool(`cf ${command} delete ${uid} --force`);
+        } catch (error) {
+          console.log(`  could not delete a ${what}: ${error.message.replace(/[0-9a-f]{32}/g, '<id>')}`);
+        }
+      }
+      console.log(`  asked to delete ${left.length} ${what}(s)`);
+      left = list(); // a delete that was not carried out can still exit 0
     }
-    console.log(`  relay: asked to delete ${left.length} TURN key(s)`);
-    left = keys(); // a delete that was not carried out can still exit 0
-  }
-  if (!left.length) console.log('  relay: no TURN key, so it cannot be used or billed');
-  else {
-    problem(`${left.length} TURN key(s): relay traffic past 1,000 GB a month is billed. Keep one only while the ` +
-      'deployed Worker in cloud/ watches it, or run with --delete-turn-keys');
+    if (!left.length) console.log(`  no ${what}, so none can be billed`);
+    else {
+      problem(`${left.length} ${what}(s): traffic past 1,000 GB a month is billed. Keep one only while the ` +
+        'deployed Worker in cloud/ watches it');
+    }
   }
 }
 
 function cloudflare() {
   console.log('Cloudflare');
+  realtime(); // first, so that nothing else failing can keep a key alive
   const subscriptions = json('cf accounts subscriptions get');
-  const paid = subscriptions.filter((s) => Number(s.price) > 0);
-  if (paid.length) problem(`paid subscriptions: ${paid.map((s) => s.rate_plan?.public_name || s.id).join(', ')}`);
-  else console.log('  no paid subscription: the free plan fails requests instead of charging');
-
-  relay();
+  // A price of 0 is not "free": pay-as-you-go plans bill by use.
+  const billing = subscriptions.filter((s) => Number(s.price) > 0 || s.intent === 'PAYGO' ||
+    s.component_values?.some((c) => c.kind === 'usage'));
+  if (billing.some((s) => s.rate_plan?.id === 'calls_paid')) {
+    console.log('  Realtime bills by use: it costs nothing only while there is no TURN key or SFU app');
+  }
+  const paid = billing.filter((s) => s.rate_plan?.id !== 'calls_paid');
+  if (paid.length) problem(`subscriptions that can charge: ${paid.map((s) => s.rate_plan?.public_name || s.id).join(', ')}`);
+  else console.log('  no other subscription can charge: the free plan fails requests instead');
 
   const policies = json('cf billing spend-policies list');
   for (const product of ['workers', 'durable_objects']) {

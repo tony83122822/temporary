@@ -2,12 +2,15 @@
 //
 // Cloudflare charges for relay traffic above 1,000 GB a month and has no hard
 // stop for it. So access is given out only while there is clearly room left and
-// everything below works, and the relay's key is deleted when a limit is passed.
-// The allowance is the whole account's, so every other TURN key goes with it.
+// everything below works. Any stop (a limit, unknown traffic, usage that cannot
+// be read, or by hand) deletes every TURN key and SFU app in the account, not
+// only this service's, since they all spend the same allowance.
 //
 // What Cloudflare guarantees, and this relies on: traffic is not billed after a
-// credential expires, and no credentials can be made with a deleted key. How
-// soon a revoked credential stops an open connection is not documented.
+// credential expires. Revoking and deleting are NOT immediate: tried on the live
+// service on 2027-01-01, a revoked credential and then a deleted key still opened
+// relays 30 seconds later and open connections carried on. Only the expiry,
+// CREDENTIAL_SECONDS, bounds what a player already on the relay can use.
 import type { Env } from "./env";
 
 export interface IceServer {
@@ -92,6 +95,8 @@ export class RelayGuard {
     // setting up a new key by hand turns the relay on again.
     sql.exec(`CREATE TABLE IF NOT EXISTS relay_key (
       id TEXT PRIMARY KEY, tested INTEGER NOT NULL DEFAULT 0, stopped TEXT, deleted INTEGER NOT NULL DEFAULT 0)`);
+    // When reading the usage started to fail; empty while it works.
+    sql.exec("CREATE TABLE IF NOT EXISTS relay_blind (since INTEGER NOT NULL)");
   }
 
   async issue(room: string, client: string): Promise<RelayResult> {
@@ -163,6 +168,10 @@ export class RelayGuard {
     const byUser = await this.refreshUsage();
     const now = Date.now();
     let leaked = false;
+    if (byUser) this.sql.exec("DELETE FROM relay_blind");
+    else this.sql.exec("INSERT INTO relay_blind (since) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM relay_blind)", now);
+    const blindSince = this.sql.exec<{ since: number }>("SELECT since FROM relay_blind").toArray()[0]?.since;
+    if (blindSince !== undefined && now - blindSince > BLIND_MS) await this.stop("usage could not be read");
     if (byUser) {
       const known = new Set(this.sql.exec<{ username: string }>("SELECT username FROM relay_access").toArray().map((r) => r.username));
       let unknown = 0;
@@ -172,8 +181,8 @@ export class RelayGuard {
     }
     await this.enforceLimits();
     if (this.stopped()) await this.finishStop();
-    // Asked again on every check, so a key made later or one that would not go is caught.
-    if (leaked || this.limitPassed()) await this.deleteOtherKeys();
+    // Asked again on every check, so a key made after the stop is caught.
+    if (leaked || this.limitPassed()) await this.deleteOthers();
 
     const cutAll = this.whyOff() !== null || now - this.lastCheck() > BLIND_MS;
     for (const a of this.active(now)) {
@@ -184,7 +193,7 @@ export class RelayGuard {
     this.sql.exec("DELETE FROM relay_usage WHERE day < ?", old);
   }
 
-  /** The hard stop: no more access, everyone cut off, and the key deleted. */
+  /** The hard stop: no more access, everyone cut off, and every key deleted. */
   async stop(why: string): Promise<void> {
     const key = this.env.TURN_KEY_ID;
     if (!key || this.stopped()) return;
@@ -233,20 +242,29 @@ export class RelayGuard {
     return null;
   }
 
-  private async deleteOtherKeys(): Promise<void> {
-    try {
-      const list = await this.manageKey("GET", undefined, "");
-      if (!list.ok) throw new Error(`status ${list.status}`);
-      const { result } = await list.json<{ result: { uid: string }[] }>();
-      for (const { uid } of result) {
-        if (uid === this.env.TURN_KEY_ID) continue;
-        const response = await this.manageKey("DELETE", undefined, `/${uid}`);
-        if (response.ok || response.status === 404) console.error("another TURN key was deleted:", uid);
-        else console.error("another TURN key could not be deleted:", uid, response.status);
+  /** Deletes every TURN key and SFU app but this service's own key. True once none is left to delete. */
+  private async deleteOthers(): Promise<boolean> {
+    let all = true;
+    for (const kind of ["turn_keys", "sfu_apps"]) {
+      try {
+        const list = await this.manageKey("GET", undefined, kind);
+        if (!list.ok) throw new Error(`status ${list.status}`);
+        const { result } = await list.json<{ result: { uid: string }[] }>();
+        for (const { uid } of result) {
+          if (uid === this.env.TURN_KEY_ID) continue;
+          const response = await this.manageKey("DELETE", undefined, `${kind}/${uid}`);
+          if (response.ok || response.status === 404) console.error(`deleted from ${kind}:`, uid);
+          else {
+            all = false;
+            console.error(`could not be deleted from ${kind}:`, uid, response.status);
+          }
+        }
+      } catch (error) {
+        all = false;
+        console.error(`${kind} could not be cleared:`, error); // the next check tries again
       }
-    } catch (error) {
-      console.error("other TURN keys could not be deleted:", error); // the next check tries again
     }
+    return all;
   }
 
   private monthLimit(): number {
@@ -352,12 +370,16 @@ export class RelayGuard {
   /** Repeated by every check until it has worked. */
   private async finishStop(): Promise<void> {
     if (!this.key()?.deleted) {
+      let own = false;
       try {
         const response = await this.manageKey("DELETE");
         if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
-        this.sql.exec("UPDATE relay_key SET deleted = 1 WHERE id = ?", this.env.TURN_KEY_ID);
+        own = true;
       } catch (error) {
         console.error("the relay key could not be deleted:", error);
+      }
+      if ((await this.deleteOthers()) && own) {
+        this.sql.exec("UPDATE relay_key SET deleted = 1 WHERE id = ?", this.env.TURN_KEY_ID);
       }
     }
     for (const a of this.active(Date.now())) await this.revoke(a.username);
@@ -384,10 +406,10 @@ export class RelayGuard {
     });
   }
 
-  /** `path` is below the account's TURN keys: this service's key unless told otherwise. */
-  private manageKey(method: "GET" | "PUT" | "DELETE", body?: object, path = `/${this.env.TURN_KEY_ID}`): Promise<Response> {
+  /** `path` is below the account's Realtime settings: this service's key unless told otherwise. */
+  private manageKey(method: "GET" | "PUT" | "DELETE", body?: object, path = `turn_keys/${this.env.TURN_KEY_ID}`): Promise<Response> {
     const { CF_ACCOUNT_ID: account, RELAY_API_TOKEN: token } = this.env;
-    return fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/realtime/turn_keys${path}`, {
+    return fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/realtime/${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body && JSON.stringify(body),

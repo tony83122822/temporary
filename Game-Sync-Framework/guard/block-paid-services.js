@@ -17,7 +17,7 @@ const BILLING_PAGE = /(cloud\.oracle\.com|dash\.cloudflare\.com|console\.firebas
 const CLOUD_API = /(api\.cloudflare\.com|rtc\.live\.cloudflare\.com|oraclecloud\.com|cloudbilling\.googleapis\.com|serviceusage\.googleapis\.com|management\.azure\.com|api\.vercel\.com|amazonaws\.com)/i;
 const CLOUD_MCP = /^mcp__.*(cloudflare|vercel|firebase|gcloud|google.?cloud|aws|azure|oracle|oci|stripe).*__.*(buy|purchase|upgrade|subscribe|billing|deploy|create|enable|provision)/i;
 const PAY_SCRIPT = /(^|[\\/])(deploy|provision)[\w-]*\.(ps1|sh|cmd|bat|py|js|mjs)$/i;
-const SAFE_FLAG = /^(--help|-h|--dry-run|--what-if|-whatif|-bundleonly)$/i;
+const SAFE_FLAG = /^(-h|--help|--dry-run|--what-if|-[Ww]hat[Ii]f|-[Bb]undle[Oo]nly)$/; // -H is a header, not help
 
 /** Removes text that is only data: here-documents (unless fed to a shell) and here-strings. */
 function withoutHereText(script) {
@@ -116,7 +116,7 @@ function paidCommand(words) {
   if (/^(node|python3?|py)$/.test(program)) return PAY_SCRIPT.test(args.find((a) => !a.startsWith('-')) || '');
   if (/^(curl|wget|iwr|irm|invoke-restmethod|invoke-webrequest)$/.test(program)) {
     const text = args.join(' ');
-    const writes = /(^|\s)(-X\s*|--request[ =]|-Method\s+)(POST|PUT|PATCH|DELETE)\b|(^|\s)(-d|--data[\w-]*|-F|--form|-Body)(\s|=)/i.test(text);
+    const writes = /(^|\s)(-X\s*|--request[ =]|-Method\s+)(POST|PUT|PATCH|DELETE)\b|(^|\s)(-d|--data[\w-]*|-F|--form|-Body)(\s|=|$)/i.test(text);
     return writes && (CLOUD_API.test(text) || /\/(billing|subscriptions)\b/i.test(text));
   }
   return Object.hasOwn(CLI, program) && Boolean(CLI[program](subcommands(args), args));
