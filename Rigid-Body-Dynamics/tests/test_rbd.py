@@ -254,6 +254,21 @@ def test_unknown_payload_gives_predicted_offset():
     close(qd - np.array(q), missing / Kp, 1e-5)
 
 
+def test_held_arm_sags_under_an_unknown_load():
+    """The table of errors at rest in lecture 11."""
+    model, real = robots.arm3(), robots.arm3(); h, rest = 1/480, np.zeros(3)
+    real.bodies[2].G = real.bodies[2].G + spatial_inertia(1., np.zeros((3, 3)), (.4, 0, 0))
+    qd = np.array([0, .8, -1.]) + np.array([.8, .4, .6]) * np.sin([0., 1, 2])
+    model_law = lambda wn: lambda q, v: control.computed_torque(model, q, v, qd, rest, rest, wn*wn, 2*wn)
+    laws = [(14.2, lambda q, v: 60*(qd - q) - 6*v), (6.5, lambda q, v: control.gravity_pd(model, q, v, qd, 60., 6.)),
+            (43.5, model_law(10.)), (13.5, model_law(20.)), (3.4, model_law(40.))]
+    for degrees, law in laws:
+        q, v = qd.copy(), rest
+        for _ in range(8*480):
+            v = v + h * dyn.aba(real, q, v, law(q, v)); q = q + h * v
+        close(np.degrees(np.linalg.norm(qd - q)), degrees, .05)
+
+
 def test_force_distribution():
     P = [np.array([x, y, -.3]) for x in (.2, -.2) for y in (.15, -.15)]
     W = np.array([1., 2, .5, 15, 0, 100])

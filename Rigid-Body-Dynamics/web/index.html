@@ -1396,6 +1396,41 @@ def gravity_pd(model, q, v, qd, Kp, Kd):
 </tr>
 </tbody></table></div>
 <p>Computed torque goes from best to worst. The reason is in the formula: its stiffness in torque units is <span class="nw"><span class="m">M(q)K_p</span>,</span> not <span class="nw"><span class="m">K_p</span>.</span> The last link has an inertia of only 0.053 kg·m², so <span class="m">K_p=100</span> gives about 5 N·m/rad there, against 60 for the plain PD law. Model-based control is as good as the model. When a load may be unknown, raise the gains, add integral action, or estimate the load.</p>
+<h3>Change the gains while the arm moves</h3>
+<p>Gains are chosen by watching what they do. Two ways of working are common: run the same simulation again with another value and lay the curves over each other, or change the value while the simulation runs in step with real time. The second shows at once which term reacts to what.</p>
+<p>ScriptLab&#39;s lesson <code>examples/live/03_live_arm</code> does this with the arm above. Its control loop asks for the present gains on every step:</p>
+<pre><code class="language-python">while live.tick(1 / 60):                  # waits for the next 1/60 s of real time
+    kp, kd = live.value(&quot;Kp&quot;), live.value(&quot;Kd&quot;)   # the sliders
+    if live.pressed(&quot;shove&quot;):             # a button: a torque pulse of 0.1 s
+        shove_ends = t + 0.1
+    ...
+</code></pre>
+<p>Stop the target (<code>hold</code>), hang 1 kg on the tip and switch between the laws. The joint errors at rest, as the length of the vector:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Law</th>
+<th>Error at rest</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PD, <span class="m">K_p=60</span> N·m/rad</td>
+<td>14.2°</td>
+</tr>
+<tr>
+<td>PD + gravity, <span class="m">K_p=60</span> N·m/rad</td>
+<td>6.5°</td>
+</tr>
+<tr>
+<td>computed torque, <span class="nw"><span class="m">K_p=\omega_n^2</span>,</span> <span class="m">\omega_n=10</span> rad/s</td>
+<td>43°</td>
+</tr>
+<tr>
+<td>computed torque, <span class="m">\omega_n=40</span> rad/s</td>
+<td>3.4°</td>
+</tr>
+</tbody></table></div>
+<p>At rest every law balances the missing moment <span class="m">\Delta g</span> with its spring: <span class="m">K_pe=\Delta g</span> for the first two (plain PD has to find all of <span class="m">g</span> this way), and <span class="m">M(q)\,\omega_n^2e=\Delta g</span> for computed torque. Its stiffness grows with the square of <span class="nw"><span class="m">\omega_n</span>,</span> so four times the bandwidth turns the worst law into the best of the four. On a real arm noise, delay and the elasticity treated below limit how far <span class="m">\omega_n</span> can go. A simulation with an ideal motor does not show that limit.</p>
 <h2>Task-space control</h2>
 <p>To command the end point directly, use <span class="m">\dot x=J\dot q</span> and differentiate: <span class="nw"><span class="m">\ddot x=J\ddot q+\dot J\dot q</span>.</span> Substitute the dynamics, and the end point behaves like a mass:</p>
 <div class="mm">\Lambda\,\ddot x+\cdots=F,\qquad\Lambda=(JM^{-1}J^\top)^{-1},\qquad\tau=J^\top F+\cdots</div>
@@ -1493,6 +1528,10 @@ def snap_feedback(model, q, v, theta, omega, ref, K, B, pole):
 <li>An arm with joint springs of <span class="m">K=100</span> N·m/rad holds a load that needs <span class="m">\tau=10</span> N·m at one joint. The controller holds the motor exactly at <span class="nw"><span class="m">q_d</span>.</span> Where is the link, and what does the elastic feedforward change?</li>
 </ol>
 <details><summary>Solution</summary><p>The spring must be wound by <span class="m">\tau/K=0.1</span> rad, so the link hangs about 0.1 rad, or 5.7°, below <span class="nw"><span class="m">q_d</span>.</span> The feedforward puts the motor at <span class="m">\theta_d=q_d+\tau/K</span> instead, and the link sits at <span class="nw"><span class="m">q_d</span>.</span></p>
+</details><ol start="5">
+<li>In the lesson with the 1 kg load, <code>wn</code> goes from 10 to 20 rad/s. By what factor does the error at rest shrink, if the arm hardly moved? The simulation gives 43° and 13.5°. Why is that not the same factor?</li>
+</ol>
+<details><summary>Solution</summary><p><span class="nw"><span class="m">e=(\omega_n^2M)^{-1}\Delta g</span>,</span> so a factor of <span class="nw"><span class="m">4</span>.</span> The measured factor is 3.2. At 43° the arm has sagged to another pose, where both <span class="m">M(q)</span> and the moment of the load differ, so the linear estimate does not hold for the first number.</p>
 </details>
 
 </article>
@@ -3482,6 +3521,21 @@ def test_unknown_payload_gives_predicted_offset():
         q, v, _ = simulate.step(real, q, v, control.gravity_pd(model, q, v, qd, Kp, Kd), h)
     missing = dyn.bias(real, q, 0*v) - dyn.bias(model, q, 0*v)
     close(qd - np.array(q), missing / Kp, 1e-5)
+
+
+def test_held_arm_sags_under_an_unknown_load():
+    <i>"""The table of errors at rest in lecture 11."""</i>
+    model, real = robots.arm3(), robots.arm3(); h, rest = 1/480, np.zeros(3)
+    real.bodies[2].G = real.bodies[2].G + spatial_inertia(1., np.zeros((3, 3)), (.4, 0, 0))
+    qd = np.array([0, .8, -1.]) + np.array([.8, .4, .6]) * np.sin([0., 1, 2])
+    model_law = lambda wn: lambda q, v: control.computed_torque(model, q, v, qd, rest, rest, wn*wn, 2*wn)
+    laws = [(14.2, lambda q, v: 60*(qd - q) - 6*v), (6.5, lambda q, v: control.gravity_pd(model, q, v, qd, 60., 6.)),
+            (43.5, model_law(10.)), (13.5, model_law(20.)), (3.4, model_law(40.))]
+    for degrees, law in laws:
+        q, v = qd.copy(), rest
+        for _ in range(8*480):
+            v = v + h * dyn.aba(real, q, v, law(q, v)); q = q + h * v
+        close(np.degrees(np.linalg.norm(qd - q)), degrees, .05)
 
 
 def test_force_distribution():
