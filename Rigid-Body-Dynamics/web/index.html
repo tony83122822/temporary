@@ -1399,12 +1399,11 @@ def gravity_pd(model, q, v, qd, Kp, Kd):
 <h3>Change the gains while the arm moves</h3>
 <p>Gains are chosen by watching what they do. Two ways of working are common: run the same simulation again with another value and lay the curves over each other, or change the value while the simulation runs in step with real time. The second shows at once which term reacts to what.</p>
 <p>ScriptLab&#39;s lesson <code>examples/live/03_live_arm</code> does this with the arm above. Its control loop asks for the present gains on every step:</p>
-<pre><code class="language-python">while live.tick(1 / 60):                  # waits for the next 1/60 s of real time
-    kp, kd = live.value(&quot;Kp&quot;), live.value(&quot;Kd&quot;)   # the sliders
-    if live.pressed(&quot;shove&quot;):             # a button: a torque pulse of 0.1 s
+<div class="code"><div class="cap"><span>ScriptLab</span><button type="button" class="copy">Copy</button></div><pre>while live.tick(1 / 60):                  <i># waits for the next 1/60 s of real time</i>
+    kp, kd = live.value("Kp"), live.value("Kd")   <i># the sliders</i>
+    if live.pressed("shove"):             <i># a button: a torque pulse of 0.1 s</i>
         shove_ends = t + 0.1
-    ...
-</code></pre>
+    ...</pre></div>
 <p>Stop the target (<code>hold</code>), hang 1 kg on the tip and switch between the laws. The joint errors at rest, as the length of the vector:</p>
 <div class="tbl"><table>
 <thead>

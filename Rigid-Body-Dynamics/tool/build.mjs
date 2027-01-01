@@ -14,6 +14,7 @@ const code = (name, body) => `<div class="code"><div class="cap"><span>${name}</
 function md(src) {
   const keep = [], hold = h => `@@${keep.push(h) - 1}@@`;
   src = src.replace(/\{\{code (\S+)#(\S+)\}\}/g, (_, f, n) => hold(code(f, grab(f, n))))
+    .replace(/```python\n([\s\S]*?)\n```/g, (_, body) => hold(code('ScriptLab', body)))
     .replace(/\{\{demo (\w+)\|([^|]*)\|([^}]*)\}\}/g, (_, id, lab, cap) => hold(`<figure class="demo" data-demo="${id}" data-label="${esc(lab)}"><figcaption>${esc(cap)}</figcaption></figure>`))
     .replace(/<svg[\s\S]*?<\/svg>/g, s => hold(s.replace(/\n/g, '')))
     .replace(/`[^`\n]+`/g, s => hold(`<code>${esc(s.slice(1, -1))}</code>`))
