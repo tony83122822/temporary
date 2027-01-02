@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="195" color="#17150f" font-family="sans-serif" viewBox="0 0 360 130" role="img" aria-label="A motor of inertia B at angle theta, driven by torque u, turns a link of inertia M at angle q through a spring of stiffness K that carries the torque tau." fill="none" stroke="currentColor" stroke-width="1.5" font-size="14"><rect width="100%" height="100%" fill="#fff" stroke="none"/>
+<defs><marker id="ah11" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke" stroke="none"/></marker></defs>
+<rect x="70" y="40" width="70" height="44"/><rect x="230" y="40" width="90" height="44"/>
+<path d="M140 62H152L158 52L168 72L178 52L188 72L198 52L208 72L214 62H230"/>
+<path stroke="#c4142b" stroke-width="2.5" marker-end="url(#ah11)" d="M20 62H66"/>
+<g fill="currentColor" stroke="none" text-anchor="middle"><text x="40" y="50">u</text><text x="105" y="67">motor B</text><text x="275" y="67">link M(q)</text><text x="185" y="40">τ, K</text><text x="105" y="106">angle θ</text><text x="275" y="106">angle q</text></g>
+</svg>

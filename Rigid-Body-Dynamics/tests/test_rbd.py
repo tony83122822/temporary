@@ -269,6 +269,21 @@ def test_held_arm_sags_under_an_unknown_load():
         close(np.degrees(np.linalg.norm(qd - q)), degrees, .05)
 
 
+def test_what_bounds_the_gains():
+    """Delay, sampling and elasticity in lecture 11."""
+    x = np.sqrt(2 + np.sqrt(5)); L = lambda s, wn: (2*wn*s + wn*wn) / s**2
+    close(abs(L(40j*x, 40.)), 1.); close(np.angle(-L(40j*x, 40.)), np.arctan(2*x)); close(np.arctan(2*x)/x, .65, 5e-3)
+    close(np.degrees([np.arctan(2*x), np.arctan(2*x) - .4*x]), [76, 29], .5)
+    close((np.arctan(2*x) - np.radians(60))/.01/x, 13.9, .05)
+    for wn_T, stable in ((.99, True), (1.01, False)):        # held torque, from measured angle and speed
+        A, B = np.array([[1, 1], [0, 1.]]), np.array([[.5], [1]])
+        assert (abs(np.linalg.eigvals(A - B @ [[wn_T**2, 2*wn_T]])).max() < 1) == stable
+    for _ in range(50):
+        M, B, K, Kp, Kd = np.exp(rng.normal(size=5))
+        motor, link = [B*M, Kd*M, K*(B+M) + Kp*M, K*Kd, K*Kp], [B*M, 0, K*(B+M), K*Kd, K*Kp]
+        assert np.roots(motor).real.max() < 0 < np.roots(link).real.max()
+
+
 def test_force_distribution():
     P = [np.array([x, y, -.3]) for x in (.2, -.2) for y in (.15, -.15)]
     W = np.array([1., 2, .5, 15, 0, 100])
