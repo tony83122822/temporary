@@ -976,6 +976,80 @@ def rnea_rates(model, q, rates):
 </tbody></table></div>
 </div><p>The momentum is the one about the vertical, which gravity leaves alone. What remains of its error is rounding. The semi-implicit Euler step breaks down on this arm: at <span class="m">h=1/128</span> s its energy passes 1000 J after 13 s.</p>
 <p>So the choice depends on the length of the run and the size of the step. RKMK4 has the smaller error at first, and it grows without limit. The variational error is there from the start, shrinks by four when you halve <span class="nw"><span class="m">h</span>,</span> and does not grow. Two warnings. Keep <span class="m">h</span> constant: a step size that changes with the motion loses the energy behaviour. And friction, motors and feedback change the energy anyway, so the benefit is largest for motion that is nearly free.</p>
+<h2>When something settles in milliseconds: stiffness</h2>
+<p>So far the torque was simply there. Put the motor behind the joint into the model, with its winding and its housing:</p>
+<div class="mm">L\,\dot i=V-Ri-K_t\omega,\qquad J\dot\omega=K_ti-\tau_{\text{load}},\qquad C\,\dot\vartheta=Ri^2-\frac{\vartheta-\vartheta_0}{R_{th}}</div>
+<p>With ordinary numbers for a small motor (<span class="m">R=0.5</span> Ω, <span class="m">L=0.5</span> mH, <span class="m">K_t=0.05</span> N·m/A, <span class="m">J=2\times10^{-4}</span> kg·m², <span class="m">C=400</span> J/K, <span class="m">R_{th}=2.5</span> K/W) the current settles with a time constant of 1.03 ms, the speed with 39 ms and the housing with 1000 s. Such a system is called <strong>stiff</strong>. What makes it hard is not the fast part itself, which is over after a few milliseconds. It is that an explicit method must go on respecting it.</p>
+<p>To see why, take one settling quantity, <span class="nw"><span class="m">\dot y=-y/T</span>,</span> and one step of length <span class="nw"><span class="m">h</span>.</span> Every one-step method multiplies <span class="m">y</span> by a factor that depends only on <span class="nw"><span class="m">z=-h/T</span>:</span></p>
+<div class="scroll"><div class="tbl"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Factor for one step</th>
+<th>Stable for</th>
+<th>Longest step for this motor</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>explicit Euler</td>
+<td><span class="m">1+z</span></td>
+<td><span class="m">h&lt;2T</span></td>
+<td>2.05 ms</td>
+</tr>
+<tr>
+<td>RK4</td>
+<td><span class="m">1+z+\tfrac12z^2+\tfrac16z^3+\tfrac1{24}z^4</span></td>
+<td><span class="m">h&lt;2.785\,T</span></td>
+<td>2.86 ms</td>
+</tr>
+<tr>
+<td>implicit Euler</td>
+<td><span class="m">1/(1-z)</span></td>
+<td>every <span class="m">h</span></td>
+<td>no limit</td>
+</tr>
+</tbody></table></div>
+</div><p>A polynomial grows without limit for large <span class="nw"><span class="m">z</span>,</span> so <em>no</em> explicit method escapes. A higher order does not help. For one hour of this motor RK4 needs 1.3 million steps, nearly all of them while the current no longer changes. An implicit method takes its slope at the <strong>end</strong> of the step. That turns its factor into a fraction, which can stay small, at the price of an equation to solve in each step. Implicit Euler is only first order. The <strong>Radau</strong> method of order 5 uses three slopes within the step and has the factor</p>
+<div class="mm">\frac{1+\tfrac25z+\tfrac1{20}z^2}{1-\tfrac35z+\tfrac3{20}z^2-\tfrac1{60}z^3}</div>
+<p>which also goes to zero for very fast parts. Its step may grow as soon as the solution is smooth. ScriptLab&#39;s <code>dae.solve</code> is this method. You write the equations as text, and it finds the derivatives for Newton&#39;s method itself:</p>
+<div class="code"><div class="cap"><span>ScriptLab</span><button type="button" class="copy">Copy</button></div><pre>motor = <i>"""L*der(i) = V - R*i - Kt*w
+J*der(w) = Kt*i - load
+C*der(T) = R*i^2 - (T - 25)/Rth
+V = 24; R = 0.5; L = 0.0005; Kt = 0.05; J = 0.0002; load = 0.2; C = 400; Rth = 2.5"""</i>
+pool.set("hour", [0.0, 3600.0])
+dae.solve("run", motor, "i = 0, w = 0, T = 25", "hour", 1e-6)
+print(pool.get("run_stats")[0])                  <i># 118 steps for the hour</i></pre></div>
+<p>An explicit method with the same control of its error takes 5909 steps for the first 20 s alone; the implicit one takes 98 (lesson <code>examples/dae/01_two_clocks</code>). Lesson <code>02_motor_heat</code> goes on to the question that matters for a robot: how much torque the joint can hold before the heat runs away.</p>
+<p>You can also leave the fast part out. Setting <span class="m">L=0</span> turns the first line into <span class="nw"><span class="m">0=V-Ri-K_t\omega</span>,</span> an equation without a rate. A system of both kinds is called <strong>differential-algebraic</strong>. An implicit method solves it as it stands, and the time constant that is left is <span class="m">JR/K_t^2=40</span> ms. Whether you may do this depends on the question: for the speed yes, for a current controller no.</p>
+<h2>A condition in place of a coordinate</h2>
+<p>The joint coordinates of lecture 4 meet the conditions of every joint by construction. Sometimes you keep the conditions instead: a leg that closes a loop, or a foot held on the ground. The smallest example is a pendulum written in <span class="m">x</span> and <span class="nw"><span class="m">y</span>,</span> with the force <span class="m">F</span> in its rod (per metre of length and kilogram) as one more unknown:</p>
+<div class="mm">\ddot x=-Fx,\qquad\ddot y=-Fy-g,\qquad c=\tfrac12(x^2+y^2-1)=0</div>
+<p>The condition says nothing about <span class="m">F</span> at the same instant. Differentiate it until <span class="m">F</span> appears:</p>
+<div class="mm">\dot c=x\dot x+y\dot y,\qquad\ddot c=\dot x^2+\dot y^2+x\ddot x+y\ddot y=\dot x^2+\dot y^2-F(x^2+y^2)-gy</div>
+<p>Two rounds make <span class="m">F</span> computable from the state, and a third would give its rate. The number of rounds until every unknown has a rate is the <strong>index</strong>, three here. Solvers such as <code>dae.solve</code> want index one, so you give them <span class="nw"><span class="m">\ddot c=0</span>.</span> Lecture 9 does the same with a held point: it prescribes its acceleration, not its position.</p>
+<p>But <span class="m">\ddot c=0</span> only keeps the length from <em>accelerating</em>. Every small error of <span class="m">\dot c</span> stays and lets <span class="m">c</span> drift. So lead the errors back, as Baumgarte did and as lecture 9 does for contacts:</p>
+<aside><div class="mm">\ddot c+2a\,\dot c+a^2c=0</div>
+</aside><p>An error now dies out like a critically damped spring with the time constant <span class="nw"><span class="m">1/a</span>.</span> Released from the horizontal and followed for 100 s with RK4, the rod of 1 m changes its length by this much at the end:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th><span class="m">\ddot c=0</span></th>
+<th>led back with <span class="m">a=10</span> s⁻¹</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1/64 s</td>
+<td>22 mm</td>
+<td>0.002 mm</td>
+</tr>
+<tr>
+<td>1/128 s</td>
+<td>1.3 mm</td>
+<td>0.0001 mm</td>
+</tr>
+</tbody></table></div>
+<p>Do not make <span class="m">a</span> as large as you can. The correction is one more settling process with the time constant <span class="nw"><span class="m">1/a</span>,</span> so a large <span class="m">a</span> makes the problem stiff and brings back the limit of the last section. Lesson <code>examples/dae/04_rod</code> shows the same pendulum, its force and the exact motion beside it.</p>
 <h2>Which one should you use?</h2>
 <div class="tbl"><table>
 <thead>
@@ -1004,8 +1078,13 @@ def rnea_rates(model, q, rates):
 <td>Stiff joints or strong damping</td>
 <td>Treat those forces implicitly</td>
 </tr>
+<tr>
+<td>Motor currents or heat beside the motion, algebraic conditions</td>
+<td>Implicit method of high order (Radau) with a step that adapts</td>
+</tr>
 </tbody></table></div>
-<p>Contact forces jump, so a high-order method loses its order at every impact. That is why contact simulators stay with first-order steps and spend their effort on the contact solve. Stiffness is a separate matter: explicit damping <span class="m">-d\,\dot q</span> on an inertia <span class="m">m</span> goes unstable once <span class="nw"><span class="m">h&gt;2m/d</span>,</span> which you know as the stability limit of Euler&#39;s method. The cure is to evaluate it at the new velocity by replacing <span class="m">M</span> with <span class="nw"><span class="m">M+hD</span>.</span></p>
+<p>Contact forces jump, so a high-order method loses its order at every impact. That is why contact simulators stay with first-order steps and spend their effort on the contact solve. Stiffness is a separate matter: explicit damping <span class="m">-d\,\dot q</span> on an inertia <span class="m">m</span> goes unstable once <span class="nw"><span class="m">h&gt;2m/d</span>,</span> which you know as the stability limit of Euler&#39;s method. The cure is to evaluate it at the new velocity by replacing <span class="m">M</span> with <span class="nw"><span class="m">M+hD</span>.</span> That is one step of implicit Euler for the damping alone, which is enough when the damping is the only fast part.</p>
+<p>Implicit methods have a price beyond the work: they also damp fast motion that is really there. Radau takes the energy out of a vibration that it does not resolve, so for a long free swing the variational step is still the better one.</p>
 <h2>Exercises</h2>
 <ol>
 <li>Derive the explicit-damping limit <span class="nw"><span class="m">h&lt;2m/d</span>.</span></li>
@@ -1027,6 +1106,14 @@ def rnea_rates(model, q, rates):
 <li>Run the variational step forwards, turn the velocity round and run it again. Where does the body arrive, and why does RKMK4 not do that?</li>
 </ol>
 <details><summary>Solution</summary><p>Exactly where it started, with the velocity reversed. Swapping <span class="m">q_k</span> and <span class="m">q_{k+1}</span> and changing the sign of <span class="m">v</span> and of every <span class="m">\pi_i</span> turns the first line of the step into the second, so the reversed step solves the same equations. RKMK4 takes its slopes from the starting end, so the way back uses other slopes than the way out and leaves an error of its usual size.</p>
+</details><ol start="6">
+<li>Why does no explicit method with a fixed number of slopes stay stable for every step size, and what does implicit Euler do with <span class="m">\dot y=-y/T</span> when <span class="nw"><span class="m">h\gg T</span>?</span></li>
+</ol>
+<details><summary>Solution</summary><p>An explicit step only adds and multiplies, so its factor is a polynomial in <span class="nw"><span class="m">z=-h/T</span>.</span> Any polynomial that is not constant exceeds 1 in size when <span class="m">|z|</span> is large, and a constant one cannot follow the solution. Implicit Euler multiplies by <span class="nw"><span class="m">1/(1+h/T)\approx T/h</span>,</span> which is nearly zero: <span class="m">y</span> arrives at its final value in one step. That is right for a quantity that settles faster than you care to see.</p>
+</details><ol start="7">
+<li>The motor above has <span class="m">L=0.5</span> mH. Show that for small <span class="m">L</span> the two time constants are about <span class="m">L/R</span> and <span class="nw"><span class="m">JR/K_t^2</span>.</span></li>
+</ol>
+<details><summary>Solution</summary><p>Without load and voltage the first two equations give <span class="m">\lambda^2+\tfrac RL\lambda+\tfrac{K_t^2}{LJ}=0</span>. The sum of the roots is <span class="m">-R/L</span> and their product <span class="nw"><span class="m">K_t^2/(LJ)</span>.</span> If one root is much larger than the other, it is about <span class="nw"><span class="m">-R/L</span>,</span> and the other is the product divided by it, <span class="nw"><span class="m">-K_t^2/(JR)</span>.</span> The numbers are 1 ms and 40 ms, against the exact 1.03 ms and 39 ms.</p>
 </details>
 
 </article>
@@ -3882,6 +3969,41 @@ def test_held_step_derivatives():
     q1, v1, _ = after(np.zeros(3*n))
     close(np.hstack([A, B]), differences(lambda d: trajopt.state_error(model, *after(d)[:2], q1, v1)[0], 3*n), 1e-4)
     close(C, differences(lambda d: after(d)[2].ravel(), 3*n), 3e-2)
+
+
+def rk4(f, s, h, steps):
+    for _ in range(steps):
+        k1 = f(s); k2 = f(s + h/2*k1); k3 = f(s + h/2*k2); k4 = f(s + h*k3)
+        s = s + h/6*(k1 + 2*k2 + 2*k3 + k4)
+    return s
+
+
+def test_stiff_motor_limits_the_explicit_step():
+    <i>"""Time constants and step limits of the motor in lecture 8."""</i>
+    R, L, K, J, C, Rth = .5, 5e-4, .05, 2e-4, 400., 2.5
+    fast, slow = np.sort(-1/np.linalg.eigvals([[-R/L, -K/L], [K/J, 0]]).real)
+    close([1e3*fast, 1e3*slow, C*Rth], [1.03, 39, 1000], 5e-3); close([L/R, J*R/K**2], [1e-3, .04])
+    close([2*fast*1e3, 2.785*fast*1e3], [2.05, 2.86], 2e-3)
+
+    def rate(s):
+        return np.array([(24 - R*s[0] - K*s[1])/L, (K*s[0] - .2)/J, (R*s[0]**2 - (s[2] - 25)/Rth)/C])
+    close(rk4(rate, np.array([0, 0, 25.]), .98*2.785*fast, 800)[:2], [4, 440], 1e-3)
+    assert abs(rk4(rate, np.array([0, 0, 25.]), 1.02*2.785*fast, 800)[0]) &gt; 1e3
+    z = -np.logspace(-3, 6, 200)                             <i># Radau: the order, and never above 1</i>
+    radau = (1 + .4*z + z**2/20)/(1 - .6*z + .15*z**2 - z**3/60)
+    assert abs(radau).max() &lt; 1 and abs(radau[-1]) &lt; 1e-5; close(radau[:60], np.exp(z[:60]), 1e-6)
+
+
+def test_rod_as_a_condition_drifts_unless_led_back():
+    <i>"""The table of rod lengths in lecture 8."""</i>
+    def length_error(a, h):
+        def rate(s):
+            x, y, u, w = s
+            F = (u*u + w*w - 9.81*y + 2*a*(x*u + y*w) + a*a/2*(x*x + y*y - 1))/(x*x + y*y)
+            return np.array([u, w, -F*x, -F*y - 9.81])
+        return 1e3*abs(np.hypot(*rk4(rate, np.array([1., 0, 0, 0]), h, round(100/h))[:2]) - 1)
+    close(length_error(0, 1/64), 22, .01); close(length_error(0, 1/128), 1.3, .05)
+    assert length_error(10, 1/64) &lt; .0025 and length_error(10, 1/128) &lt; .00015
 
 
 if __name__ == "__main__":
