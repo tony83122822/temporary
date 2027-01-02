@@ -1,7 +1,7 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np
-from rbd import contact, control, derivatives, dynamics as dyn, held, lie, robots, simulate, trajopt, variational
+from rbd import contact, control, derivatives, dynamics as dyn, flexible, held, lie, robots, simulate, trajopt, variational
 from rbd.model import FREE, Body, Model, spatial_inertia
 rng = np.random.default_rng(0)
 close = lambda a, b, tol=1e-9: np.testing.assert_allclose(a, b, atol=tol, rtol=tol)
@@ -282,6 +282,45 @@ def test_what_bounds_the_gains():
         M, B, K, Kp, Kd = np.exp(rng.normal(size=5))
         motor, link = [B*M, Kd*M, K*(B+M) + Kp*M, K*Kd, K*Kp], [B*M, 0, K*(B+M), K*Kd, K*Kp]
         assert np.roots(motor).real.max() < 0 < np.roots(link).real.max()
+
+
+def flexible_link(count, L=.5, hub=.002, EI=7e10*.03*.003**3/12, m=2700*.03*.003):
+    """Modes of the strip in lecture 11, torque at the hub, and the two angles."""
+    K, M = flexible.beam_matrices(np.linspace(0, L, 21), EI, m)
+    M[1, 1] += hub
+    at_hub, at_tip = np.eye(len(K))[1], np.eye(len(K))[-2] / L
+    return (*flexible.modes(K, M, [0], count), at_hub, at_tip)
+
+
+def test_beam_elements():
+    for elements, error in ((1, 5e-3), (4, 5e-5), (20, 1e-6)):
+        K, M = flexible.beam_matrices(np.linspace(0, 1, elements + 1), 1., 1.)
+        close(flexible.modes(K, M, [0, 1], 1)[0][0] / 1.8751040687**2, 1, error)
+    u = np.linalg.solve(K[2:, 2:], np.eye(len(K))[-2][2:])      # force 1 at the tip
+    close(u[-2:], [1/3, 1/2], 1e-7)
+    close(flexible.beam_matrices([0, .3, 1], 2., 1.)[0] @ [0, 1, .3, 1, 1, 1], 0)   # a rigid turn costs nothing
+
+
+def test_which_angle_of_a_bending_link():
+    w, S, hub, tip = flexible_link(4)
+    assert w[0] < 1e-3; close(w[1:], [141.5, 414.4, 1097.1], 1e-3)
+    to_hub, to_tip = (hub @ S)**2, (tip @ S) * (hub @ S)
+    close(to_hub, [82, 341, 65, 8], .05); close(to_tip, [82, -148, 88, -33], .01)
+    close(w[1] * np.sqrt(to_tip[0] / -(to_tip[0] + to_tip[1])), 159, 5e-3)
+    def poles(y, Kp, Kd, damping=.01):
+        A, B, C = flexible.modal_system(w, S, hub, y, damping)
+        return np.linalg.eigvals(A - np.outer(B, np.r_[Kp * (y @ S), Kd * (y @ S)]))
+    for Kp, Kd in np.exp(rng.uniform(-3, 3, (50, 2))):
+        assert poles(hub, Kp, Kd).real.max() < 0 < poles(tip, Kp, Kd).real.max()
+        assert poles(tip, Kp, Kd * 1e-3, 0).real.max() > 0        # without damping no gain is small enough
+    for Kd, ratio in ((.1, .18), (.5, .73), (1, .33), (5, .07)):
+        p = poles(hub, 5, Kd); p = p[p.imag > 1]; slow = p[abs(p).argmin()]
+        close(-slow.real / abs(slow), ratio, .02)
+    A, B, C = flexible.modal_system(w, S, hub, tip, .01)
+    h, E, x, y = 1e-4, np.eye(8), np.zeros(8), []
+    for _ in range(300):
+        x = np.linalg.solve(E - h/2*A, (E + h/2*A) @ x + h*B); y.append(C @ x)
+    close(np.degrees(min(y)), -.12, .02); close(h * (1 + np.flatnonzero(np.array(y) < 0)[-1]), .018, .03)
 
 
 def test_force_distribution():
