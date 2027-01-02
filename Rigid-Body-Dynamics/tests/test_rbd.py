@@ -410,6 +410,41 @@ def test_held_step_derivatives():
     close(C, differences(lambda d: after(d)[2].ravel(), 3*n), 3e-2)
 
 
+def rk4(f, s, h, steps):
+    for _ in range(steps):
+        k1 = f(s); k2 = f(s + h/2*k1); k3 = f(s + h/2*k2); k4 = f(s + h*k3)
+        s = s + h/6*(k1 + 2*k2 + 2*k3 + k4)
+    return s
+
+
+def test_stiff_motor_limits_the_explicit_step():
+    """Time constants and step limits of the motor in lecture 8."""
+    R, L, K, J, C, Rth = .5, 5e-4, .05, 2e-4, 400., 2.5
+    fast, slow = np.sort(-1/np.linalg.eigvals([[-R/L, -K/L], [K/J, 0]]).real)
+    close([1e3*fast, 1e3*slow, C*Rth], [1.03, 39, 1000], 5e-3); close([L/R, J*R/K**2], [1e-3, .04])
+    close([2*fast*1e3, 2.785*fast*1e3], [2.05, 2.86], 2e-3)
+
+    def rate(s):
+        return np.array([(24 - R*s[0] - K*s[1])/L, (K*s[0] - .2)/J, (R*s[0]**2 - (s[2] - 25)/Rth)/C])
+    close(rk4(rate, np.array([0, 0, 25.]), .98*2.785*fast, 800)[:2], [4, 440], 1e-3)
+    assert abs(rk4(rate, np.array([0, 0, 25.]), 1.02*2.785*fast, 800)[0]) > 1e3
+    z = -np.logspace(-3, 6, 200)                             # Radau: the order, and never above 1
+    radau = (1 + .4*z + z**2/20)/(1 - .6*z + .15*z**2 - z**3/60)
+    assert abs(radau).max() < 1 and abs(radau[-1]) < 1e-5; close(radau[:60], np.exp(z[:60]), 1e-6)
+
+
+def test_rod_as_a_condition_drifts_unless_led_back():
+    """The table of rod lengths in lecture 8."""
+    def length_error(a, h):
+        def rate(s):
+            x, y, u, w = s
+            F = (u*u + w*w - 9.81*y + 2*a*(x*u + y*w) + a*a/2*(x*x + y*y - 1))/(x*x + y*y)
+            return np.array([u, w, -F*x, -F*y - 9.81])
+        return 1e3*abs(np.hypot(*rk4(rate, np.array([1., 0, 0, 0]), h, round(100/h))[:2]) - 1)
+    close(length_error(0, 1/64), 22, .01); close(length_error(0, 1/128), 1.3, .05)
+    assert length_error(10, 1/64) < .0025 and length_error(10, 1/128) < .00015
+
+
 if __name__ == "__main__":
     import time
     for name, f in list(globals().items()):
